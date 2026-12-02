@@ -87,14 +87,26 @@ export interface ApiHealth {
   correctionsCount: number;
 }
 
+let cachedHealthPromise: Promise<ApiHealth | null> | null = null;
+const LOCAL_ALERTS_KEY = 'netaatlas_followed_alerts_v1';
+
 export async function apiHealth(): Promise<ApiHealth | null> {
-  try {
-    const r = await fetch('/api/health');
-    if (!r.ok) return null;
-    return (await r.json()) as ApiHealth;
-  } catch {
-    return null;
+  if (!cachedHealthPromise) {
+    cachedHealthPromise = (async () => {
+      try {
+        const r = await fetch('/api/health');
+        if (!r.ok) return null;
+        const ct = r.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) return null;
+        const data = (await r.json()) as Partial<ApiHealth>;
+        if (!data || data.ok !== true) return null;
+        return data as ApiHealth;
+      } catch {
+        return null;
+      }
+    })();
   }
+  return cachedHealthPromise;
 }
 
 export async function apiUnifiedSearch(
@@ -102,6 +114,9 @@ export async function apiUnifiedSearch(
   state?: string,
   limit = 12
 ): Promise<UnifiedSearchResponse> {
+  if (!(await apiHealth())) {
+    return { query: q, places: [], localResults: [], leaders: [] };
+  }
   const params = new URLSearchParams({ q, limit: String(limit) });
   if (state) params.set('state', state);
   const r = await fetch(`/api/search?${params.toString()}`);
@@ -113,6 +128,9 @@ export async function apiLocalDirectory(
   stateSlug: string,
   opts: { district?: string; block?: string; q?: string; category?: string; page?: number; limit?: number }
 ): Promise<LocalBrowseResponse> {
+  if (!(await apiHealth())) {
+    throw new Error('Static snapshot mode');
+  }
   const params = new URLSearchParams();
   if (opts.district) params.set('district', opts.district);
   if (opts.block) params.set('block', opts.block);
@@ -130,6 +148,9 @@ export async function apiBrowsePlaces(
   district?: string,
   block?: string
 ): Promise<{ districts: string[]; blocks: string[]; places: ApiPlace[] }> {
+  if (!(await apiHealth())) {
+    throw new Error('Static snapshot mode');
+  }
   const params = new URLSearchParams({ state: stateSlug });
   if (district) params.set('district', district);
   if (block) params.set('block', block);
@@ -139,6 +160,14 @@ export async function apiBrowsePlaces(
 }
 
 export async function apiListAlerts(): Promise<string[]> {
+  if (!(await apiHealth())) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LOCAL_ALERTS_KEY) || '[]');
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  }
   try {
     const r = await fetch('/api/alerts');
     if (!r.ok) return [];
@@ -150,6 +179,18 @@ export async function apiListAlerts(): Promise<string[]> {
 }
 
 export async function apiToggleAlert(slug: string, label: string, add: boolean): Promise<void> {
+  if (!(await apiHealth())) {
+    try {
+      const saved: string[] = JSON.parse(localStorage.getItem(LOCAL_ALERTS_KEY) || '[]');
+      const next = add
+        ? Array.from(new Set([...saved, slug]))
+        : saved.filter((s) => s !== slug);
+      localStorage.setItem(LOCAL_ALERTS_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage failures
+    }
+    return;
+  }
   if (add) {
     await fetch('/api/alerts', {
       method: 'POST',
@@ -162,6 +203,9 @@ export async function apiToggleAlert(slug: string, label: string, add: boolean):
 }
 
 export async function apiSubmitCorrection(pageSlug: string, note: string, sourceUrl = ''): Promise<{ ok: boolean; id?: number }> {
+  if (!(await apiHealth())) {
+    throw new Error('Static snapshot mode');
+  }
   const r = await fetch('/api/corrections', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
