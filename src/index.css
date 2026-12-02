@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #FAF8F4;
+  --surface: #FFFFFF;
+  --surface-warm: #F4EFE6;
+  --navy: #13233A;
+  --navy-soft: #1E3352;
+  --ink: #13233A;
+  --muted: #526176;
+  --border: #E5DFD3;
+  --saffron: #C8501F;
+  --saffron-hover: #A63E14;
+  --saffron-soft: #FDF0E9;
+  --emerald: #0E7A57;
+  --emerald-soft: #E6F4EE;
+  --amber: #B45309;
+  --amber-soft: #FEF3C7;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+.font-editorial {
+  font-family: "Newsreader", "Noto Sans Devanagari", Georgia, serif;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hatched status badge for Leading (not yet declared) */
+.bg-hatched-amber {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(180, 83, 9, 0.14),
+    rgba(180, 83, 9, 0.14) 6px,
+    rgba(254, 243, 199, 0.85) 6px,
+    rgba(254, 243, 199, 0.85) 12px
+  );
+}
+
+/* India SVG Map Paths */
+.india-state-path {
+  stroke: #ffffff;
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+  cursor: pointer;
+  outline: none;
+  transition: fill 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+}
+
+.india-state-path:hover {
+  filter: brightness(0.94);
+}

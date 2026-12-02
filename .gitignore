@@ -1,0 +1,21 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Large rebuildable local SQLite database (>100 MB GitHub limit)
+# Rebuild anytime with: /tmp/na_venv/bin/python scripts/build_sqlite_db.py
+data/*.db*
+*.sqlite
+*.sqlite-*
+*.db
+*-shm
+*-wal
+
+# Caches, logs, OS files
+.venv/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+.env
+.env.*

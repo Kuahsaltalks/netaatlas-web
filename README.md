@@ -1,0 +1,33 @@
+# NetaAtlas — India's Public Election & Representative Atlas
+
+Independent Indian civic and election data platform covering **Panchayat to Parliament**:
+
+- **4,826+ Indexed Constituencies** across all **36 States & Union Territories** (`public/data/`)
+- **540 Sitting 18th Lok Sabha MPs** (`sansad.in/api_ls/member` + ECI Form-20 + Form 26 / ADR disclosures)
+- **4,122 Sitting MLAs across 31 State & UT Assemblies** (`2022–2026` + Assembly by-elections)
+- **941,542 Official LGD Places**: `677,777` villages, `258,715` Gram Panchayats, and `5,050` Urban Local Bodies mapped to pincodes, Vidhan Sabha, and Lok Sabha seats via SQLite FTS5 (`migrations/0001_schema.sql`)
+- **23,450+ SEC Sarpanch Winners** (11,432 Rajasthan + 12,018 Telangana)
+- Bilingual **English & हिन्दी**, Survey of India state map overlay, and WhatsApp verification share cards
+
+## Quick Start
+
+```bash
+npm install
+npm run dev        # Frontend on http://localhost:5179
+```
+
+To run the local SQLite FTS5 API (`villages`, `panchayat`, `alerts`, `corrections`):
+
+```bash
+# Build data/netaatlas.db from LGD Parquet + SEC CSVs + JSON snapshots
+python3 scripts/collect_eci_sansad.py
+python3 scripts/build_sqlite_db.py
+
+# Start API server (Node 22+ built-in sqlite)
+npm run dev:api
+```
+
+## Architecture
+
+- **Option A Static Snapshots (`public/data/`)**: Automated GitHub Actions workflow (`.github/workflows/refresh-data.yml`) collects and sum-checks ECI/Sansad/SEC releases into static CDN JSON snapshots.
+- **SQLite FTS5 / Cloudflare D1 Layer (`migrations/0001_schema.sql`, `server/index.mjs`)**: Powers prefix search across 677k+ LGD villages, pincodes, 23k+ Sarpanch results, persistent Follow Seat alerts, and editorial correction reports.
