@@ -45,11 +45,11 @@ body {
   stroke-linejoin: round;
   cursor: pointer;
   outline: none;
-  transition: fill 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+  transition: fill 0.18s ease, filter 0.18s ease, stroke 0.18s ease, stroke-width 0.18s ease;
 }
 
 .india-state-path:hover {
-  filter: brightness(0.94);
+  filter: brightness(0.95);
 }
 
 .india-state-path:focus-visible {
@@ -57,5 +57,65 @@ body {
   outline-offset: 2px;
   stroke: #13233A;
   stroke-width: 2;
-  filter: brightness(0.94);
+  filter: brightness(0.95);
+}
+
+/* Smooth spring pop-up for India map cultural identity cards */
+@keyframes culturalPopRise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(var(--pop-y, -100%) + 16px)) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, var(--pop-y, -100%)) scale(1);
+  }
+}
+
+@keyframes culturalChipRise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes culturalBeaconPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.cultural-popup-enter {
+  animation: culturalPopRise 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cultural-chip-enter {
+  opacity: 0;
+  animation: culturalChipRise 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cultural-beacon-ring {
+  animation: culturalBeaconPulse 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cultural-popup-enter,
+  .cultural-chip-enter,
+  .cultural-beacon-ring {
+    animation: none !important;
+    opacity: 1 !important;
+  }
 }

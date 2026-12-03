@@ -1,7 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ZoomIn, ZoomOut, RotateCcw, ArrowRight, CheckCircle2, Info } from 'lucide-react';
+import {
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  ArrowRight,
+  CheckCircle2,
+  Info,
+  Lock,
+  Unlock,
+  Sparkles,
+} from 'lucide-react';
 import { INDIA_MAP_VIEWBOX, INDIA_STATE_PATHS } from '../data/indiaMapPaths';
+import { STATE_CULTURE_BY_SLUG } from '../data/stateCulture';
+import { CulturalMotifArtwork } from './CulturalIcons';
 import { useApp } from '../context/AppContext';
 import { translations } from '../i18n/translations';
 import {
@@ -72,22 +84,26 @@ const PARTY_COLOR_MAP: Record<string, string> = {
 const FEATURED_UT_AND_STATE_PILLS: { slug: string; name: string; nameHi: string }[] = [
   { slug: 'rajasthan', name: 'Rajasthan', nameHi: 'राजस्थान' },
   { slug: 'uttar-pradesh', name: 'Uttar Pradesh', nameHi: 'उत्तर प्रदेश' },
+  { slug: 'madhya-pradesh', name: 'Madhya Pradesh', nameHi: 'मध्य प्रदेश' },
+  { slug: 'himachal-pradesh', name: 'Himachal Pradesh', nameHi: 'हिमाचल प्रदेश' },
+  { slug: 'uttarakhand', name: 'Uttarakhand', nameHi: 'उत्तराखंड' },
   { slug: 'maharashtra', name: 'Maharashtra', nameHi: 'महाराष्ट्र' },
   { slug: 'telangana', name: 'Telangana', nameHi: 'तेलंगाना' },
-  { slug: 'west-bengal', name: 'West Bengal', nameHi: 'पश्चिम बंगाल' },
-  { slug: 'tamil-nadu', name: 'Tamil Nadu', nameHi: 'तमिलनाडु' },
   { slug: 'delhi', name: 'Delhi', nameHi: 'दिल्ली' },
   { slug: 'chandigarh', name: 'Chandigarh', nameHi: 'चंडीगढ़' },
   { slug: 'lakshadweep', name: 'Lakshadweep', nameHi: 'लक्षद्वीप' },
-  { slug: 'puducherry', name: 'Puducherry', nameHi: 'पुदुचेरी' },
   { slug: 'ladakh', name: 'Ladakh', nameHi: 'लद्दाख' },
 ];
 
 export const IndiaInteractiveMap: React.FC = () => {
   const { lang } = useApp();
   const t = translations[lang];
-  const [selectedSlug, setSelectedSlug] = useState<string>('rajasthan');
-  const [hoveredName, setHoveredName] = useState<string | null>(null);
+
+  // previewSlug updates on hover ONLY when no state is locked; clicking locks the right-hand panel cleanly
+  const [previewSlug, setPreviewSlug] = useState<string>('rajasthan');
+  const [lockedSlug, setLockedSlug] = useState<string | null>(null);
+  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
+
   const [mode, setMode] = useState<'coverage' | 'party'>('coverage');
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -99,8 +115,7 @@ export const IndiaInteractiveMap: React.FC = () => {
     let alive = true;
     loadStatesSummary()
       .then((map) => {
-        if (!alive) return;
-        setStatesSummary(map);
+        if (alive) setStatesSummary(map);
       })
       .catch(() => {});
 
@@ -120,6 +135,31 @@ export const IndiaInteractiveMap: React.FC = () => {
     };
   }, []);
 
+  const panelSlug = lockedSlug || previewSlug;
+  const activeCultureSlug = hoveredSlug;
+  const hoveredCulture = activeCultureSlug ? STATE_CULTURE_BY_SLUG[activeCultureSlug] : null;
+  const panelCulture = STATE_CULTURE_BY_SLUG[panelSlug];
+
+  const handleStateHover = (svgName: string) => {
+    const slug = SVG_TO_SLUG[svgName];
+    if (!slug) return;
+    setHoveredSlug(slug);
+    if (!lockedSlug) {
+      setPreviewSlug(slug);
+    }
+  };
+
+  const handleStateClick = (slug: string) => {
+    if (lockedSlug === slug) {
+      // Clicking the already locked state again toggles unlock back to hover-explore mode
+      setLockedSlug(null);
+      setPreviewSlug(slug);
+    } else {
+      setLockedSlug(slug);
+      setPreviewSlug(slug);
+    }
+  };
+
   const handleZoomOut = () => {
     setZoom((z) => {
       const next = Math.max(1, Number((z - 0.2).toFixed(2)));
@@ -137,17 +177,19 @@ export const IndiaInteractiveMap: React.FC = () => {
     setPan({ x: 0, y: 0 });
   };
 
-  const selectedMeta = statesSummary[selectedSlug];
-  const selectedAssembly = assemblyMap[selectedSlug];
+  const selectedMeta = statesSummary[panelSlug];
+  const selectedAssembly = assemblyMap[panelSlug];
   const selectedName =
-    selectedMeta?.state ||
-    Object.keys(SVG_TO_SLUG).find((k) => SVG_TO_SLUG[k] === selectedSlug) ||
-    'Rajasthan';
+    lang === 'hi' && panelCulture
+      ? panelCulture.nameHi
+      : selectedMeta?.state ||
+        Object.keys(SVG_TO_SLUG).find((k) => SVG_TO_SLUG[k] === panelSlug) ||
+        'Rajasthan';
 
   const getFill = (svgName: string): string => {
     const slug = SVG_TO_SLUG[svgName];
-    const isSel = slug === selectedSlug;
-    const isHov = svgName === hoveredName;
+    const isSel = slug === panelSlug;
+    const isHov = slug === hoveredSlug;
 
     if (mode === 'party') {
       const assem = slug ? assemblyMap[slug] : undefined;
@@ -166,6 +208,23 @@ export const IndiaInteractiveMap: React.FC = () => {
     return '#E5E0D5';
   };
 
+  // Compute floating cultural card coordinates inside the 460px SVG stage
+  let rawPctX = 50;
+  let rawPctY = 50;
+  let cardLeftPct = 50;
+  let cardTopPct = 50;
+  let popBelow = false;
+
+  if (hoveredCulture) {
+    const baseX = (hoveredCulture.anchorX / 560) * 100;
+    const baseY = (hoveredCulture.anchorY / 626) * 100;
+    rawPctX = 50 + (baseX - 50) * zoom + (pan.x / 460) * 100;
+    rawPctY = 50 + (baseY - 50) * zoom + (pan.y / 514) * 100;
+    cardLeftPct = Math.max(27, Math.min(73, rawPctX));
+    cardTopPct = Math.max(6, Math.min(92, rawPctY));
+    popBelow = rawPctY < 37;
+  }
+
   return (
     <div className="bg-white border border-[#E5DFD3] rounded-3xl p-4 sm:p-7 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -176,7 +235,11 @@ export const IndiaInteractiveMap: React.FC = () => {
           <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A]">
             {t.browseMapTitle}
           </h2>
-          <p className="text-xs text-[#526176] mt-0.5">{t.browseMapSub}</p>
+          <p className="text-xs text-[#526176] mt-0.5">
+            {lang === 'hi'
+              ? 'राज्य की सांस्कृतिक झलक देखने के लिए होवर करें · साइड पैनल लॉक करने के लिए राज्य पर क्लिक करें'
+              : 'Hover any state for its cultural identity · Click any state to lock it in the panel'}
+          </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -241,78 +304,190 @@ export const IndiaInteractiveMap: React.FC = () => {
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
-        {/* Map SVG Canvas */}
-        <div className="lg:col-span-7 bg-[#FAF8F4] rounded-2xl border border-[#E5DFD3] p-3 relative overflow-hidden">
-          {hoveredName && (
-            <div className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-lg bg-[#13233A] text-white text-xs font-semibold shadow-sm pointer-events-none">
-              {hoveredName}
-            </div>
-          )}
+        {/* Map SVG Canvas + Rising Cultural Identity Overlay */}
+        <div
+          className="lg:col-span-7 bg-[#FAF8F4] rounded-2xl border border-[#E5DFD3] p-3 relative overflow-hidden"
+          onMouseLeave={() => setHoveredSlug(null)}
+        >
+          {/* Floating Status Pill Top-Left */}
+          <div className="flex items-center justify-between gap-2 mb-1 relative z-10 pointer-events-none">
+            {lockedSlug ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#13233A] text-white text-[11px] font-bold shadow-xs">
+                <Lock className="w-3 h-3 text-[#F8C49B]" aria-hidden="true" />
+                {lang === 'hi' ? `${selectedName} लॉक है` : `Locked: ${selectedName}`}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#E5DFD3] text-[#526176] text-[11px] font-semibold">
+                <Sparkles className="w-3 h-3 text-[#C8501F]" aria-hidden="true" />
+                {lang === 'hi' ? 'होवर: संस्कृति · क्लिक: लॉक' : 'Hover: Culture · Click: Lock Panel'}
+              </span>
+            )}
+          </div>
 
-          <div
-            className={`flex justify-center transition-transform duration-150 ease-out ${
-              zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''
-            }`}
-            style={{
-              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-              transformOrigin: 'center center',
-            }}
-            onPointerDown={(e) => {
-              if (zoom <= 1) return;
-              dragStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
-            }}
-            onPointerMove={(e) => {
-              if (!dragStartRef.current) return;
-              const dx = e.clientX - dragStartRef.current.x;
-              const dy = e.clientY - dragStartRef.current.y;
-              setPan({
-                x: Math.max(-140, Math.min(140, dragStartRef.current.panX + dx)),
-                y: Math.max(-160, Math.min(160, dragStartRef.current.panY + dy)),
-              });
-            }}
-            onPointerUp={() => {
-              dragStartRef.current = null;
-            }}
-            onPointerLeave={() => {
-              dragStartRef.current = null;
-            }}
-          >
-            <svg
-              viewBox={INDIA_MAP_VIEWBOX}
-              className="w-full max-w-[460px] h-auto select-none"
-              role="img"
-              aria-label={
-                lang === 'hi'
-                  ? 'भारत के 36 राज्यों और केंद्र शासित प्रदेशों का इंटरैक्टिव नक्शा'
-                  : 'Interactive political map of all 36 States and Union Territories of India'
-              }
+          <div className="relative max-w-[460px] mx-auto">
+            <div
+              className={`flex justify-center transition-transform duration-150 ease-out ${
+                zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''
+              }`}
+              style={{
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                transformOrigin: 'center center',
+              }}
+              onPointerDown={(e) => {
+                if (zoom <= 1) return;
+                dragStartRef.current = { x: e.clientX, y: e.clientY, panX: pan.x, panY: pan.y };
+              }}
+              onPointerMove={(e) => {
+                if (!dragStartRef.current) return;
+                const dx = e.clientX - dragStartRef.current.x;
+                const dy = e.clientY - dragStartRef.current.y;
+                setPan({
+                  x: Math.max(-140, Math.min(140, dragStartRef.current.panX + dx)),
+                  y: Math.max(-160, Math.min(160, dragStartRef.current.panY + dy)),
+                });
+              }}
+              onPointerUp={() => {
+                dragStartRef.current = null;
+              }}
+              onPointerLeave={() => {
+                dragStartRef.current = null;
+              }}
             >
-              {INDIA_STATE_PATHS.map((st) => {
-                const slug = SVG_TO_SLUG[st.name] || 'rajasthan';
-                return (
-                  <path
-                    key={st.name}
-                    d={st.d}
-                    fill={getFill(st.name)}
-                    className="india-state-path"
-                    onMouseEnter={() => setHoveredName(st.name)}
-                    onMouseLeave={() => setHoveredName(null)}
-                    onClick={() => setSelectedSlug(slug)}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`${st.name}${selectedSlug === slug ? (lang === 'hi' ? ' (चयनित)' : ' (Selected)') : ''}`}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedSlug(slug);
+              <svg
+                viewBox={INDIA_MAP_VIEWBOX}
+                className="w-full h-auto select-none"
+                role="img"
+                aria-label={
+                  lang === 'hi'
+                    ? 'भारत के 36 राज्यों और केंद्र शासित प्रदेशों का इंटरैक्टिव सांस्कृतिक और चुनावी नक्शा'
+                    : 'Interactive political and cultural map of all 36 States and Union Territories of India'
+                }
+              >
+                {INDIA_STATE_PATHS.map((st) => {
+                  const slug = SVG_TO_SLUG[st.name] || 'rajasthan';
+                  const isLocked = lockedSlug === slug;
+                  const isHovered = hoveredSlug === slug;
+                  return (
+                    <path
+                      key={st.name}
+                      d={st.d}
+                      fill={getFill(st.name)}
+                      className="india-state-path"
+                      style={
+                        isLocked
+                          ? { stroke: '#13233A', strokeWidth: 2 }
+                          : isHovered
+                            ? { stroke: '#13233A', strokeWidth: 1.5 }
+                            : undefined
                       }
-                    }}
-                  >
-                    <title>{st.name}</title>
-                  </path>
-                );
-              })}
-            </svg>
+                      onMouseEnter={() => handleStateHover(st.name)}
+                      onFocus={() => handleStateHover(st.name)}
+                      onClick={() => handleStateClick(slug)}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={isLocked}
+                      aria-label={`${st.name}${isLocked ? (lang === 'hi' ? ' (लॉक)' : ' (Locked)') : ''}`}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleStateClick(slug);
+                        }
+                      }}
+                    >
+                      <title>{st.name}</title>
+                    </path>
+                  );
+                })}
+              </svg>
+            </div>
+
+            {/* Pulsing Anchor Beacon on Hovered State */}
+            {hoveredCulture && rawPctX >= 2 && rawPctX <= 98 && rawPctY >= 2 && rawPctY <= 98 && (
+              <div
+                aria-hidden="true"
+                className="absolute pointer-events-none z-20"
+                style={{ left: `${rawPctX}%`, top: `${rawPctY}%`, transform: 'translate(-50%, -50%)' }}
+              >
+                <span
+                  className="cultural-beacon-ring block w-5 h-5 rounded-full"
+                  style={{ backgroundColor: hoveredCulture.accent }}
+                />
+                <span
+                  className="absolute inset-0 m-auto w-2.5 h-2.5 rounded-full border-2 border-white shadow-sm"
+                  style={{ backgroundColor: hoveredCulture.accent }}
+                />
+              </div>
+            )}
+
+            {/* Smooth Floating Cultural Identity Pop-Up rising directly from the State */}
+            {hoveredCulture && (
+              <div
+                key={hoveredCulture.slug}
+                aria-hidden="true"
+                className="cultural-popup-enter pointer-events-none absolute z-30 w-[236px] sm:w-[264px]"
+                style={
+                  {
+                    left: `${cardLeftPct}%`,
+                    top: `${cardTopPct}%`,
+                    '--pop-y': popBelow ? '16px' : 'calc(-100% - 14px)',
+                  } as React.CSSProperties
+                }
+              >
+                <div
+                  className="bg-white/95 backdrop-blur-md rounded-2xl border shadow-xl p-3 space-y-2"
+                  style={{ borderColor: `${hoveredCulture.accent}55` }}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="shrink-0">
+                      <CulturalMotifArtwork
+                        motif={hoveredCulture.motif}
+                        accent={hoveredCulture.accent}
+                        className="w-11 h-11"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div
+                        className="text-[10px] font-extrabold uppercase tracking-wider truncate"
+                        style={{ color: hoveredCulture.accent }}
+                      >
+                        {lang === 'hi' ? hoveredCulture.famousForHi : hoveredCulture.famousForEn}
+                      </div>
+                      <div className="font-bold text-sm text-[#13233A] truncate">
+                        {lang === 'hi' ? hoveredCulture.nameHi : hoveredCulture.nameEn}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1">
+                    {(lang === 'hi' ? hoveredCulture.highlightsHi : hoveredCulture.highlightsEn).map((item, idx) => (
+                      <span
+                        key={item}
+                        style={{ animationDelay: `${55 + idx * 55}ms` }}
+                        className="cultural-chip-enter px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[10px] font-semibold text-[#13233A]"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div className="text-[10px] text-[#526176] pt-1 border-t border-[#E5DFD3]/70 flex items-center justify-between gap-2">
+                    <span className="truncate">
+                      {lockedSlug === hoveredCulture.slug
+                        ? lang === 'hi'
+                          ? '🔒 पैनल लॉक है (फिर क्लिक करें: अनलॉक)'
+                          : '🔒 Panel locked (Click again to unlock)'
+                        : lockedSlug
+                          ? lang === 'hi'
+                            ? 'क्लिक करें: यह राज्य लॉक करें'
+                            : 'Click to switch lock here'
+                          : lang === 'hi'
+                            ? 'क्लिक करें: विवरण लॉक करें'
+                            : 'Click state to lock details'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {mode === 'coverage' ? (
@@ -320,7 +495,7 @@ export const IndiaInteractiveMap: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#C8501F]" />{' '}
-                  {lang === 'hi' ? 'चयनित' : 'Selected'}
+                  {lang === 'hi' ? 'चयनित / लॉक' : 'Selected / Locked'}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#F0BCA2]" />{' '}
@@ -337,8 +512,8 @@ export const IndiaInteractiveMap: React.FC = () => {
                     ? 'पैन करने के लिए ड्रैग करें'
                     : 'Drag map to pan'
                   : lang === 'hi'
-                    ? 'किसी भी राज्य पर क्लिक करें'
-                    : 'Hover or tap any state'}
+                    ? 'होवर: संस्कृति · क्लिक: लॉक'
+                    : 'Hover for culture · Click to lock'}
               </span>
             </div>
           ) : (
@@ -362,10 +537,10 @@ export const IndiaInteractiveMap: React.FC = () => {
           )}
         </div>
 
-        {/* Selected State Panel */}
+        {/* Selected / Locked State Panel */}
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-[#FAF8F4] border border-[#E5DFD3] rounded-2xl p-5 space-y-4">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-2 flex-wrap">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0E7A57]">
                   <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -380,7 +555,51 @@ export const IndiaInteractiveMap: React.FC = () => {
                       : '2024 Lok Sabha & official state electoral records'}
                 </p>
               </div>
+
+              {lockedSlug ? (
+                <button
+                  type="button"
+                  onClick={() => setLockedSlug(null)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-full bg-[#13233A] hover:bg-[#1E3557] text-white text-[11px] font-bold transition shadow-2xs"
+                  title={lang === 'hi' ? 'लॉक हटाकर होवर-प्रीव्यू चालू करें' : 'Unlock to re-enable hover preview'}
+                >
+                  <Lock className="w-3 h-3 text-[#F8C49B]" aria-hidden="true" />
+                  <span>{lang === 'hi' ? 'लॉक है · खोलें' : 'Locked · Unlock'}</span>
+                  <Unlock className="w-3 h-3 opacity-80" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setLockedSlug(panelSlug)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-full bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-[#526176] hover:text-[#13233A] text-[11px] font-semibold transition"
+                >
+                  <Unlock className="w-3 h-3 text-[#C8501F]" aria-hidden="true" />
+                  <span>{lang === 'hi' ? 'इसे लॉक करें' : 'Lock State'}</span>
+                </button>
+              )}
             </div>
+
+            {/* Cultural Identity Mini-Banner synced with panel state */}
+            {panelCulture && (
+              <div className="bg-white border border-[#E5DFD3] rounded-xl p-3 flex items-center gap-3">
+                <CulturalMotifArtwork
+                  motif={panelCulture.motif}
+                  accent={panelCulture.accent}
+                  className="w-10 h-10 shrink-0"
+                />
+                <div className="min-w-0">
+                  <div
+                    className="text-[10px] font-extrabold uppercase tracking-wider"
+                    style={{ color: panelCulture.accent }}
+                  >
+                    {lang === 'hi' ? panelCulture.famousForHi : panelCulture.famousForEn}
+                  </div>
+                  <div className="text-xs text-[#13233A] font-medium leading-snug mt-0.5">
+                    {lang === 'hi' ? panelCulture.taglineHi : panelCulture.taglineEn}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-3 gap-2.5 text-center">
               <div className="bg-white border border-[#E5DFD3] rounded-xl p-2.5">
@@ -428,14 +647,14 @@ export const IndiaInteractiveMap: React.FC = () => {
 
             <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
               <Link
-                to={`/state/${selectedSlug}`}
+                to={`/state/${panelSlug}`}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 min-h-[42px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition"
               >
                 {lang === 'hi' ? `${selectedName} सीटें खोलें` : `Open ${selectedName} Seats`}
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
               <Link
-                to={`/sansad?state=${encodeURIComponent(selectedName)}`}
+                to={`/sansad?state=${encodeURIComponent(selectedMeta?.state || 'Rajasthan')}`}
                 className="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 min-h-[42px] rounded-xl bg-white border border-[#E5DFD3] hover:border-[#13233A]/40 text-xs font-bold text-[#13233A] transition"
               >
                 {lang === 'hi' ? 'राज्य के सांसद' : 'State MPs'}
@@ -443,17 +662,25 @@ export const IndiaInteractiveMap: React.FC = () => {
             </div>
           </div>
 
-          {/* Quick pills including UTs that are small on SVG */}
+          {/* Quick pills including Himachal, Uttarakhand, MP, and small UTs */}
           <div className="flex flex-wrap gap-1.5 items-center text-[11px]">
             <Info className="w-3.5 h-3.5 text-[#526176] shrink-0" aria-hidden="true" />
             {FEATURED_UT_AND_STATE_PILLS.map((st) => (
               <button
                 key={st.slug}
                 type="button"
-                aria-pressed={selectedSlug === st.slug}
-                onClick={() => setSelectedSlug(st.slug)}
+                aria-pressed={panelSlug === st.slug}
+                onMouseEnter={() => {
+                  setHoveredSlug(st.slug);
+                  if (!lockedSlug) setPreviewSlug(st.slug);
+                }}
+                onMouseLeave={() => setHoveredSlug(null)}
+                onClick={() => {
+                  setLockedSlug(st.slug);
+                  setPreviewSlug(st.slug);
+                }}
                 className={`px-2.5 py-1.5 min-h-[34px] rounded-full font-semibold border transition ${
-                  selectedSlug === st.slug
+                  panelSlug === st.slug
                     ? 'bg-[#13233A] text-white border-[#13233A]'
                     : 'bg-white text-[#526176] border-[#E5DFD3] hover:text-[#13233A]'
                 }`}
