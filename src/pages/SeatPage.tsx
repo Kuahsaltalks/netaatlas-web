@@ -12,16 +12,21 @@ import {
   AlertCircle,
   ExternalLink,
   RefreshCw,
+  ArrowRight,
+  MapPin,
+  Landmark,
 } from 'lucide-react';
 import {
   findSeatBySlug,
   loadMlas,
   loadSansad,
+  loadStateBundle,
   RealSeatRecord,
   safeHttpUrl,
   VacantSeat,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 const COPY = {
   en: {
@@ -81,6 +86,18 @@ const COPY = {
     sumVerified: 'Sum-check verified',
     heldForReview: 'Held for review',
     reportCorrection: 'Report a correction with official record →',
+    funnelGuideEn:
+      'Compare every candidate’s vote count & margin below, then open the winner’s Form 26 profile or explore neighboring constituencies.',
+    funnelGuideHi:
+      'नीचे सभी उम्मीदवारों के वोट व जीत का अंतर देखें — फिर विजेता का फॉर्म-26 हलफनामा, अपने क्षेत्र के गाँव या आस-पास की सीटें देखें।',
+    nextInspectCta: (winner: string) =>
+      `Next: Inspect ${winner}'s Form 26 Profile, Terms & Cases`,
+    browseVillagesBtn: (title: string) => `Browse Villages & GPs around ${title}`,
+    allStateConstituenciesBtn: (state: string) => `All ${state} Constituencies`,
+    deepDiveEyebrow: 'NEXT STEP · GO DEEPER',
+    neighborsTitle: (state: string) => `4 Neighboring Constituencies in ${state} — Keep Exploring`,
+    neighborsSub: 'Tap any nearby constituency to compare its margin, winner, and candidate tally.',
+    viewSeatCta: 'View Seat Tally',
   },
   hi: {
     loading: 'सत्यापित आधिकारिक निर्वाचन क्षेत्र रिकॉर्ड लोड हो रहा है...',
@@ -139,12 +156,33 @@ const COPY = {
     sumVerified: 'योग-जाँच सत्यापित',
     heldForReview: 'समीक्षा के लिए रोका गया',
     reportCorrection: 'आधिकारिक रिकॉर्ड के साथ सुधार रिपोर्ट करें →',
+    funnelGuideEn:
+      'Compare every candidate’s vote count & margin below, then open the winner’s Form 26 profile or explore neighboring constituencies.',
+    funnelGuideHi:
+      'नीचे सभी उम्मीदवारों के वोट व जीत का अंतर देखें — फिर विजेता का फॉर्म-26 हलफनामा, अपने क्षेत्र के गाँव या आस-पास की सीटें देखें।',
+    nextInspectCta: (winner: string) =>
+      `आगे देखें: ${winner} का फॉर्म-26 प्रोफ़ाइल, कार्यकाल व मामले`,
+    browseVillagesBtn: (title: string) => `${title} के आस-पास के गाँव व पंचायतें देखें`,
+    allStateConstituenciesBtn: (state: string) => `${state} की सभी सीटें`,
+    deepDiveEyebrow: 'अगला कदम · और गहराई से जानें',
+    neighborsTitle: (state: string) => `${state} की 4 आस-पास की सीटें — और देखें`,
+    neighborsSub: 'पास के निर्वाचन क्षेत्र के विजेता, जीत का अंतर और सभी उम्मीदवारों के वोट देखने के लिए क्लिक करें।',
+    viewSeatCta: 'सीट व वोट देखें',
   },
 } as const;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return parts.slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || 'NA';
+}
+
+function getCleanSeatName(title: string): string {
+  return (
+    title
+      .replace(/\s*\((SC|ST|GEN|SC\/ST|Bornari)\)/gi, '')
+      .replace(/\s*Gram Panchayat\s*—\s*Sarpanch\s*$/i, '')
+      .trim() || title
+  );
 }
 
 export const SeatPage: React.FC = () => {
@@ -155,6 +193,7 @@ export const SeatPage: React.FC = () => {
   const [seat, setSeat] = useState<RealSeatRecord | null>(null);
   const [winnerProfileId, setWinnerProfileId] = useState<string | null>(null);
   const [vacantEntry, setVacantEntry] = useState<VacantSeat | null>(null);
+  const [neighborSeats, setNeighborSeats] = useState<RealSeatRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -164,6 +203,7 @@ export const SeatPage: React.FC = () => {
       setError(false);
       setWinnerProfileId(null);
       setVacantEntry(null);
+      setNeighborSeats([]);
       findSeatBySlug(slug)
         .then(async (res) => {
           if (!isAlive()) return;
@@ -172,15 +212,33 @@ export const SeatPage: React.FC = () => {
             setLoading(false);
             return;
           }
-          if (res.level === 'Lok Sabha') {
-            const sansad = await loadSansad().catch(() => null);
-            if (!isAlive()) return;
-            setWinnerProfileId(sansad?.mps.find((m) => m.seatSlug === res.slug)?.id || null);
-            setVacantEntry(sansad?.vacantSeats.find((v) => v.seatSlug === res.slug) || null);
-          } else if (res.level === 'Assembly') {
-            const mlas = await loadMlas().catch(() => null);
-            if (!isAlive()) return;
-            setWinnerProfileId(mlas?.mlas.find((a) => a.seatSlug === res.slug)?.id || null);
+          const [bundle, sansad, mlas] = await Promise.all([
+            loadStateBundle(res.stateSlug).catch(() => null),
+            res.level === 'Lok Sabha' ? loadSansad().catch(() => null) : Promise.resolve(null),
+            res.level === 'Assembly' ? loadMlas().catch(() => null) : Promise.resolve(null),
+          ]);
+          if (!isAlive()) return;
+          if (sansad) {
+            setWinnerProfileId(sansad.mps.find((m) => m.seatSlug === res.slug)?.id || null);
+            setVacantEntry(sansad.vacantSeats.find((v) => v.seatSlug === res.slug) || null);
+          }
+          if (mlas) {
+            setWinnerProfileId(mlas.mlas.find((a) => a.seatSlug === res.slug)?.id || null);
+          }
+          if (bundle?.seats?.length) {
+            const neighbors = bundle.seats
+              .filter((s) => s.slug !== res.slug)
+              .sort((a, b) => {
+                const levelDiffA = a.level === res.level ? 0 : 1;
+                const levelDiffB = b.level === res.level ? 0 : 1;
+                if (levelDiffA !== levelDiffB) return levelDiffA - levelDiffB;
+                const distA = Math.abs((a.constituencyNo || 0) - (res.constituencyNo || 0));
+                const distB = Math.abs((b.constituencyNo || 0) - (res.constituencyNo || 0));
+                if (distA !== distB) return distA - distB;
+                return (a.constituencyNo || 0) - (b.constituencyNo || 0);
+              })
+              .slice(0, 4);
+            setNeighborSeats(neighbors);
           }
           setLoading(false);
         })
@@ -261,8 +319,56 @@ export const SeatPage: React.FC = () => {
     showToast(t.permalinkCopied);
   };
 
+  const cleanSeatName = getCleanSeatName(seat.title);
+  const villagesUrl = `/villages?state=${seat.stateSlug}&q=${encodeURIComponent(cleanSeatName)}`;
+
+  const nextStepCards: FunnelDestinationCard[] = [
+    ...(winnerProfileId
+      ? [
+          {
+            badgeEn: 'LEVEL 4 · LEADER RECORD',
+            badgeHi: 'स्तर 4 · नेता हलफनामा',
+            titleEn: `${seat.leaderName} — Full Profile & Cases`,
+            titleHi: `${seat.leaderName} — पूरा प्रोफ़ाइल व मामले`,
+            descEn:
+              'Check sworn Form 26 criminal disclosures, past Lok Sabha terms, education, and election margins.',
+            descHi:
+              'नेता के फॉर्म-26 शपथपत्र में घोषित मामले, कार्यकाल, शिक्षा और जीत के आंकड़े देखें।',
+            ctaEn: 'Inspect Leader Profile',
+            ctaHi: 'नेता प्रोफ़ाइल देखें',
+            to: `/neta/${winnerProfileId}`,
+            accent: 'orange' as const,
+          },
+        ]
+      : []),
+    {
+      badgeEn: 'LOCAL VILLAGES & GPs',
+      badgeHi: 'गाँव व ग्राम पंचायतें',
+      titleEn: `Browse Villages & GPs around ${seat.title}`,
+      titleHi: `${seat.title} के आस-पास के गाँव व पंचायतें देखें`,
+      descEn: `Look up villages, Gram Panchayats, and 6-digit pincodes mapped around ${cleanSeatName} in ${seat.state}.`,
+      descHi: `${seat.state} में ${cleanSeatName} क्षेत्र के गाँव, ग्राम पंचायतें और पिनकोड खोजें।`,
+      ctaEn: 'Explore Local Villages',
+      ctaHi: 'क्षेत्र के गाँव देखें',
+      to: villagesUrl,
+      accent: 'green',
+    },
+    {
+      badgeEn: 'STATE CONSTITUENCY HUB',
+      badgeHi: 'राज्य सीट निर्देशिका',
+      titleEn: `All ${seat.state} Constituencies`,
+      titleHi: `${seat.state} की सभी सीटें देखें`,
+      descEn: `Compare every Lok Sabha, Assembly, and Panchayat seat result across ${seat.state}.`,
+      descHi: `${seat.state} की सभी लोकसभा, विधानसभा और पंचायत सीटों के नतीजे देखें।`,
+      ctaEn: `Open ${seat.state} Hub`,
+      ctaHi: `${seat.state} हब खोलें`,
+      to: `/state/${seat.stateSlug}`,
+      accent: 'navy',
+    },
+  ];
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6 min-w-0">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 pb-12 space-y-6 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to={`/state/${seat.stateSlug}`}
@@ -288,6 +394,17 @@ export const SeatPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <CivicFunnelHeader
+        currentDepth={3}
+        trail={[
+          { labelEn: 'Home', labelHi: 'होम', to: '/' },
+          { labelEn: seat.state, labelHi: seat.state, to: `/state/${seat.stateSlug}` },
+          { labelEn: seat.title, labelHi: seat.title },
+        ]}
+        guideEn={t.funnelGuideEn}
+        guideHi={t.funnelGuideHi}
+      />
 
       <div className="bg-white border border-[#E5DFD3] rounded-3xl p-5 sm:p-8 shadow-sm space-y-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -425,6 +542,38 @@ export const SeatPage: React.FC = () => {
               <Clock className="w-3.5 h-3.5 shrink-0" />
               <span>{seat.checkedAt}</span>
             </div>
+          </div>
+        </div>
+
+        {/* Prominent Level 4 + Local Deep-Dive Action Panel */}
+        <div className="rounded-2xl bg-[#FDF0E9]/70 border border-[#C8501F]/30 p-4 space-y-3 min-w-0">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#A63E14]">
+            {t.deepDiveEyebrow}
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {winnerProfileId && (
+              <Link
+                to={`/neta/${winnerProfileId}`}
+                className="inline-flex items-center gap-2 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs sm:text-sm font-bold transition shadow-xs"
+              >
+                <span>{t.nextInspectCta(seat.leaderName)}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </Link>
+            )}
+            <Link
+              to={villagesUrl}
+              className="inline-flex items-center gap-1.5 px-4 min-h-[42px] py-2 rounded-xl bg-white hover:bg-[#E6F4EE] border border-[#E5DFD3] hover:border-[#0E7A57] text-[#13233A] text-xs font-bold transition"
+            >
+              <MapPin className="w-3.5 h-3.5 text-[#0E7A57] shrink-0" />
+              <span>{t.browseVillagesBtn(seat.title)}</span>
+            </Link>
+            <Link
+              to={`/state/${seat.stateSlug}`}
+              className="inline-flex items-center gap-1.5 px-4 min-h-[42px] py-2 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#13233A] text-[#13233A] text-xs font-bold transition"
+            >
+              <Landmark className="w-3.5 h-3.5 text-[#13233A] shrink-0" />
+              <span>{t.allStateConstituenciesBtn(seat.state)}</span>
+            </Link>
           </div>
         </div>
 
@@ -646,6 +795,52 @@ export const SeatPage: React.FC = () => {
           {t.reportCorrection}
         </Link>
       </div>
+
+      {/* 4 Neighboring Constituencies in Same State */}
+      {neighborSeats.length > 0 && (
+        <section className="bg-white border border-[#E5DFD3] rounded-3xl p-5 sm:p-7 shadow-2xs space-y-4 min-w-0">
+          <div>
+            <h2 className="font-editorial text-2xl font-semibold text-[#13233A]">
+              {t.neighborsTitle(seat.state)}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#526176] mt-0.5">{t.neighborsSub}</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 min-w-0">
+            {neighborSeats.map((ns) => (
+              <Link
+                key={ns.slug}
+                to={`/seat/${ns.slug}`}
+                className="group min-w-0 bg-[#FAF8F4] hover:bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition shadow-2xs"
+                style={{ borderLeft: `4px solid ${ns.leaderPartyColor}` }}
+              >
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#526176]">
+                    <span className="truncate">
+                      {ns.level} {ns.year}
+                      {ns.constituencyNo > 0 ? ` · #${ns.constituencyNo}` : ''}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[#13233A] shrink-0 max-w-[90px] truncate">
+                      {ns.leaderParty}
+                    </span>
+                  </div>
+                  <div className="font-bold text-sm text-[#13233A] group-hover:text-[#C8501F] transition truncate">
+                    {ns.title}
+                  </div>
+                  <div className="text-xs text-[#526176] truncate">{ns.leaderName}</div>
+                </div>
+                <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between gap-2 text-[11px] font-bold tabular">
+                  <span className="text-[#0E7A57] truncate">{ns.margin}</span>
+                  <span className="inline-flex items-center gap-1 text-[#C8501F] shrink-0">
+                    {t.viewSeatCta} <ArrowRight className="w-3 h-3" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <CivicNextStepsSection cards={nextStepCards} />
     </div>
   );
 };

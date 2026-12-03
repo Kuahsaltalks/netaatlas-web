@@ -12,6 +12,16 @@ import {
   StateSummaryMeta,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
+
+const QUICK_STATE_SWITCHER = [
+  { slug: 'uttar-pradesh', en: 'Uttar Pradesh', hi: 'उत्तर प्रदेश' },
+  { slug: 'rajasthan', en: 'Rajasthan', hi: 'राजस्थान' },
+  { slug: 'madhya-pradesh', en: 'Madhya Pradesh', hi: 'मध्य प्रदेश' },
+  { slug: 'maharashtra', en: 'Maharashtra', hi: 'महाराष्ट्र' },
+  { slug: 'bihar', en: 'Bihar', hi: 'बिहार' },
+  { slug: 'tamil-nadu', en: 'Tamil Nadu', hi: 'तमिलनाडु' },
+] as const;
 
 const COPY = {
   en: {
@@ -44,9 +54,15 @@ const COPY = {
     clearFilter: 'Reset filters',
     vacantBadge: 'Vacant',
     winnerLabel: 'Winner:',
-    mpProfile: 'MP Profile',
+    mpProfile: 'MP Affidavit',
     mlaProfile: 'MLA Profile',
-    fullTally: 'Full Tally',
+    fullTally: 'Full Seat Tally',
+    funnelGuideEn:
+      'Click any constituency below to view full vote counts, runner-up margin & winner affidavit',
+    funnelGuideHi:
+      'नीचे किसी भी सीट पर क्लिक करें — सभी उम्मीदवारों के वोट, जीत का अंतर और नेता का हलफनामा देखें',
+    stateSwitcherTitle: 'Quick State Switcher — Hop Across Major States',
+    stateSwitcherSub: 'Compare verified Lok Sabha and Assembly seats across major Indian states.',
   },
   hi: {
     breadcrumbHome: 'होम',
@@ -78,9 +94,15 @@ const COPY = {
     clearFilter: 'फ़िल्टर हटाएँ',
     vacantBadge: 'रिक्त',
     winnerLabel: 'विजेता:',
-    mpProfile: 'सांसद प्रोफ़ाइल',
+    mpProfile: 'सांसद हलफनामा',
     mlaProfile: 'विधायक प्रोफ़ाइल',
-    fullTally: 'पूरे नतीजे',
+    fullTally: 'पूरे वोट व नतीजे',
+    funnelGuideEn:
+      'Click any constituency below to view full vote counts, runner-up margin & winner affidavit',
+    funnelGuideHi:
+      'नीचे किसी भी सीट पर क्लिक करें — सभी उम्मीदवारों के वोट, जीत का अंतर और नेता का हलफनामा देखें',
+    stateSwitcherTitle: 'अन्य प्रमुख राज्यों की सीटें तुरंत देखें',
+    stateSwitcherSub: 'भारत के प्रमुख राज्यों की लोकसभा व विधानसभा सीटों की तुलना करें।',
   },
 } as const;
 
@@ -230,8 +252,49 @@ export const StatePage: React.FC = () => {
     );
   }
 
+  const stateNextStepCards: FunnelDestinationCard[] = [
+    {
+      badgeEn: 'VILLAGE & PINCODE',
+      badgeHi: 'गाँव और पिनकोड',
+      titleEn: `Search Villages & Pincodes in ${stateName}`,
+      titleHi: `${stateName} के गाँव, पंचायत और पिनकोड खोजें`,
+      descEn: `Find your village, Gram Panchayat, or 6-digit pincode in ${stateName} and jump straight to its MLA & MP seat.`,
+      descHi: `${stateName} में अपना गाँव, ग्राम पंचायत या 6-अंकीय पिनकोड डालकर सीधे अपने विधायक व सांसद की सीट देखें।`,
+      ctaEn: `Open ${stateName} Village Finder`,
+      ctaHi: `${stateName} गाँव खोज खोलें`,
+      to: `/villages?state=${slug}`,
+      accent: 'green',
+    },
+    {
+      badgeEn: 'GRASSROOTS SEC POLLS',
+      badgeHi: 'पंचायत व सरपंच चुनाव',
+      titleEn: 'Explore Sarpanch & Gram Panchayat Results',
+      titleHi: 'सरपंच और ग्राम पंचायत चुनाव परिणाम देखें',
+      descEn:
+        'Browse 23,450+ SEC-verified Sarpanch winners across Rajasthan & Telangana with reservation categories and margins.',
+      descHi:
+        'राजस्थान व तेलंगाना के 23,450+ सत्यापित सरपंच विजेता, आरक्षण श्रेणी और जीत के अंतर देखें।',
+      ctaEn: 'Browse Sarpanch Winners',
+      ctaHi: 'सरपंच विजेता देखें',
+      to: `/panchayat?state=${slug}`,
+      accent: 'orange',
+    },
+    {
+      badgeEn: 'LEADERS & AFFIDAVITS',
+      badgeHi: 'सांसद व विधायक हलफनामे',
+      titleEn: `All MPs & MLAs in ${stateName}`,
+      titleHi: `${stateName} के सभी सांसद व विधायक देखें`,
+      descEn: `Inspect sitting Lok Sabha MPs (with Form 26 court case disclosures) and Vidhan Sabha MLAs representing ${stateName}.`,
+      descHi: `${stateName} के सभी वर्तमान लोकसभा सांसद (फॉर्म-26 मामलों सहित) और विधानसभा विधायकों की प्रोफ़ाइल देखें।`,
+      ctaEn: `View ${stateName} Leaders`,
+      ctaHi: `${stateName} के नेता देखें`,
+      to: `/netas?state=${encodeURIComponent(stateName)}`,
+      accent: 'navy',
+    },
+  ];
+
   return (
-    <div className="space-y-8 min-w-0">
+    <div className="space-y-8 pb-12 min-w-0">
       <section className="relative bg-[#13233A] text-white overflow-hidden">
         <div className="absolute inset-0">
           <img
@@ -282,6 +345,16 @@ export const StatePage: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8 min-w-0">
+        <CivicFunnelHeader
+          currentDepth={2}
+          trail={[
+            { labelEn: 'Home', labelHi: 'होम', to: '/' },
+            { labelEn: stateName, labelHi: stateName },
+          ]}
+          guideEn={t.funnelGuideEn}
+          guideHi={t.funnelGuideHi}
+        />
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 tabular">
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4">
             <div className="text-[11px] font-bold uppercase text-[#526176]">{t.kpiLsSeats}</div>
@@ -406,23 +479,25 @@ export const StatePage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs tabular">
-                    <span className="font-semibold text-[#0E7A57]">{s.margin}</span>
-                    <div className="flex items-center gap-3">
+                  <div className="space-y-2.5 pt-1">
+                    <div className="text-xs font-semibold text-[#0E7A57] tabular">{s.margin}</div>
+                    <div className="pt-2.5 border-t border-[#E5DFD3] flex flex-wrap items-center gap-2 text-xs">
+                      <Link
+                        to={`/seat/${s.slug}`}
+                        className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1 px-3 min-h-[40px] py-1.5 rounded-xl bg-[#FDF0E9] hover:bg-[#C8501F] text-[#A63E14] hover:text-white border border-[#C8501F]/25 font-bold transition text-center"
+                      >
+                        <span>{t.fullTally}</span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      </Link>
                       {leaderId && leaderLabel && (
                         <Link
                           to={`/neta/${leaderId}`}
-                          className="inline-flex items-center min-h-[36px] font-bold text-[#13233A] hover:text-[#C8501F] hover:underline"
+                          className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1 px-3 min-h-[40px] py-1.5 rounded-xl bg-[#FAF8F4] hover:bg-[#13233A] text-[#13233A] hover:text-white border border-[#E5DFD3] font-bold transition text-center"
                         >
-                          {leaderLabel}
+                          <span>{leaderLabel}</span>
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                         </Link>
                       )}
-                      <Link
-                        to={`/seat/${s.slug}`}
-                        className="inline-flex items-center gap-1 min-h-[36px] font-bold text-[#C8501F] hover:underline"
-                      >
-                        {t.fullTally} <ArrowRight className="w-3 h-3" />
-                      </Link>
                     </div>
                   </div>
                 </div>
@@ -430,6 +505,43 @@ export const StatePage: React.FC = () => {
             })}
           </div>
         )}
+
+        {/* Quick 6-State Switcher Strip */}
+        <section className="bg-white border border-[#E5DFD3] rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-bold text-sm sm:text-base text-[#13233A]">{t.stateSwitcherTitle}</h2>
+              <p className="text-xs text-[#526176]">{t.stateSwitcherSub}</p>
+            </div>
+            <Link
+              to="/elections"
+              className="text-xs font-bold text-[#C8501F] hover:underline inline-flex items-center gap-1 min-h-[40px]"
+            >
+              {t.exploreElections} <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_STATE_SWITCHER.map((st) => {
+              const active = slug === st.slug;
+              return (
+                <Link
+                  key={st.slug}
+                  to={`/state/${st.slug}`}
+                  aria-current={active ? 'page' : undefined}
+                  className={`inline-flex items-center px-3.5 min-h-[40px] py-1.5 rounded-xl border text-xs font-bold transition ${
+                    active
+                      ? 'bg-[#13233A] text-white border-[#13233A]'
+                      : 'bg-[#FAF8F4] text-[#13233A] border-[#E5DFD3] hover:border-[#C8501F] hover:text-[#C8501F]'
+                  }`}
+                >
+                  {lang === 'hi' ? st.hi : st.en}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <CivicNextStepsSection cards={stateNextStepCards} />
       </div>
     </div>
   );

@@ -28,6 +28,7 @@ import {
   safeHttpUrl,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 type StateTab = 'rajasthan' | 'telangana';
 
@@ -164,6 +165,11 @@ const COPY = {
         desc: 'Local Government Directory Codes',
       },
     ],
+    seeDistrictFunnel: (dist: string) => `See ${dist} Villages, MLA & MP`,
+    funnelGuideEn:
+      'Explore SEC-verified Sarpanch winners by district & category, then tap any card button to inspect that district’s villages, MLA & MP.',
+    funnelGuideHi:
+      'जिला व आरक्षण श्रेणी के अनुसार सरपंच विजेता देखें, और फिर कार्ड पर क्लिक करके उस जिले के गाँव, विधायक व सांसद जानें।',
   },
   hi: {
     breadcrumbHome: 'होम',
@@ -290,6 +296,11 @@ const COPY = {
         desc: 'लोकल गवर्नमेंट डायरेक्टरी कोड',
       },
     ],
+    seeDistrictFunnel: (dist: string) => `${dist} के गाँव, विधायक व सांसद देखें`,
+    funnelGuideEn:
+      'Explore SEC-verified Sarpanch winners by district & category, then tap any card button to inspect that district’s villages, MLA & MP.',
+    funnelGuideHi:
+      'जिला व आरक्षण श्रेणी के अनुसार सरपंच विजेता देखें, और फिर कार्ड पर क्लिक करके उस जिले के गाँव, विधायक व सांसद जानें।',
   },
 } as const;
 
@@ -734,27 +745,38 @@ export const PanchayatPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Source + SEC PDF */}
-        <div className="pt-2.5 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-[11px] text-[#526176] truncate max-w-[60%]">{row.source_name}</span>
-          {verifiedPdfUrl ? (
-            <a
-              href={verifiedPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-bold text-[#A63E14] hover:underline shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
-            >
-              {c.officialPdf}
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          ) : (
+        {/* Source + SEC PDF + District Villages/MLA/MP Deep Funnel */}
+        <div className="space-y-2.5 pt-1">
+          {row.district && (
             <Link
-              to={`/state/${row.state_slug}`}
-              className="font-bold text-[#13233A] hover:text-[#C8501F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+              to={`/villages?state=${row.state_slug || activeState}&q=${encodeURIComponent(row.district)}`}
+              className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] hover:text-[#A63E14] flex items-center justify-between gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
             >
-              {localizeStateName(row.state_name, lang)} →
+              <span className="truncate">{c.seeDistrictFunnel(row.district)}</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           )}
+          <div className="pt-2.5 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-[11px] text-[#526176] truncate max-w-[60%]">{row.source_name}</span>
+            {verifiedPdfUrl ? (
+              <a
+                href={verifiedPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-bold text-[#A63E14] hover:underline shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+              >
+                {c.officialPdf}
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            ) : (
+              <Link
+                to={`/state/${row.state_slug}`}
+                className="font-bold text-[#13233A] hover:text-[#C8501F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+              >
+                {localizeStateName(row.state_name, lang)} →
+              </Link>
+            )}
+          </div>
         </div>
       </article>
     );
@@ -853,32 +875,89 @@ export const PanchayatPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-[11px] text-[#526176]">
-            {stateSlug === 'rajasthan' ? c.secRjLabel : c.secTsLabel}
-          </span>
-          {verifiedPdfUrl ? (
-            <a
-              href={verifiedPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
-            >
-              {c.officialPdf}
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          ) : (
+        <div className="space-y-2.5 pt-1">
+          {s.district && (
             <Link
-              to={`/state/${stateSlug}`}
-              className="font-bold text-[#13233A] hover:text-[#C8501F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+              to={`/villages?state=${stateSlug}&q=${encodeURIComponent(s.district)}`}
+              className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] hover:text-[#A63E14] flex items-center justify-between gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
             >
-              {localizeStateName(s.state, lang)} →
+              <span className="truncate">{c.seeDistrictFunnel(s.district)}</span>
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           )}
+          <div className="pt-2 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-[11px] text-[#526176]">
+              {stateSlug === 'rajasthan' ? c.secRjLabel : c.secTsLabel}
+            </span>
+            {verifiedPdfUrl ? (
+              <a
+                href={verifiedPdfUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+              >
+                {c.officialPdf}
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            ) : (
+              <Link
+                to={`/state/${stateSlug}`}
+                className="font-bold text-[#13233A] hover:text-[#C8501F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+              >
+                {localizeStateName(s.state, lang)} →
+              </Link>
+            )}
+          </div>
         </div>
       </article>
     );
   };
+
+  const activeStateNameEn = activeState === 'telangana' ? 'Telangana' : 'Rajasthan';
+  const activeStateNameHi = activeState === 'telangana' ? 'तेलंगाना' : 'राजस्थान';
+
+  const panchayatNextStepCards: FunnelDestinationCard[] = [
+    {
+      badgeEn: 'VILLAGES, GPs & PINCODES',
+      badgeHi: 'गाँव, ग्राम पंचायत व पिनकोड',
+      titleEn: `Search ${activeStateNameEn} Villages, MLA & MP`,
+      titleHi: `${activeStateNameHi} के गाँव, विधायक व सांसद खोजें`,
+      descEn: district
+        ? `Jump straight to ${district} villages, Gram Panchayats, and linked Assembly & Lok Sabha constituencies.`
+        : `Look up villages, Gram Panchayats, and 6-digit pincodes in ${activeStateNameEn} mapped to MLA & MP seats.`,
+      descHi: district
+        ? `सीधे ${district} जिले के गाँव, ग्राम पंचायत और उनसे जुड़ी विधानसभा व लोकसभा सीटें देखें।`
+        : `${activeStateNameHi} के गाँव, ग्राम पंचायत व 6-अंकीय पिनकोड से अपने विधायक व सांसद जानें।`,
+      ctaEn: district ? `Explore ${district} Villages` : `Open ${activeStateNameEn} Village Lookup`,
+      ctaHi: district ? `${district} के गाँव देखें` : `${activeStateNameHi} गाँव खोज खोलें`,
+      to: `/villages?state=${activeState}${district ? `&q=${encodeURIComponent(district)}` : ''}`,
+      accent: 'green',
+    },
+    {
+      badgeEn: 'STATE CONSTITUENCY HUB',
+      badgeHi: 'राज्य सीट निर्देशिका',
+      titleEn: `All ${activeStateNameEn} Assembly & MP Seats`,
+      titleHi: `${activeStateNameHi} की सभी लोकसभा व विधानसभा सीटें`,
+      descEn: `Compare every Lok Sabha MP and Vidhan Sabha MLA margin across ${activeStateNameEn}.`,
+      descHi: `${activeStateNameHi} की सभी लोकसभा और विधानसभा सीटों के विजेता व जीत के अंतर देखें।`,
+      ctaEn: `Open ${activeStateNameEn} Hub`,
+      ctaHi: `${activeStateNameHi} हब खोलें`,
+      to: `/state/${activeState}`,
+      accent: 'navy',
+    },
+    {
+      badgeEn: 'MP & MLA DIRECTORY',
+      badgeHi: 'सांसद व विधायक निर्देशिका',
+      titleEn: `${activeStateNameEn} Sitting MPs & MLAs`,
+      titleHi: `${activeStateNameHi} के सभी सांसद व विधायक`,
+      descEn: `Inspect Form 26 criminal disclosures, past terms, and official election tallies for ${activeStateNameEn} leaders.`,
+      descHi: `${activeStateNameHi} के सांसदों व विधायकों का फॉर्म-26 हलफनामा, शिक्षा व चुनावी रिकॉर्ड देखें।`,
+      ctaEn: `View ${activeStateNameEn} Leaders`,
+      ctaHi: `${activeStateNameHi} के नेता देखें`,
+      to: `/netas?state=${encodeURIComponent(activeStateNameEn)}`,
+      accent: 'orange',
+    },
+  ];
 
   return (
     <div className="space-y-12 pb-12">
@@ -1022,6 +1101,16 @@ export const PanchayatPage: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+        <CivicFunnelHeader
+          currentDepth={2}
+          trail={[
+            { labelEn: 'Home', labelHi: 'होम', to: '/' },
+            { labelEn: 'Panchayat & Sarpanch Results', labelHi: 'पंचायत और सरपंच परिणाम' },
+          ]}
+          guideEn={c.funnelGuideEn}
+          guideHi={c.funnelGuideHi}
+        />
+
         {/* 2. STATE TABS */}
         <section className="space-y-6">
           <div className="grid md:grid-cols-2 gap-4">
@@ -1599,6 +1688,8 @@ export const PanchayatPage: React.FC = () => {
             </div>
           </div>
         </section>
+
+        <CivicNextStepsSection cards={panchayatNextStepCards} />
       </div>
     </div>
   );

@@ -9,9 +9,26 @@ import {
   ExternalLink,
   AlertCircle,
   RefreshCw,
+  ArrowRight,
+  MapPin,
+  Users,
+  Landmark,
 } from 'lucide-react';
 import { loadMlas, loadSansad, RealMLA, RealMP, safeHttpUrl } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
+
+interface NeighborLeader {
+  id: string;
+  name: string;
+  seat: string;
+  constituencyNo: number;
+  party: string;
+  color: string;
+  margin: string;
+  house: 'MP' | 'MLA';
+  year: string;
+}
 
 const COPY = {
   en: {
@@ -73,7 +90,20 @@ const COPY = {
     declaredEducationField: 'Declared Education:',
     constituencyField: 'Constituency:',
     statusField: 'Status:',
-    viewSeatResult: (seat: string) => `View Exact Constituency Result (${seat}) →`,
+    viewSeatResult: (seat: string) => `Full Constituency Votes (${seat})`,
+    funnelGuideEn:
+      'You are at Level 4 — official leader profile & disclosures. Jump back to exact seat votes or compare other representatives from this state and party.',
+    funnelGuideHi:
+      'आप स्तर 4 पर हैं — यहाँ नेता का आधिकारिक रिकॉर्ड और हलफनामा है। अब आप इस सीट के पूरे वोट या इसी राज्य व दल के अन्य नेता देख सकते हैं।',
+    nextActionsLabel: 'EXPLORE NEXT · RELATED RECORDS',
+    otherStateLeaders: (state: string) => `Other Leaders in ${state}`,
+    samePartyLeaders: (party: string) => `More ${party} Leaders`,
+    areaVillagesBtn: (seat: string) => `Villages around ${seat}`,
+    moreFromStateTitle: (state: string) => `More Representatives from ${state}`,
+    moreFromStateSub: 'Compare nearby constituencies, winning margins, and leader records in the same state.',
+    inspectProfileCta: 'Inspect Profile',
+    mpHouseLabel: 'Lok Sabha MP',
+    mlaHouseLabel: (year: string) => `MLA ${year}`,
   },
   hi: {
     loading: 'सत्यापित जनप्रतिनिधि रिकॉर्ड लोड हो रहा है...',
@@ -134,13 +164,30 @@ const COPY = {
     declaredEducationField: 'घोषित शिक्षा:',
     constituencyField: 'निर्वाचन क्षेत्र:',
     statusField: 'स्थिति:',
-    viewSeatResult: (seat: string) => `सटीक निर्वाचन क्षेत्र परिणाम देखें (${seat}) →`,
+    viewSeatResult: (seat: string) => `सीट के पूरे वोट देखें (${seat})`,
+    funnelGuideEn:
+      'You are at Level 4 — official leader profile & disclosures. Jump back to exact seat votes or compare other representatives from this state and party.',
+    funnelGuideHi:
+      'आप स्तर 4 पर हैं — यहाँ नेता का आधिकारिक रिकॉर्ड और हलफनामा है। अब आप इस सीट के पूरे वोट या इसी राज्य व दल के अन्य नेता देख सकते हैं।',
+    nextActionsLabel: 'आगे देखें · संबंधित जानकारी',
+    otherStateLeaders: (state: string) => `${state} के अन्य जनप्रतिनिधि`,
+    samePartyLeaders: (party: string) => `${party} के अन्य नेता`,
+    areaVillagesBtn: (seat: string) => `${seat} क्षेत्र के गाँव देखें`,
+    moreFromStateTitle: (state: string) => `${state} के अन्य जनप्रतिनिधि`,
+    moreFromStateSub: 'इसी राज्य की आस-पास की सीटों के जनप्रतिनिधि, जीत का अंतर व रिकॉर्ड देखें।',
+    inspectProfileCta: 'प्रोफ़ाइल देखें',
+    mpHouseLabel: 'लोकसभा सांसद',
+    mlaHouseLabel: (year: string) => `विधायक ${year}`,
   },
 } as const;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return parts.slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || 'NA';
+}
+
+function getCleanSeatName(seat: string): string {
+  return seat.replace(/\s*\((SC|ST|GEN|SC\/ST)\)/gi, '').trim() || seat;
 }
 
 export const NetaProfilePage: React.FC = () => {
@@ -150,6 +197,7 @@ export const NetaProfilePage: React.FC = () => {
 
   const [mp, setMp] = useState<RealMP | null>(null);
   const [mla, setMla] = useState<RealMLA | null>(null);
+  const [neighborLeaders, setNeighborLeaders] = useState<NeighborLeader[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -159,11 +207,35 @@ export const NetaProfilePage: React.FC = () => {
       setError(false);
       setMp(null);
       setMla(null);
+      setNeighborLeaders([]);
       if (id && id.startsWith('mla-')) {
         loadMlas()
           .then((d) => {
             if (!isAlive()) return;
-            setMla(d.mlas.find((a) => a.id === id) || null);
+            const found = d.mlas.find((a) => a.id === id) || null;
+            setMla(found);
+            if (found) {
+              const neighbors: NeighborLeader[] = d.mlas
+                .filter((a) => a.stateSlug === found.stateSlug && a.id !== found.id)
+                .sort(
+                  (a, b) =>
+                    Math.abs((a.constituencyNo || 0) - (found.constituencyNo || 0)) -
+                    Math.abs((b.constituencyNo || 0) - (found.constituencyNo || 0))
+                )
+                .slice(0, 4)
+                .map((a) => ({
+                  id: a.id,
+                  name: a.name,
+                  seat: a.seat,
+                  constituencyNo: a.constituencyNo,
+                  party: a.party,
+                  color: a.color,
+                  margin: a.margin,
+                  house: 'MLA',
+                  year: a.year,
+                }));
+              setNeighborLeaders(neighbors);
+            }
             setLoading(false);
           })
           .catch(() => {
@@ -175,7 +247,30 @@ export const NetaProfilePage: React.FC = () => {
         loadSansad()
           .then((d) => {
             if (!isAlive()) return;
-            setMp(id ? d.mps.find((m) => m.id === id) || null : null);
+            const found = id ? d.mps.find((m) => m.id === id) || null : null;
+            setMp(found);
+            if (found) {
+              const neighbors: NeighborLeader[] = d.mps
+                .filter((m) => m.stateSlug === found.stateSlug && m.id !== found.id)
+                .sort(
+                  (a, b) =>
+                    Math.abs((a.constituencyNo || 0) - (found.constituencyNo || 0)) -
+                    Math.abs((b.constituencyNo || 0) - (found.constituencyNo || 0))
+                )
+                .slice(0, 4)
+                .map((m) => ({
+                  id: m.id,
+                  name: m.name,
+                  seat: m.seat,
+                  constituencyNo: m.constituencyNo,
+                  party: m.party,
+                  color: m.color,
+                  margin: m.margin,
+                  house: 'MP',
+                  year: '2024',
+                }));
+              setNeighborLeaders(neighbors);
+            }
             setLoading(false);
           })
           .catch(() => {
@@ -248,8 +343,58 @@ export const NetaProfilePage: React.FC = () => {
   const targetParty = mp ? mp.party : mla!.party;
   const targetSeat = mp ? mp.seat : mla!.seat;
   const targetState = mp ? mp.state : mla!.state;
+  const targetStateSlug = mp ? mp.stateSlug : mla!.stateSlug;
   const targetColor = mp ? mp.color : mla!.color;
   const targetSeatSlug = mp ? mp.seatSlug : mla!.seatSlug;
+  const cleanSeatName = getCleanSeatName(targetSeat);
+  const stateNetasUrl = `/netas?state=${encodeURIComponent(targetState)}`;
+  const partyNetasUrl = `/netas?q=${encodeURIComponent(targetParty)}`;
+  const areaVillagesUrl = `/villages?state=${targetStateSlug}&q=${encodeURIComponent(cleanSeatName)}`;
+
+  const nextStepsCards: FunnelDestinationCard[] = [
+    ...(targetSeatSlug
+      ? [
+          {
+            badgeEn: 'LEVEL 3 · SEAT VOTE TALLY',
+            badgeHi: 'स्तर 3 · सीट के पूरे वोट',
+            titleEn: `Full Vote Tally for ${targetSeat}`,
+            titleHi: `${targetSeat} सीट के सभी उम्मीदवारों के वोट`,
+            descEn:
+              'See runner-up votes, NOTA count, total electors, and voter turnout percentage for this seat.',
+            descHi:
+              'इस सीट पर उपविजेता के वोट, NOTA, कुल मतदाता और मतदान प्रतिशत की पूरी तालिका देखें।',
+            ctaEn: 'Open Seat Vote Tally',
+            ctaHi: 'सीट के वोट देखें',
+            to: `/seat/${targetSeatSlug}`,
+            accent: 'orange' as const,
+          },
+        ]
+      : []),
+    {
+      badgeEn: 'STATE REPRESENTATIVES',
+      badgeHi: 'राज्य के अन्य नेता',
+      titleEn: `All MPs & MLAs in ${targetState}`,
+      titleHi: `${targetState} के सभी सांसद व विधायक`,
+      descEn: `Compare sitting Lok Sabha MPs and Vidhan Sabha MLAs across every constituency in ${targetState}.`,
+      descHi: `${targetState} के सभी लोकसभा सांसदों और विधानसभा विधायकों की तुलना करें।`,
+      ctaEn: `Browse ${targetState} Leaders`,
+      ctaHi: `${targetState} के नेता देखें`,
+      to: stateNetasUrl,
+      accent: 'navy',
+    },
+    {
+      badgeEn: 'VILLAGES & PINCODES',
+      badgeHi: 'गाँव व पिनकोड खोज',
+      titleEn: `Villages & Panchayats around ${cleanSeatName}`,
+      titleHi: `${cleanSeatName} क्षेत्र के गाँव व पंचायतें`,
+      descEn: `Look up villages, Gram Panchayats, and pincodes mapped around ${cleanSeatName}, ${targetState}.`,
+      descHi: `${targetState} के ${cleanSeatName} क्षेत्र के गाँव, ग्राम पंचायत और पिनकोड देखें।`,
+      ctaEn: 'Explore Area Villages',
+      ctaHi: 'क्षेत्र के गाँव देखें',
+      to: areaVillagesUrl,
+      accent: 'green',
+    },
+  ];
   const targetVotes = (mp ? mp.votes : mla!.votes) ?? '—';
   const targetVoteShare = (mp ? mp.voteShare : mla!.voteShare) || '—';
   const targetMargin = (mp ? mp.margin : mla!.margin) || '—';
@@ -268,7 +413,7 @@ export const NetaProfilePage: React.FC = () => {
       : `https://netaatlas-web.vercel.app/neta/${targetId}`;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6 min-w-0">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-12 space-y-6 min-w-0">
       <div className="flex flex-wrap items-center gap-4">
         <Link
           to="/netas"
@@ -278,7 +423,7 @@ export const NetaProfilePage: React.FC = () => {
         </Link>
         {mp ? (
           <Link
-            to="/sansad"
+            to={`/sansad?state=${encodeURIComponent(targetState)}`}
             className="inline-flex items-center min-h-[40px] text-xs font-bold text-[#C8501F] hover:underline"
           >
             {t.sansadDirectoryLink}
@@ -292,6 +437,22 @@ export const NetaProfilePage: React.FC = () => {
           </Link>
         )}
       </div>
+
+      <CivicFunnelHeader
+        currentDepth={4}
+        trail={[
+          { labelEn: 'Home', labelHi: 'होम', to: '/' },
+          { labelEn: targetState, labelHi: targetState, to: `/state/${targetStateSlug}` },
+          {
+            labelEn: targetSeat,
+            labelHi: targetSeat,
+            to: targetSeatSlug ? `/seat/${targetSeatSlug}` : `/state/${targetStateSlug}`,
+          },
+          { labelEn: targetName, labelHi: targetName },
+        ]}
+        guideEn={t.funnelGuideEn}
+        guideHi={t.funnelGuideHi}
+      />
 
       <div className="bg-white border border-[#E5DFD3] rounded-3xl p-6 sm:p-8 shadow-sm space-y-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -512,15 +673,103 @@ export const NetaProfilePage: React.FC = () => {
           </div>
         )}
 
-        {targetSeatSlug && (
-          <Link
-            to={`/seat/${targetSeatSlug}`}
-            className="inline-flex items-center justify-center px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
-          >
-            {t.viewSeatResult(targetSeat)}
-          </Link>
-        )}
+        <div className="pt-2 border-t border-[#E5DFD3] space-y-3 min-w-0">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[#A63E14]">
+            {t.nextActionsLabel}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {targetSeatSlug && (
+              <Link
+                to={`/seat/${targetSeatSlug}`}
+                className="inline-flex items-center justify-between gap-2 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs sm:text-sm font-bold transition shadow-xs"
+              >
+                <span className="truncate">{t.viewSeatResult(targetSeat)}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </Link>
+            )}
+            <Link
+              to={stateNetasUrl}
+              className="inline-flex items-center justify-between gap-2 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] hover:bg-[#1E3352] text-white text-xs sm:text-sm font-bold transition"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <Users className="w-4 h-4 shrink-0" />
+                <span className="truncate">{t.otherStateLeaders(targetState)}</span>
+              </span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </Link>
+            <Link
+              to={partyNetasUrl}
+              className="inline-flex items-center justify-between gap-2 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#FAF8F4] hover:bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-[#13233A] text-xs sm:text-sm font-bold transition"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <Landmark className="w-4 h-4 text-[#C8501F] shrink-0" />
+                <span className="truncate">{t.samePartyLeaders(targetParty)}</span>
+              </span>
+              <ArrowRight className="w-4 h-4 text-[#C8501F] shrink-0" />
+            </Link>
+            <Link
+              to={areaVillagesUrl}
+              className="inline-flex items-center justify-between gap-2 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#FAF8F4] hover:bg-[#E6F4EE]/60 border border-[#E5DFD3] hover:border-[#0E7A57] text-[#13233A] text-xs sm:text-sm font-bold transition"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <MapPin className="w-4 h-4 text-[#0E7A57] shrink-0" />
+                <span className="truncate">{t.areaVillagesBtn(cleanSeatName)}</span>
+              </span>
+              <ArrowRight className="w-4 h-4 text-[#0E7A57] shrink-0" />
+            </Link>
+          </div>
+        </div>
       </div>
+
+      {/* More Representatives from Same State */}
+      {neighborLeaders.length > 0 && (
+        <section className="bg-white border border-[#E5DFD3] rounded-3xl p-5 sm:p-7 shadow-2xs space-y-4 min-w-0">
+          <div>
+            <h2 className="font-editorial text-2xl font-semibold text-[#13233A]">
+              {t.moreFromStateTitle(targetState)}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#526176] mt-0.5">{t.moreFromStateSub}</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 min-w-0">
+            {neighborLeaders.map((nl) => (
+              <Link
+                key={nl.id}
+                to={`/neta/${nl.id}`}
+                className="group min-w-0 bg-[#FAF8F4] hover:bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition shadow-2xs"
+                style={{ borderLeft: `4px solid ${nl.color}` }}
+              >
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <div className="min-w-0 space-y-1">
+                    <span className="inline-block px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[10px] font-bold text-[#526176]">
+                      {nl.house === 'MP' ? t.mpHouseLabel : t.mlaHouseLabel(nl.year)}
+                    </span>
+                    <div className="font-bold text-sm text-[#13233A] group-hover:text-[#C8501F] transition truncate">
+                      {nl.name}
+                    </div>
+                    <div className="text-xs text-[#526176] truncate">
+                      #{nl.constituencyNo} {nl.seat}
+                    </div>
+                  </div>
+                  <span
+                    className="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white shrink-0 max-w-[110px] truncate"
+                    style={{ backgroundColor: nl.color }}
+                  >
+                    {nl.party}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between gap-2 text-[11px] font-bold tabular">
+                  <span className="text-[#0E7A57] truncate">{nl.margin || '—'}</span>
+                  <span className="inline-flex items-center gap-1 text-[#C8501F] shrink-0">
+                    {t.inspectProfileCta} <ArrowRight className="w-3 h-3" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <CivicNextStepsSection cards={nextStepsCards} />
     </div>
   );
 };

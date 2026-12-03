@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Search, Users, Landmark, Award, Scale, MapPinned, RefreshCw } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Search, Users, Landmark, Award, Scale, MapPinned, RefreshCw, ArrowRight } from 'lucide-react';
 import { loadMlas, loadSansad, RealMLA, RealMP } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 interface UnifiedLeaderCard {
   id: string;
@@ -54,6 +55,11 @@ const COPY = {
     caseSingular: 'case',
     casePlural: 'cases',
     loadMore: (remaining: string) => `Load more (${remaining} remaining)`,
+    viewCardHint: 'View Profile, Terms & Affidavit',
+    funnelGuideEn:
+      'Filter by state, house, or court cases, then click any representative card to inspect full election results & Form 26 affidavits.',
+    funnelGuideHi:
+      'राज्य, सदन या घोषित मामलों के अनुसार फ़िल्टर करें, फिर किसी भी नेता पर क्लिक करके पूरा परिणाम व फॉर्म-26 हलफनामा देखें।',
   },
   hi: {
     eyebrow: 'भारत के निर्वाचित जनप्रतिनिधियों की निर्देशिका',
@@ -88,23 +94,61 @@ const COPY = {
     caseSingular: 'मामला',
     casePlural: 'मामले',
     loadMore: (remaining: string) => `और दिखाएँ (${remaining} शेष)`,
+    viewCardHint: 'प्रोफ़ाइल, कार्यकाल व हलफनामा देखें',
+    funnelGuideEn:
+      'Filter by state, house, or court cases, then click any representative card to inspect full election results & Form 26 affidavits.',
+    funnelGuideHi:
+      'राज्य, सदन या घोषित मामलों के अनुसार फ़िल्टर करें, फिर किसी भी नेता पर क्लिक करके पूरा परिणाम व फॉर्म-26 हलफनामा देखें।',
   },
 } as const;
+
+function parseHouseParam(raw: string | null): 'ALL' | 'MP' | 'MLA' {
+  const val = (raw || '').trim().toLowerCase();
+  if (val === 'mp' || val === 'lok sabha' || val === 'loksabha') return 'MP';
+  if (val === 'mla' || val === 'vidhan sabha' || val === 'vidhansabha') return 'MLA';
+  return 'ALL';
+}
+
+function parseCasesParam(raw: string | null): boolean {
+  const val = (raw || '').trim().toLowerCase();
+  return val === 'true' || val === '1' || val === 'yes';
+}
 
 export const NetasPage: React.FC = () => {
   const { lang } = useApp();
   const t = COPY[lang === 'hi' ? 'hi' : 'en'];
   const resultsRef = useRef<HTMLDivElement>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [query, setQuery] = useState('');
-  const [houseFilter, setHouseFilter] = useState<'ALL' | 'MP' | 'MLA'>('ALL');
-  const [stateFilter, setStateFilter] = useState('ALL');
-  const [casesOnly, setCasesOnly] = useState(false);
+  const initialCases = parseCasesParam(searchParams.get('cases'));
+  const initialHouseRaw = parseHouseParam(searchParams.get('house'));
+  const initialHouse: 'ALL' | 'MP' | 'MLA' =
+    initialCases && initialHouseRaw !== 'MLA' ? 'MP' : initialHouseRaw;
+
+  const [query, setQuery] = useState(() => (searchParams.get('q') || '').trim());
+  const [houseFilter, setHouseFilter] = useState<'ALL' | 'MP' | 'MLA'>(initialHouse);
+  const [stateFilter, setStateFilter] = useState(() => (searchParams.get('state') || '').trim() || 'ALL');
+  const [casesOnly, setCasesOnly] = useState(initialCases && initialHouseRaw !== 'MLA');
   const [mps, setMps] = useState<RealMP[]>([]);
   const [mlas, setMlas] = useState<RealMLA[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [limit, setLimit] = useState(48);
+
+  useEffect(() => {
+    const nextQ = (searchParams.get('q') || '').trim();
+    const nextState = (searchParams.get('state') || '').trim() || 'ALL';
+    const nextCases = parseCasesParam(searchParams.get('cases'));
+    const nextHouseRaw = parseHouseParam(searchParams.get('house'));
+    const nextHouse: 'ALL' | 'MP' | 'MLA' =
+      nextCases && nextHouseRaw !== 'MLA' ? 'MP' : nextHouseRaw;
+
+    setQuery(nextQ);
+    setStateFilter(nextState);
+    setHouseFilter(nextHouse);
+    setCasesOnly(nextCases && nextHouseRaw !== 'MLA');
+    setLimit(48);
+  }, [searchParams]);
 
   const fetchLeaders = useCallback((isAlive: () => boolean) => {
     setLoading(true);
@@ -168,11 +212,23 @@ export const NetasPage: React.FC = () => {
     [allLeaders]
   );
 
+  const resolvedStateFilter = useMemo(() => {
+    if (stateFilter === 'ALL') return 'ALL';
+    const low = stateFilter.trim().toLowerCase();
+    const match = allLeaders.find(
+      (l) => l.state.toLowerCase() === low || l.stateSlug === low
+    );
+    return match ? match.state : stateFilter;
+  }, [stateFilter, allLeaders]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return allLeaders.filter((l) => {
       if (houseFilter !== 'ALL' && l.house !== houseFilter) return false;
-      if (stateFilter !== 'ALL' && l.state !== stateFilter) return false;
+      if (resolvedStateFilter !== 'ALL') {
+        const stLow = resolvedStateFilter.toLowerCase();
+        if (l.state.toLowerCase() !== stLow && l.stateSlug !== stLow) return false;
+      }
       if (casesOnly && !(l.declaredCases && l.declaredCases > 0)) return false;
       if (!q) return true;
       return (
@@ -182,7 +238,7 @@ export const NetasPage: React.FC = () => {
         l.party.toLowerCase().includes(q)
       );
     });
-  }, [allLeaders, houseFilter, stateFilter, casesOnly, query]);
+  }, [allLeaders, houseFilter, resolvedStateFilter, casesOnly, query]);
 
   const visible = filtered.slice(0, limit);
 
@@ -192,7 +248,61 @@ export const NetasPage: React.FC = () => {
     setStateFilter('ALL');
     setCasesOnly(false);
     setLimit(48);
+    if (searchParams.toString()) {
+      setSearchParams({}, { replace: true });
+    }
   };
+
+  const nextStepCards: FunnelDestinationCard[] = [
+    {
+      badgeEn: 'ALL 36 STATES & UTs',
+      badgeHi: 'सभी 36 राज्य व केंद्र शासित प्रदेश',
+      titleEn: 'State & Assembly Election Archive',
+      titleHi: 'राज्य और विधानसभा चुनाव अभिलेखागार',
+      descEn: 'Compare 2022–2026 Assembly party tallies and Lok Sabha history across India.',
+      descHi: '2022–2026 के सभी राज्य विधानसभा चुनाव नतीजे व लोकसभा इतिहास देखें।',
+      ctaEn: 'Explore Elections Hub',
+      ctaHi: 'चुनाव हब खोलें',
+      to: '/elections',
+      accent: 'navy',
+    },
+    {
+      badgeEn: '18TH LOK SABHA',
+      badgeHi: '18वीं लोकसभा',
+      titleEn: 'Sansad — Party Tally & Sitting MPs',
+      titleHi: 'संसद — दलगत स्थिति व सभी सांसद',
+      descEn: 'View the 272-majority Parliament tracker, vacant seats, and MP Form 26 records.',
+      descHi: '272 बहुमत बार, रिक्त सीटें और सांसदों के फॉर्म-26 रिकॉर्ड देखें।',
+      ctaEn: 'Open Sansad Directory',
+      ctaHi: 'संसद निर्देशिका खोलें',
+      to: '/sansad',
+      accent: 'orange',
+    },
+    {
+      badgeEn: 'VILLAGE & PINCODE',
+      badgeHi: 'गाँव व पिनकोड खोज',
+      titleEn: 'Map Your Village to Your MLA & MP',
+      titleHi: 'अपने गाँव से विधायक व सांसद जानें',
+      descEn: 'Search 677,777+ LGD villages, Gram Panchayats, and 6-digit pincodes across India.',
+      descHi: 'अपने गाँव, ग्राम पंचायत या 6-अंकीय पिनकोड से सीधे अपनी सीट खोजें।',
+      ctaEn: 'Search Villages & Pincodes',
+      ctaHi: 'गाँव व पिनकोड खोजें',
+      to: '/villages',
+      accent: 'green',
+    },
+    {
+      badgeEn: 'GRASSROOTS PRI',
+      badgeHi: 'पंचायत व सरपंच चुनाव',
+      titleEn: '23,450+ Sarpanch & Panchayat Winners',
+      titleHi: '23,450+ सरपंच और ग्राम पंचायत परिणाम',
+      descEn: 'Inspect SEC-verified Sarpanch results, reservation categories, and winning margins.',
+      descHi: 'राजस्थान व तेलंगाना के SEC सत्यापित सरपंच विजेताओं और आरक्षण श्रेणी के आंकड़े देखें।',
+      ctaEn: 'Open Panchayat Hub',
+      ctaHi: 'पंचायत हब खोलें',
+      to: '/panchayat',
+      accent: 'orange',
+    },
+  ];
 
   const handleFilterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -201,7 +311,7 @@ export const NetasPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-10 min-w-0 overflow-x-clip">
+    <div className="space-y-10 pb-12 min-w-0 overflow-x-clip">
       <section className="bg-[#EEF4FB] border-b border-[#D5E1EE]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6 min-w-0">
           <div className="max-w-3xl space-y-2">
@@ -268,7 +378,7 @@ export const NetasPage: React.FC = () => {
             </div>
 
             <select
-              value={stateFilter}
+              value={resolvedStateFilter}
               onChange={(e) => {
                 setStateFilter(e.target.value);
                 setLimit(48);
@@ -310,6 +420,16 @@ export const NetasPage: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10 min-w-0">
+        <CivicFunnelHeader
+          currentDepth={2}
+          trail={[
+            { labelEn: 'Home', labelHi: 'होम', to: '/' },
+            { labelEn: 'MPs & MLAs Directory', labelHi: 'सांसद व विधायक निर्देशिका' },
+          ]}
+          guideEn={t.funnelGuideEn}
+          guideHi={t.funnelGuideHi}
+        />
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 min-w-0">
           <Link
             to="/sansad"
@@ -403,43 +523,51 @@ export const NetasPage: React.FC = () => {
                 <Link
                   key={l.id}
                   to={`/neta/${l.id}`}
-                  className="min-w-0 w-full overflow-hidden bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-4 flex items-start justify-between gap-2.5 transition shadow-2xs"
+                  className="group min-w-0 w-full overflow-hidden bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition shadow-2xs hover:shadow-md"
                 >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
-                          l.house === 'MP'
-                            ? 'bg-[#FDF0E9] text-[#C8501F]'
-                            : 'bg-[#EEF2FF] text-[#1E3A8A]'
-                        }`}
-                      >
-                        {l.house === 'MP' ? t.mpBadge : t.mlaBadge(l.year)}
-                      </span>
-                      {typeof l.declaredCases === 'number' && l.declaredCases > 0 && (
+                  <div className="flex items-start justify-between gap-2.5 min-w-0">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
-                            l.hasSeriousDeclared
-                              ? 'bg-amber-100 text-amber-900'
-                              : 'bg-slate-100 text-slate-700'
+                            l.house === 'MP'
+                              ? 'bg-[#FDF0E9] text-[#C8501F]'
+                              : 'bg-[#EEF2FF] text-[#1E3A8A]'
                           }`}
                         >
-                          {l.declaredCases} {l.declaredCases > 1 ? t.casePlural : t.caseSingular}
+                          {l.house === 'MP' ? t.mpBadge : t.mlaBadge(l.year)}
                         </span>
-                      )}
+                        {typeof l.declaredCases === 'number' && l.declaredCases > 0 && (
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                              l.hasSeriousDeclared
+                                ? 'bg-amber-100 text-amber-900'
+                                : 'bg-slate-100 text-slate-700'
+                            }`}
+                          >
+                            {l.declaredCases} {l.declaredCases > 1 ? t.casePlural : t.caseSingular}
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-bold text-sm text-[#13233A] group-hover:text-[#C8501F] transition truncate">
+                        {l.name}
+                      </div>
+                      <div className="text-xs text-[#526176] truncate">
+                        #{l.constituencyNo} {l.seat}, {l.state}
+                      </div>
                     </div>
-                    <div className="font-bold text-sm text-[#13233A] truncate">{l.name}</div>
-                    <div className="text-xs text-[#526176] truncate">
-                      #{l.constituencyNo} {l.seat}, {l.state}
-                    </div>
+                    <span
+                      title={l.party}
+                      className="max-w-[125px] sm:max-w-[165px] truncate px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 text-white"
+                      style={{ backgroundColor: l.color }}
+                    >
+                      {l.party}
+                    </span>
                   </div>
-                  <span
-                    title={l.party}
-                    className="max-w-[125px] sm:max-w-[165px] truncate px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 text-white"
-                    style={{ backgroundColor: l.color }}
-                  >
-                    {l.party}
-                  </span>
+                  <div className="pt-2 border-t border-[#E5DFD3]/70 flex items-center justify-between gap-2 text-[11px] font-bold text-[#C8501F] min-w-0">
+                    <span className="truncate">{t.viewCardHint}</span>
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition" aria-hidden="true" />
+                  </div>
                 </Link>
               ))}
             </div>
@@ -457,6 +585,8 @@ export const NetasPage: React.FC = () => {
             </div>
           )}
         </div>
+
+        <CivicNextStepsSection cards={nextStepCards} />
       </div>
     </div>
   );

@@ -44,6 +44,7 @@ import {
   StateSummaryMeta,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 const QUICK_CHIPS = [
   { label: '306103', query: '306103', matchValues: ['306103'] },
@@ -170,6 +171,10 @@ const COPY = {
     synonym306103: 'PIN 306103 maps to Bornadi / Marwar Junction / Pali (Rajasthan).',
     synonymAndheri: 'Showing Andheri Assembly seats & Mumbai North West Lok Sabha constituency.',
     synonymBornadi: 'Showing combined matches for Bornadi / Bornari (Pali, Rajasthan).',
+    funnelGuideEn:
+      'Search your village, Gram Panchayat, or 6-digit pincode to jump directly to your MLA (Assembly) & MP (Lok Sabha) seat tallies.',
+    funnelGuideHi:
+      'अपना गाँव, ग्राम पंचायत या 6-अंकीय पिनकोड खोजें और सीधे अपने विधायक (विधानसभा) व सांसद (लोकसभा) की सीट के पूरे परिणाम देखें।',
   },
   hi: {
     breadcrumbHome: 'होम',
@@ -286,6 +291,10 @@ const COPY = {
     synonym306103: 'पिनकोड 306103 बोरनाडी / मारवाड़ जंक्शन / पाली (राजस्थान) से संबंधित है।',
     synonymAndheri: 'अंधेरी विधानसभा सीटें और मुंबई उत्तर-पश्चिम लोकसभा सीट दिखाई जा रही हैं।',
     synonymBornadi: 'बोरनाडी / बोरनारी (पाली, राजस्थान) के संयुक्त परिणाम दिखाए जा रहे हैं।',
+    funnelGuideEn:
+      'Search your village, Gram Panchayat, or 6-digit pincode to jump directly to your MLA (Assembly) & MP (Lok Sabha) seat tallies.',
+    funnelGuideHi:
+      'अपना गाँव, ग्राम पंचायत या 6-अंकीय पिनकोड खोजें और सीधे अपने विधायक (विधानसभा) व सांसद (लोकसभा) की सीट के पूरे परिणाम देखें।',
   },
 } as const;
 
@@ -1278,6 +1287,52 @@ export const VillagesPage: React.FC = () => {
     : filteredStaticBrowseSeats.slice(0, 24);
 
   const activeBrowseStateMeta = states.find((s) => s.stateSlug === browseState);
+  const targetStateSlug = stateFilter || browseState || 'rajasthan';
+  const targetStateMeta = states.find((s) => s.stateSlug === targetStateSlug);
+  const targetStateLabel = targetStateMeta?.state || c.rajasthanFallback;
+
+  const villageNextStepCards: FunnelDestinationCard[] = [
+    {
+      badgeEn: 'STATE CONSTITUENCY HUB',
+      badgeHi: 'राज्य सीट निर्देशिका',
+      titleEn: `Explore ${targetStateLabel} Seats & Margins`,
+      titleHi: `${targetStateLabel} की सभी लोकसभा व विधानसभा सीटें देखें`,
+      descEn: `Drill into every verified Lok Sabha and Assembly seat tally in ${targetStateLabel} with candidate votes.`,
+      descHi: `${targetStateLabel} की हर लोकसभा व विधानसभा सीट के विजेता, अंतर व उम्मीदवारों के वोट देखें।`,
+      ctaEn: `Open ${targetStateLabel} Hub`,
+      ctaHi: `${targetStateLabel} हब खोलें`,
+      to: `/state/${targetStateSlug}`,
+      accent: 'navy',
+    },
+    {
+      badgeEn: 'GRASSROOTS SARPANCH POLLS',
+      badgeHi: 'सरपंच और पंचायत चुनाव',
+      titleEn: '23,450+ Sarpanch Election Results',
+      titleHi: '23,450+ सरपंच और ग्राम पंचायत परिणाम',
+      descEn:
+        'Browse SEC-verified Gram Panchayat Sarpanch winners across Rajasthan & Telangana with official PDFs.',
+      descHi:
+        'राजस्थान और तेलंगाना के SEC सत्यापित ग्राम पंचायत सरपंच विजेताओं व आधिकारिक PDF देखें।',
+      ctaEn: 'Explore Panchayat Results',
+      ctaHi: 'सरपंच परिणाम देखें',
+      to: `/panchayat${targetStateSlug === 'telangana' || targetStateSlug === 'rajasthan' ? `?state=${targetStateSlug}` : ''}`,
+      accent: 'green',
+    },
+    {
+      badgeEn: 'LEADERS & FORM 26',
+      badgeHi: 'सांसद व विधायक हलफनामे',
+      titleEn: 'Search All 4,662 MPs & MLAs',
+      titleHi: 'सभी 4,662 सांसद व विधायक खोजें',
+      descEn:
+        'Filter sitting MPs and MLAs by state or court disclosures and inspect their official Form 26 affidavits.',
+      descHi:
+        'अपने राज्य के वर्तमान सांसदों व विधायकों का फॉर्म-26 हलफनामा, शिक्षा व चुनावी अंतर देखें।',
+      ctaEn: 'Browse MPs & MLAs',
+      ctaHi: 'सांसद व विधायक देखें',
+      to: `/netas${targetStateMeta ? `?state=${encodeURIComponent(targetStateMeta.state)}` : ''}`,
+      accent: 'orange',
+    },
+  ];
 
   const staticHitsTotal = staticSearchResult
     ? staticSearchResult.seats.length +
@@ -1441,6 +1496,16 @@ export const VillagesPage: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+        <CivicFunnelHeader
+          currentDepth={2}
+          trail={[
+            { labelEn: 'Home', labelHi: 'होम', to: '/' },
+            { labelEn: 'Villages, Panchayats & Pincodes', labelHi: 'गाँव, ग्राम पंचायत व पिनकोड' },
+          ]}
+          guideEn={c.funnelGuideEn}
+          guideHi={c.funnelGuideHi}
+        />
+
         {/* 2. STATIC SNAPSHOT MODE BANNER */}
         {apiOffline && (
           <section className="bg-[#FEF3C7]/65 border border-[#B45309]/30 rounded-2xl p-5 sm:p-6 space-y-4">
@@ -2110,6 +2175,8 @@ export const VillagesPage: React.FC = () => {
             </>
           )}
         </section>
+
+        <CivicNextStepsSection cards={villageNextStepCards} />
       </div>
     </div>
   );

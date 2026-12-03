@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   MessageCircle,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { loadSansad, SansadSnapshot } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 const COPY = {
   en: {
@@ -69,6 +70,10 @@ const COPY = {
     scrollHint: 'Swipe table horizontally to see all columns →',
     loadMore: 'Load 60 more',
     showAll: (count: number) => `Show all ${count}`,
+    funnelGuideEn:
+      'Tap any party chip to filter MPs, then open an MP’s profile for Form 26 court cases or click their constituency to see every candidate’s votes.',
+    funnelGuideHi:
+      'नीचे किसी दल या राज्य पर क्लिक करके सांसद फ़िल्टर करें — फिर फॉर्म-26 मामले देखने के लिए सांसद प्रोफ़ाइल या पूरे वोट देखने के लिए सीट खोलें।',
   },
   hi: {
     breadcrumbHome: 'होम',
@@ -126,6 +131,10 @@ const COPY = {
     scrollHint: 'सभी कॉलम देखने के लिए तालिका दाएँ-बाएँ स्क्रॉल करें →',
     loadMore: '60 और दिखाएँ',
     showAll: (count: number) => `सभी ${count} दिखाएँ`,
+    funnelGuideEn:
+      'Tap any party chip to filter MPs, then open an MP’s profile for Form 26 court cases or click their constituency to see every candidate’s votes.',
+    funnelGuideHi:
+      'नीचे किसी दल या राज्य पर क्लिक करके सांसद फ़िल्टर करें — फिर फॉर्म-26 मामले देखने के लिए सांसद प्रोफ़ाइल या पूरे वोट देखने के लिए सीट खोलें।',
   },
 } as const;
 
@@ -137,14 +146,14 @@ function getInitials(name: string): string {
 export const SansadPage: React.FC = () => {
   const { setWaPayload, showToast, lang } = useApp();
   const t = COPY[lang === 'hi' ? 'hi' : 'en'];
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [data, setData] = useState<SansadSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [query, setQuery] = useState('');
-  const [stateFilter, setStateFilter] = useState(searchParams.get('state') || 'ALL');
-  const [partyFilter, setPartyFilter] = useState(searchParams.get('party') || 'ALL');
+  const [stateFilter, setStateFilter] = useState(() => (searchParams.get('state') || '').trim() || 'ALL');
+  const [partyFilter, setPartyFilter] = useState(() => (searchParams.get('party') || '').trim() || 'ALL');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [limit, setLimit] = useState(36);
 
@@ -173,8 +182,8 @@ export const SansadPage: React.FC = () => {
   }, [fetchSansad]);
 
   useEffect(() => {
-    const p = searchParams.get('party');
-    const st = searchParams.get('state');
+    const p = (searchParams.get('party') || '').trim();
+    const st = (searchParams.get('state') || '').trim();
     setPartyFilter(p || 'ALL');
     setStateFilter(st || 'ALL');
     setLimit(36);
@@ -189,6 +198,22 @@ export const SansadPage: React.FC = () => {
   const majorityPct = (272 / totalStrength) * 100;
   const statesList = Array.from(new Set(mps.map((m) => m.state))).sort();
 
+  const resolvedStateFilter = useMemo(() => {
+    if (stateFilter === 'ALL') return 'ALL';
+    const low = stateFilter.trim().toLowerCase();
+    const match = mps.find(
+      (m) => m.state.toLowerCase() === low || m.stateSlug === low
+    );
+    return match ? match.state : stateFilter;
+  }, [stateFilter, mps]);
+
+  const resolvedPartyFilter = useMemo(() => {
+    if (partyFilter === 'ALL') return 'ALL';
+    const low = partyFilter.trim().toLowerCase();
+    const match = parties.find((p) => p.code.toLowerCase() === low);
+    return match ? match.code : partyFilter;
+  }, [partyFilter, parties]);
+
   const filtered = mps.filter((m) => {
     const q = query.trim().toLowerCase();
     const matchesQ =
@@ -197,12 +222,72 @@ export const SansadPage: React.FC = () => {
       m.seat.toLowerCase().includes(q) ||
       m.state.toLowerCase().includes(q) ||
       m.party.toLowerCase().includes(q);
-    const matchesState = stateFilter === 'ALL' || m.state === stateFilter;
-    const matchesParty = partyFilter === 'ALL' || m.party === partyFilter;
+    const matchesState =
+      resolvedStateFilter === 'ALL' ||
+      m.state.toLowerCase() === resolvedStateFilter.toLowerCase() ||
+      m.stateSlug === resolvedStateFilter.toLowerCase();
+    const matchesParty =
+      resolvedPartyFilter === 'ALL' ||
+      m.party.toLowerCase() === resolvedPartyFilter.toLowerCase();
     return matchesQ && matchesState && matchesParty;
   });
 
   const visibleMps = filtered.slice(0, limit);
+
+  const clearAllFilters = () => {
+    setStateFilter('ALL');
+    setPartyFilter('ALL');
+    setQuery('');
+    setLimit(36);
+    if (searchParams.toString()) {
+      setSearchParams({}, { replace: true });
+    }
+  };
+
+  const sansadNextStepCards: FunnelDestinationCard[] = [
+    {
+      badgeEn: 'FORM 26 AFFIDAVITS',
+      badgeHi: 'फॉर्म 26 हलफनामे',
+      titleEn: 'MPs with Declared Court Cases',
+      titleHi: 'घोषित मामलों वाले लोकसभा सांसद देखें',
+      descEn:
+        'Filter sitting Lok Sabha MPs who declared pending or convicted cases in their sworn ECI Form 26 affidavits.',
+      descHi:
+        'उन वर्तमान सांसदों की सूची देखें जिन्होंने अपने फॉर्म-26 शपथपत्र में लंबित या निर्णीत मामले घोषित किए हैं।',
+      ctaEn: 'Inspect Affidavit Disclosures',
+      ctaHi: 'घोषित मामले देखें',
+      to: '/netas?cases=true',
+      accent: 'orange',
+    },
+    {
+      badgeEn: '31 STATE ASSEMBLIES',
+      badgeHi: '31 राज्य विधानसभाएँ',
+      titleEn: 'Explore State Assembly & Map Archive',
+      titleHi: 'राज्य विधानसभा चुनाव और भारत मानचित्र देखें',
+      descEn:
+        'Switch from Parliament to any State Vidhan Sabha, explore the interactive India map, or test the seat-transfer simulator.',
+      descHi:
+        'संसद से राज्यों की विधानसभाओं, भारत के इंटरैक्टिव मानचित्र और ऐतिहासिक आम चुनाव आंकड़ों पर जाएँ।',
+      ctaEn: 'Open Elections Archive',
+      ctaHi: 'चुनाव अभिलेखागार खोलें',
+      to: '/elections',
+      accent: 'navy',
+    },
+    {
+      badgeEn: 'VILLAGE & PINCODE',
+      badgeHi: 'गाँव व पिनकोड खोज',
+      titleEn: 'Find Your Village, MLA & MP Seat',
+      titleHi: 'अपने गाँव से विधायक व सांसद की सीट खोजें',
+      descEn:
+        'Enter your village, Gram Panchayat, or 6-digit pincode to jump directly to your local MLA and Lok Sabha MP seat.',
+      descHi:
+        'अपने गाँव, ग्राम पंचायत या पिनकोड से सीधे अपने विधायक व सांसद की सीट का पूरा रिकॉर्ड खोलें।',
+      ctaEn: 'Open Village Lookup',
+      ctaHi: 'गाँव खोज खोलें',
+      to: '/villages',
+      accent: 'green',
+    },
+  ];
 
   const livePath =
     typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/sansad';
@@ -217,7 +302,7 @@ export const SansadPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-8 min-w-0">
+    <div className="space-y-8 pb-12 min-w-0">
       <section className="relative bg-[#13233A] text-white overflow-hidden">
         <div className="absolute inset-0">
           <img
@@ -282,6 +367,16 @@ export const SansadPage: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8 min-w-0">
+        <CivicFunnelHeader
+          currentDepth={2}
+          trail={[
+            { labelEn: 'Home', labelHi: 'होम', to: '/' },
+            { labelEn: '18th Lok Sabha (Sansad)', labelHi: '18वीं लोकसभा (संसद)' },
+          ]}
+          guideEn={t.funnelGuideEn}
+          guideHi={t.funnelGuideHi}
+        />
+
         {/* Party-Wise Stacked Bar */}
         <section className="bg-white border border-[#E5DFD3] rounded-2xl p-5 sm:p-6 shadow-xs space-y-5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -351,11 +446,11 @@ export const SansadPage: React.FC = () => {
               <button
                 key={p.code}
                 onClick={() => {
-                  setPartyFilter(partyFilter === p.code ? 'ALL' : p.code);
+                  setPartyFilter(resolvedPartyFilter === p.code ? 'ALL' : p.code);
                   setLimit(36);
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] py-1.5 rounded-full border font-semibold transition ${
-                  partyFilter === p.code
+                  resolvedPartyFilter === p.code
                     ? 'bg-[#13233A] text-white border-[#13233A]'
                     : 'bg-[#FAF8F4] text-[#13233A] border-[#E5DFD3] hover:border-[#13233A]'
                 }`}
@@ -422,7 +517,7 @@ export const SansadPage: React.FC = () => {
             </div>
 
             <select
-              value={stateFilter}
+              value={resolvedStateFilter}
               onChange={(e) => {
                 setStateFilter(e.target.value);
                 setLimit(36);
@@ -439,7 +534,7 @@ export const SansadPage: React.FC = () => {
             </select>
 
             <select
-              value={partyFilter}
+              value={resolvedPartyFilter}
               onChange={(e) => {
                 setPartyFilter(e.target.value);
                 setLimit(36);
@@ -480,14 +575,9 @@ export const SansadPage: React.FC = () => {
               {t.showingPrefix} <strong className="text-[#13233A]">{visibleMps.length}</strong> {t.ofWord}{' '}
               <strong className="text-[#13233A]">{filtered.length}</strong> {t.sittingMpsSuffix}
             </span>
-            {(stateFilter !== 'ALL' || partyFilter !== 'ALL' || query) && (
+            {(resolvedStateFilter !== 'ALL' || resolvedPartyFilter !== 'ALL' || query) && (
               <button
-                onClick={() => {
-                  setStateFilter('ALL');
-                  setPartyFilter('ALL');
-                  setQuery('');
-                  setLimit(36);
-                }}
+                onClick={clearAllFilters}
                 className="min-h-[40px] px-2 font-bold text-[#C8501F] hover:underline"
               >
                 {t.clearFilters}
@@ -514,12 +604,7 @@ export const SansadPage: React.FC = () => {
             <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center space-y-3">
               <p className="text-sm text-[#526176]">{t.emptyText}</p>
               <button
-                onClick={() => {
-                  setStateFilter('ALL');
-                  setPartyFilter('ALL');
-                  setQuery('');
-                  setLimit(36);
-                }}
+                onClick={clearAllFilters}
                 className="inline-flex items-center px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
               >
                 {t.clearFilters}
@@ -748,6 +833,8 @@ export const SansadPage: React.FC = () => {
             </div>
           )}
         </section>
+
+        <CivicNextStepsSection cards={sansadNextStepCards} />
       </div>
     </div>
   );

@@ -9,6 +9,7 @@ import {
 } from '../services/dataLoader';
 import { IndiaInteractiveMap } from '../components/IndiaInteractiveMap';
 import { useApp } from '../context/AppContext';
+import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 const LOK_SABHA_HISTORY = [
   { year: '2024', seats: 543, turnout: '66.0%', largest: 'BJP', won: 240, votePct: '36.6%' },
@@ -69,6 +70,10 @@ const COPY = {
     colVotePct: 'Vote %',
     historyFootnote:
       'Selected milestone general elections. Note: 1952 had 489 elective seats across 401 constituencies (Congress won 364/489). 1991 INC total (244) combines 232 won in 1991 + 12 in Punjab (1992).',
+    funnelGuideEn:
+      'Explore national Lok Sabha seat totals, then click any State Assembly card or map state to drill down into individual constituencies.',
+    funnelGuideHi:
+      'लोकसभा की दलगत स्थिति देखें, और फिर किसी भी राज्य के विधानसभा कार्ड या नक्शे पर क्लिक करके सीट-वार नतीजे व नेता हलफनामा देखें।',
   },
   hi: {
     breadcrumb: 'होम / चुनाव अभिलेखागार',
@@ -115,6 +120,10 @@ const COPY = {
     colVotePct: 'वोट %',
     historyFootnote:
       'प्रमुख ऐतिहासिक आम चुनाव। टिप्पणी: 1952 में 401 क्षेत्रों से 489 निर्वाचित सीटें थीं (कांग्रेस को 364/489)। 1991 में कांग्रेस की 244 सीटों में 1991 की 232 + पंजाब (1992) की 12 सीटें शामिल हैं।',
+    funnelGuideEn:
+      'Explore national Lok Sabha seat totals, then click any State Assembly card or map state to drill down into individual constituencies.',
+    funnelGuideHi:
+      'लोकसभा की दलगत स्थिति देखें, और फिर किसी भी राज्य के विधानसभा कार्ड या नक्शे पर क्लिक करके सीट-वार नतीजे व नेता हलफनामा देखें।',
   },
 } as const;
 
@@ -205,8 +214,67 @@ export const ElectionsPage: React.FC = () => {
 
   const assemblyCountLabel = loading ? '31' : String(assemblyLatest.length || 31);
 
+  const electionsNextStepCards: FunnelDestinationCard[] = [
+    {
+      badgeEn: 'FORM 26 AFFIDAVITS',
+      badgeHi: 'फॉर्म 26 हलफनामे',
+      titleEn: 'MPs with Declared Court Cases',
+      titleHi: 'घोषित मामलों वाले सांसद देखें',
+      descEn:
+        'Check sworn Form 26 criminal case records declared by sitting 18th Lok Sabha MPs before ECI.',
+      descHi:
+        '18वीं लोकसभा के उन सांसदों का रिकॉर्ड देखें जिन्होंने फॉर्म-26 शपथपत्र में मामले घोषित किए हैं।',
+      ctaEn: 'Inspect Affidavit Cases',
+      ctaHi: 'घोषित मामले देखें',
+      to: '/netas?cases=true',
+      accent: 'orange',
+    },
+    {
+      badgeEn: '18TH LOK SABHA',
+      badgeHi: '18वीं लोकसभा',
+      titleEn: 'All Sitting Sansad MPs',
+      titleHi: 'संसद — सभी वर्तमान सांसद',
+      descEn:
+        'Browse all 540 sitting MPs, 272-majority composition bar, vacant seats, and winning margins.',
+      descHi:
+        'सभी 540 वर्तमान सांसद, दल-वार सीट तालिका, रिक्त सीटें और जीत के अंतर देखें।',
+      ctaEn: 'Open Sansad List',
+      ctaHi: 'संसद सूची खोलें',
+      to: '/sansad',
+      accent: 'navy',
+    },
+    {
+      badgeEn: 'VILLAGE & PINCODE',
+      badgeHi: 'गाँव व पिनकोड खोज',
+      titleEn: 'Find Your Village, MLA & MP',
+      titleHi: 'अपने गाँव से विधायक व सांसद जानें',
+      descEn:
+        'Search 677,777+ LGD villages, Gram Panchayats, and 6-digit pincodes mapped to Assembly & Lok Sabha seats.',
+      descHi:
+        'अपने गाँव, ग्राम पंचायत या 6-अंकीय पिनकोड से सीधे अपनी विधानसभा व लोकसभा सीट खोजें।',
+      ctaEn: 'Open Village Finder',
+      ctaHi: 'गाँव खोज खोलें',
+      to: '/villages',
+      accent: 'green',
+    },
+    {
+      badgeEn: 'GRASSROOTS SEC POLLS',
+      badgeHi: 'सरपंच व पंचायत चुनाव',
+      titleEn: '23,450+ Sarpanch Winners',
+      titleHi: '23,450+ सरपंच चुनाव परिणाम',
+      descEn:
+        'Explore SEC-verified Gram Panchayat Sarpanch winners, reservation rotation, and official PDFs.',
+      descHi:
+        'राजस्थान व तेलंगाना के SEC सत्यापित सरपंच विजेता, आरक्षण श्रेणी और आधिकारिक PDF देखें।',
+      ctaEn: 'Open Panchayat Hub',
+      ctaHi: 'पंचायत हब खोलें',
+      to: '/panchayat',
+      accent: 'orange',
+    },
+  ];
+
   return (
-    <div className="space-y-10 min-w-0">
+    <div className="space-y-10 pb-12 min-w-0">
       <section className="relative bg-[#13233A] text-white overflow-hidden">
         <div className="absolute inset-0">
           <img
@@ -233,6 +301,16 @@ export const ElectionsPage: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10 min-w-0">
+        <CivicFunnelHeader
+          currentDepth={2}
+          trail={[
+            { labelEn: 'Home', labelHi: 'होम', to: '/' },
+            { labelEn: 'India Elections Archive', labelHi: 'भारत चुनाव अभिलेखागार' },
+          ]}
+          guideEn={t.funnelGuideEn}
+          guideHi={t.funnelGuideHi}
+        />
+
         {error && (
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-[#526176]">{t.errorData}</span>
@@ -490,6 +568,8 @@ export const ElectionsPage: React.FC = () => {
             {t.historyFootnote}
           </div>
         </section>
+
+        <CivicNextStepsSection cards={electionsNextStepCards} />
       </div>
     </div>
   );

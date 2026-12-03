@@ -14,6 +14,7 @@ import {
 import { INDIA_MAP_VIEWBOX, INDIA_STATE_PATHS } from '../data/indiaMapPaths';
 import { STATE_CULTURE_BY_SLUG } from '../data/stateCulture';
 import { CulturalMotifArtwork } from './CulturalIcons';
+import { CulturalPointerScene } from './CulturalPointerVisuals';
 import { useApp } from '../context/AppContext';
 import { translations } from '../i18n/translations';
 import {
@@ -99,7 +100,6 @@ export const IndiaInteractiveMap: React.FC = () => {
   const { lang } = useApp();
   const t = translations[lang];
 
-  // previewSlug updates on hover ONLY when no state is locked; clicking locks the right-hand panel cleanly
   const [previewSlug, setPreviewSlug] = useState<string>('rajasthan');
   const [lockedSlug, setLockedSlug] = useState<string | null>(null);
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
@@ -136,8 +136,7 @@ export const IndiaInteractiveMap: React.FC = () => {
   }, []);
 
   const panelSlug = lockedSlug || previewSlug;
-  const activeCultureSlug = hoveredSlug;
-  const hoveredCulture = activeCultureSlug ? STATE_CULTURE_BY_SLUG[activeCultureSlug] : null;
+  const hoveredCulture = hoveredSlug ? STATE_CULTURE_BY_SLUG[hoveredSlug] : null;
   const panelCulture = STATE_CULTURE_BY_SLUG[panelSlug];
 
   const handleStateHover = (svgName: string) => {
@@ -151,7 +150,6 @@ export const IndiaInteractiveMap: React.FC = () => {
 
   const handleStateClick = (slug: string) => {
     if (lockedSlug === slug) {
-      // Clicking the already locked state again toggles unlock back to hover-explore mode
       setLockedSlug(null);
       setPreviewSlug(slug);
     } else {
@@ -208,7 +206,6 @@ export const IndiaInteractiveMap: React.FC = () => {
     return '#E5E0D5';
   };
 
-  // Compute floating cultural card coordinates inside the 460px SVG stage
   let rawPctX = 50;
   let rawPctY = 50;
   let cardLeftPct = 50;
@@ -220,9 +217,9 @@ export const IndiaInteractiveMap: React.FC = () => {
     const baseY = (hoveredCulture.anchorY / 626) * 100;
     rawPctX = 50 + (baseX - 50) * zoom + (pan.x / 460) * 100;
     rawPctY = 50 + (baseY - 50) * zoom + (pan.y / 514) * 100;
-    cardLeftPct = Math.max(27, Math.min(73, rawPctX));
+    cardLeftPct = Math.max(33, Math.min(67, rawPctX));
     cardTopPct = Math.max(6, Math.min(92, rawPctY));
-    popBelow = rawPctY < 37;
+    popBelow = rawPctY < 41;
   }
 
   return (
@@ -237,8 +234,8 @@ export const IndiaInteractiveMap: React.FC = () => {
           </h2>
           <p className="text-xs text-[#526176] mt-0.5">
             {lang === 'hi'
-              ? 'राज्य की सांस्कृतिक झलक देखने के लिए होवर करें · साइड पैनल लॉक करने के लिए राज्य पर क्लिक करें'
-              : 'Hover any state for its cultural identity · Click any state to lock it in the panel'}
+              ? 'राज्य की तस्वीर व सांस्कृतिक पहचान देखने के लिए होवर करें · साइड पैनल लॉक करने के लिए राज्य पर क्लिक करें'
+              : 'Hover any state for illustrated cultural cards · Click any state to lock it in the panel'}
           </p>
         </div>
 
@@ -304,7 +301,7 @@ export const IndiaInteractiveMap: React.FC = () => {
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
-        {/* Map SVG Canvas + Rising Cultural Identity Overlay */}
+        {/* Map SVG Canvas + Illustrated Cultural Picture Card Overlay */}
         <div
           className="lg:col-span-7 bg-[#FAF8F4] rounded-2xl border border-[#E5DFD3] p-3 relative overflow-hidden"
           onMouseLeave={() => setHoveredSlug(null)}
@@ -319,7 +316,7 @@ export const IndiaInteractiveMap: React.FC = () => {
             ) : (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#E5DFD3] text-[#526176] text-[11px] font-semibold">
                 <Sparkles className="w-3 h-3 text-[#C8501F]" aria-hidden="true" />
-                {lang === 'hi' ? 'होवर: संस्कृति · क्लिक: लॉक' : 'Hover: Culture · Click: Lock Panel'}
+                {lang === 'hi' ? 'होवर: संस्कृति चित्र · क्लिक: लॉक' : 'Hover: Cultural Picture Cards · Click: Lock'}
               </span>
             )}
           </div>
@@ -393,9 +390,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                           handleStateClick(slug);
                         }
                       }}
-                    >
-                      <title>{st.name}</title>
-                    </path>
+                    />
                   );
                 })}
               </svg>
@@ -419,12 +414,12 @@ export const IndiaInteractiveMap: React.FC = () => {
               </div>
             )}
 
-            {/* Smooth Floating Cultural Identity Pop-Up rising directly from the State */}
+            {/* Smooth Floating Illustrated Cultural Identity Pop-Up (no native browser tooltip overlap) */}
             {hoveredCulture && (
               <div
                 key={hoveredCulture.slug}
                 aria-hidden="true"
-                className="cultural-popup-enter pointer-events-none absolute z-30 w-[236px] sm:w-[264px]"
+                className="cultural-popup-enter pointer-events-none absolute z-30 w-[274px] sm:w-[322px]"
                 style={
                   {
                     left: `${cardLeftPct}%`,
@@ -434,7 +429,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                 }
               >
                 <div
-                  className="bg-white/95 backdrop-blur-md rounded-2xl border shadow-xl p-3 space-y-2"
+                  className="bg-white/95 backdrop-blur-md rounded-2xl border shadow-2xl p-3 space-y-2.5"
                   style={{ borderColor: `${hoveredCulture.accent}55` }}
                 >
                   <div className="flex items-center gap-2.5">
@@ -442,7 +437,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                       <CulturalMotifArtwork
                         motif={hoveredCulture.motif}
                         accent={hoveredCulture.accent}
-                        className="w-11 h-11"
+                        className="w-9 h-9"
                       />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -458,20 +453,29 @@ export const IndiaInteractiveMap: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1">
+                  {/* 3 Pictorial Visual Mini-Cards with label inside each picture tile */}
+                  <div className="grid grid-cols-3 gap-1.5">
                     {(lang === 'hi' ? hoveredCulture.highlightsHi : hoveredCulture.highlightsEn).map((item, idx) => (
-                      <span
+                      <div
                         key={item}
-                        style={{ animationDelay: `${55 + idx * 55}ms` }}
-                        className="cultural-chip-enter px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[10px] font-semibold text-[#13233A]"
+                        style={{ animationDelay: `${45 + idx * 55}ms` }}
+                        className="cultural-chip-enter rounded-xl overflow-hidden border border-[#E5DFD3] bg-[#FAF8F4] shadow-2xs flex flex-col"
                       >
-                        {item}
-                      </span>
+                        <div className="h-11 sm:h-12 w-full overflow-hidden border-b border-[#E5DFD3]/70">
+                          <CulturalPointerScene
+                            visual={hoveredCulture.visuals[idx]}
+                            accent={hoveredCulture.accent}
+                          />
+                        </div>
+                        <div className="px-1 py-1 text-[9.5px] sm:text-[10px] font-bold text-[#13233A] leading-tight text-center min-h-[28px] flex items-center justify-center">
+                          <span>{item}</span>
+                        </div>
+                      </div>
                     ))}
                   </div>
 
                   <div className="text-[10px] text-[#526176] pt-1 border-t border-[#E5DFD3]/70 flex items-center justify-between gap-2">
-                    <span className="truncate">
+                    <span className="truncate font-medium">
                       {lockedSlug === hoveredCulture.slug
                         ? lang === 'hi'
                           ? '🔒 पैनल लॉक है (फिर क्लिक करें: अनलॉक)'
@@ -579,24 +583,42 @@ export const IndiaInteractiveMap: React.FC = () => {
               )}
             </div>
 
-            {/* Cultural Identity Mini-Banner synced with panel state */}
+            {/* Cultural Identity Mini-Gallery synced inside Panel */}
             {panelCulture && (
-              <div className="bg-white border border-[#E5DFD3] rounded-xl p-3 flex items-center gap-3">
-                <CulturalMotifArtwork
-                  motif={panelCulture.motif}
-                  accent={panelCulture.accent}
-                  className="w-10 h-10 shrink-0"
-                />
-                <div className="min-w-0">
-                  <div
-                    className="text-[10px] font-extrabold uppercase tracking-wider"
-                    style={{ color: panelCulture.accent }}
-                  >
-                    {lang === 'hi' ? panelCulture.famousForHi : panelCulture.famousForEn}
+              <div className="bg-white border border-[#E5DFD3] rounded-xl p-3 space-y-2.5">
+                <div className="flex items-center gap-2.5">
+                  <CulturalMotifArtwork
+                    motif={panelCulture.motif}
+                    accent={panelCulture.accent}
+                    className="w-9 h-9 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div
+                      className="text-[10px] font-extrabold uppercase tracking-wider"
+                      style={{ color: panelCulture.accent }}
+                    >
+                      {lang === 'hi' ? panelCulture.famousForHi : panelCulture.famousForEn}
+                    </div>
+                    <div className="text-[11px] text-[#526176] leading-snug">
+                      {lang === 'hi' ? panelCulture.taglineHi : panelCulture.taglineEn}
+                    </div>
                   </div>
-                  <div className="text-xs text-[#13233A] font-medium leading-snug mt-0.5">
-                    {lang === 'hi' ? panelCulture.taglineHi : panelCulture.taglineEn}
-                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(lang === 'hi' ? panelCulture.highlightsHi : panelCulture.highlightsEn).map((item, idx) => (
+                    <div
+                      key={item}
+                      className="rounded-lg overflow-hidden border border-[#E5DFD3]/90 bg-[#FAF8F4] flex flex-col"
+                    >
+                      <div className="h-9 w-full overflow-hidden border-b border-[#E5DFD3]/70">
+                        <CulturalPointerScene visual={panelCulture.visuals[idx]} accent={panelCulture.accent} />
+                      </div>
+                      <div className="px-1 py-1 text-[9.5px] font-bold text-[#13233A] leading-tight text-center min-h-[24px] flex items-center justify-center">
+                        <span>{item}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -648,16 +670,16 @@ export const IndiaInteractiveMap: React.FC = () => {
             <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
               <Link
                 to={`/state/${panelSlug}`}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 min-h-[42px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 min-h-[42px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition shadow-xs"
               >
-                {lang === 'hi' ? `${selectedName} सीटें खोलें` : `Open ${selectedName} Seats`}
+                {lang === 'hi' ? `${selectedName} की सभी सीटें देखें` : `Open ${selectedName} Seats`}
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
               <Link
-                to={`/sansad?state=${encodeURIComponent(selectedMeta?.state || 'Rajasthan')}`}
-                className="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 min-h-[42px] rounded-xl bg-white border border-[#E5DFD3] hover:border-[#13233A]/40 text-xs font-bold text-[#13233A] transition"
+                to={`/netas?state=${encodeURIComponent(selectedMeta?.state || 'Rajasthan')}`}
+                className="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 min-h-[42px] rounded-xl bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] transition"
               >
-                {lang === 'hi' ? 'राज्य के सांसद' : 'State MPs'}
+                {lang === 'hi' ? 'सांसद व विधायक' : 'MPs & MLAs'}
               </Link>
             </div>
           </div>
