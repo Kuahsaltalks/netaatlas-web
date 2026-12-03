@@ -25,7 +25,7 @@ const COPY = {
     shareWa: 'Share on WhatsApp',
     copyLink: 'Copy link',
     linkCopied: 'Sansad directory link copied!',
-    waTitle: 'India 18th Lok Sabha MP List — NetaAtlas',
+    waTitle: 'India 18th Lok Sabha MP List — Chunav Plus',
     waStatus: (sitting: number, vacant: number) => `${sitting} Sitting MPs • ${vacant} Vacant Seats`,
     waMargin: '272 Majority Mark (of 543)',
     tallyHeading: (sitting: number, total: number) =>
@@ -86,7 +86,7 @@ const COPY = {
     shareWa: 'व्हाट्सएप पर साझा करें',
     copyLink: 'लिंक कॉपी करें',
     linkCopied: 'संसद निर्देशिका लिंक कॉपी किया गया!',
-    waTitle: 'भारत 18वीं लोकसभा सांसद सूची — NetaAtlas',
+    waTitle: 'भारत 18वीं लोकसभा सांसद सूची — Chunav Plus',
     waStatus: (sitting: number, vacant: number) => `${sitting} वर्तमान सांसद • ${vacant} रिक्त सीटें`,
     waMargin: '272 बहुमत का आंकड़ा (कुल 543)',
     tallyHeading: (sitting: number, total: number) =>

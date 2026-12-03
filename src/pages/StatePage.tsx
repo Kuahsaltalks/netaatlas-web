@@ -47,7 +47,7 @@ const COPY = {
     retry: 'Retry',
     notFoundTitle: 'State or Union Territory Not Found',
     notFoundSub: (slug: string) =>
-      `No verified NetaAtlas records matched state slug “${slug}”.`,
+      `No verified Chunav Plus records matched state slug “${slug}”.`,
     backHome: 'Return to Home',
     exploreElections: 'Explore All States & Elections',
     emptyFilter: 'No seats matched your current tab or search query.',
@@ -87,7 +87,7 @@ const COPY = {
     retry: 'पुनः प्रयास करें',
     notFoundTitle: 'राज्य या केंद्र शासित प्रदेश नहीं मिला',
     notFoundSub: (slug: string) =>
-      `“${slug}” से मेल खाने वाला कोई सत्यापित NetaAtlas राज्य रिकॉर्ड नहीं मिला।`,
+      `“${slug}” से मेल खाने वाला कोई सत्यापित Chunav Plus राज्य रिकॉर्ड नहीं मिला।`,
     backHome: 'होम पर वापस जाएँ',
     exploreElections: 'सभी राज्य और चुनाव देखें',
     emptyFilter: 'वर्तमान टैब या खोज से कोई सीट नहीं मिली।',

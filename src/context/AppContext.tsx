@@ -69,8 +69,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     document.documentElement.lang = lang;
     document.title =
       lang === 'hi'
-        ? 'NetaAtlas — भारत का जन चुनाव और जनप्रतिनिधि एटलस'
-        : "NetaAtlas — India's Public Election & Representative Atlas";
+        ? 'Chunav Plus — भारत का जन चुनाव और जनप्रतिनिधि एटलस'
+        : "Chunav Plus — India's Public Election & Representative Atlas";
   }, [lang]);
 
   useEffect(() => {

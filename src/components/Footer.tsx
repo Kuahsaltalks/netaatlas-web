@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { translations } from '../i18n/translations';
+import { ChunavPlusMark } from './ChunavPlusLogo';
 
 export const Footer: React.FC = () => {
   const { lang } = useApp();
@@ -13,11 +14,11 @@ export const Footer: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-8 grid grid-cols-1 md:grid-cols-4 gap-8 border-b border-white/10">
         <div className="space-y-3 md:col-span-1">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#C8501F] flex items-center justify-center text-white font-bold text-base">
-              N
-            </div>
+            <ChunavPlusMark variant="dark" className="w-9 h-9 shrink-0 rounded-xl shadow-xs" />
             <div>
-              <div className="font-bold text-white text-base">NetaAtlas</div>
+              <div className="font-extrabold text-white text-base">
+                Chunav <span className="text-[#F8C49B]">Plus</span>
+              </div>
               <div className="text-[11px] text-[#E5DFD3]/70">{t.brandTagline}</div>
             </div>
           </div>

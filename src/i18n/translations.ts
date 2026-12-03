@@ -62,7 +62,7 @@ export const translations = {
     footerCorrectionLink: 'Report a Correction',
     footerDisclaimerLink: 'Affidavit Disclaimer',
     footerVerificationBadge: 'Every number links back to ECI, SEC, Sansad, LGD, or ADR Form 26 records.',
-    footerCopyright: '© 2026 NetaAtlas Public Civic Archive. Independent non-partisan public record.',
+    footerCopyright: '© 2026 Chunav Plus Public Civic Archive. Independent non-partisan public record.',
   },
   hi: {
     brandSub: 'भारत का जन चुनाव और जनप्रतिनिधि एटलस',
@@ -127,6 +127,6 @@ export const translations = {
     footerCorrectionLink: 'सुधार की रिपोर्ट करें',
     footerDisclaimerLink: 'हलफनामा अस्वीकरण',
     footerVerificationBadge: 'हर आँकड़ा ECI, SEC, संसद, LGD या फॉर्म 26 दस्तावेज़ से जुड़ा है।',
-    footerCopyright: '© 2026 NetaAtlas जन अभिलेख। स्वतंत्र और गैर-पक्षपातपूर्ण नागरिक मंच।',
+    footerCopyright: '© 2026 Chunav Plus जन अभिलेख। स्वतंत्र और गैर-पक्षपातपूर्ण नागरिक मंच।',
   },
 } as const;

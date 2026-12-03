@@ -66,7 +66,7 @@ const COPY = {
     genderField: 'Gender:',
     ageField: 'Age:',
     privacyNote:
-      'Private contact info, residential addresses, and dates of birth are omitted per NetaAtlas privacy standards.',
+      'Private contact info, residential addresses, and dates of birth are omitted per Chunav Plus privacy standards.',
     affidavitTitle: 'Form 26 Sworn Affidavit — Case Disclosures',
     affidavitSub:
       'Self-declared at ECI nomination & published via ADR summary. Pending cases do not imply guilt.',
@@ -140,7 +140,7 @@ const COPY = {
     genderField: 'लिंग:',
     ageField: 'आयु:',
     privacyNote:
-      'NetaAtlas गोपनीयता मानकों के अनुसार निजी संपर्क जानकारी, घर का पता और जन्मतिथि प्रदर्शित नहीं की जाती है।',
+      'Chunav Plus गोपनीयता मानकों के अनुसार निजी संपर्क जानकारी, घर का पता और जन्मतिथि प्रदर्शित नहीं की जाती है।',
     affidavitTitle: 'फॉर्म 26 शपथपत्र — आपराधिक मामलों का विवरण',
     affidavitSub:
       'ECI नामांकन के समय स्व-घोषित और ADR सारांश से प्रकाशित। लंबित मामलों का अर्थ दोषसिद्धि नहीं है।',

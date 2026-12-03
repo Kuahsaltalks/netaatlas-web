@@ -25,14 +25,14 @@ const COPY = {
       'Parliamentary and Assembly tallies come from Election Commission of India Form 20 records and sansad.in; local panchayat records come from State Election Commissions (Rajasthan & Telangana); villages and pincodes come from LGD.',
     missingTitle: 'Missing Numbers Stay Blank',
     missingBody:
-      'NetaAtlas never interpolates or guesses missing candidate totals. Criminal case summaries strictly mirror candidate self-declared Form 26 / ADR affidavits and do not imply legal guilt.',
+      'Chunav Plus never interpolates or guesses missing candidate totals. Criminal case summaries strictly mirror candidate self-declared Form 26 / ADR affidavits and do not imply legal guilt.',
     snapshotHeader: (label: string) => `Active Verified Snapshot (${label})`,
     disclaimerEyebrow: 'Legal & Affidavit Notice',
     disclaimerTitle: 'Affidavit & Civic Data Disclaimer',
     disclaimerPoints: [
       'Form 26 criminal case counts and case sections displayed on MP and constituency pages reproduce candidate self-declared affidavits submitted to the Election Commission of India and compiled via ADR/MyNeta summaries. Pending charges do not imply guilt or conviction.',
       'Unopposed, countermanded, or missing tally cells are intentionally displayed as “—” rather than estimated or backfilled.',
-      'NetaAtlas is an independent public civic information platform and is not affiliated with, endorsed by, or an official portal of the Election Commission of India, Parliament of India, or any State Election Commission.',
+      'Chunav Plus is an independent public civic information platform and is not affiliated with, endorsed by, or an official portal of the Election Commission of India, Parliament of India, or any State Election Commission.',
     ],
     correctionTitle: 'Report a Correction',
     savedTicket: (id: number) => `Saved ticket #${id}`,
@@ -65,14 +65,14 @@ const COPY = {
       'संसदीय और विधानसभा परिणाम भारत निर्वाचन आयोग के फॉर्म-20 रिकॉर्ड और sansad.in से लिए जाते हैं; स्थानीय पंचायत आँकड़े राज्य निर्वाचन आयोगों (राजस्थान व तेलंगाना) से और गाँव व पिनकोड LGD से प्राप्त हैं।',
     missingTitle: 'अपुष्ट संख्याएँ रिक्त रहती हैं',
     missingBody:
-      'NetaAtlas कभी भी अनुपलब्ध उम्मीदवार मतों का अनुमान नहीं लगाता। आपराधिक मामलों का विवरण केवल उम्मीदवारों के स्व-घोषित फॉर्म 26 / ADR शपथपत्रों पर आधारित है और इसका अर्थ दोषसिद्धि नहीं है।',
+      'Chunav Plus कभी भी अनुपलब्ध उम्मीदवार मतों का अनुमान नहीं लगाता। आपराधिक मामलों का विवरण केवल उम्मीदवारों के स्व-घोषित फॉर्म 26 / ADR शपथपत्रों पर आधारित है और इसका अर्थ दोषसिद्धि नहीं है।',
     snapshotHeader: (label: string) => `सक्रिय सत्यापित स्नैपशॉट (${label})`,
     disclaimerEyebrow: 'वैधानिक एवं शपथपत्र सूचना',
     disclaimerTitle: 'शपथपत्र और डेटा अस्वीकरण (Disclaimer)',
     disclaimerPoints: [
       'सांसद और निर्वाचन क्षेत्र पृष्ठों पर दिखाए गए फॉर्म 26 आपराधिक मामलों की संख्या और धाराएँ भारत निर्वाचन आयोग को सौंपे गए स्व-घोषित शपथपत्रों व ADR/MyNeta सारांश का प्रतिबिंब हैं। लंबित मामले अपराध सिद्धि नहीं दर्शाते।',
       'निर्विरोध, स्थगित या अनुपलब्ध मत आंकड़ों को अनुमान से भरने के बजाय जानबूझकर “—” दिखाया जाता है।',
-      'NetaAtlas एक स्वतंत्र नागरिक सूचना मंच है और भारत निर्वाचन आयोग, भारत की संसद या किसी भी राज्य निर्वाचन आयोग से संबद्ध या आधिकारिक पोर्टल नहीं है।',
+      'Chunav Plus एक स्वतंत्र नागरिक सूचना मंच है और भारत निर्वाचन आयोग, भारत की संसद या किसी भी राज्य निर्वाचन आयोग से संबद्ध या आधिकारिक पोर्टल नहीं है।',
     ],
     correctionTitle: 'डेटा सुधार रिपोर्ट करें',
     savedTicket: (id: number) => `टिकट #${id} सहेजा गया`,
@@ -159,7 +159,7 @@ export const MethodologyPage: React.FC = () => {
 
   const buildCorrectionSummary = (validatedRef: string) =>
     [
-      'NetaAtlas Data Correction Request',
+      'Chunav Plus Data Correction Request',
       `Page Path: ${url.trim()}`,
       `Official Source URL: ${validatedRef || 'Not provided'}`,
       `Details: ${note.trim()}`,
@@ -167,7 +167,7 @@ export const MethodologyPage: React.FC = () => {
 
   const githubIssueHref = (() => {
     const validated = sourceUrl.trim() ? safeHttpUrl(sourceUrl.trim()) || '' : '';
-    const title = `Data correction: ${url.trim() || 'NetaAtlas record'}`;
+    const title = `Data correction: ${url.trim() || 'Chunav Plus record'}`;
     const body = buildCorrectionSummary(validated);
     return `${GITHUB_ISSUES_NEW_URL}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
   })();

@@ -12,6 +12,7 @@ import {
   IconPoliticianLeaders,
   IconSourcesSeal,
 } from './CivicIcons';
+import { ChunavPlusMark } from './ChunavPlusLogo';
 
 interface NavLinkItem {
   to: string;
@@ -58,12 +59,10 @@ export const Navbar: React.FC = () => {
             to="/"
             className="flex items-center gap-2.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded-lg"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#C8501F] flex items-center justify-center text-white font-extrabold text-lg shadow-xs">
-              N
-            </div>
+            <ChunavPlusMark className="w-9 h-9 shrink-0 shadow-2xs rounded-xl" />
             <div className="leading-tight">
-              <div className="font-bold text-[#13233A] tracking-tight text-base">
-                Neta<span className="text-[#C8501F]">Atlas</span>
+              <div className="font-extrabold text-[#13233A] tracking-tight text-base whitespace-nowrap">
+                Chunav<span className="text-[#C8501F]"> Plus</span>
               </div>
               <div className="text-[11px] text-[#526176] hidden 2xl:block max-w-[230px] truncate">{t.brandSub}</div>
             </div>
@@ -238,7 +237,7 @@ export const Navbar: React.FC = () => {
           >
             <div className="flex items-center justify-between">
               <div className="font-bold text-sm text-[#13233A]">
-                {lang === 'hi' ? 'सभी अनुभाग देखें' : 'All NetaAtlas Sections'}
+                {lang === 'hi' ? 'सभी अनुभाग देखें' : 'All Chunav Plus Sections'}
               </div>
               <button
                 type="button"
