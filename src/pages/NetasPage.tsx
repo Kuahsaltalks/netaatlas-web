@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Users, Landmark, Building2, Award, Scale, MapPinned } from 'lucide-react';
+import { Search, Users, Landmark, Award, Scale, MapPinned, RefreshCw } from 'lucide-react';
 import { loadMlas, loadSansad, RealMLA, RealMP } from '../services/dataLoader';
+import { useApp } from '../context/AppContext';
 
 interface UnifiedLeaderCard {
   id: string;
@@ -19,19 +20,116 @@ interface UnifiedLeaderCard {
   hasSeriousDeclared?: boolean;
 }
 
+const COPY = {
+  en: {
+    eyebrow: "India's Elected Representatives Directory",
+    titlePrefix: 'Search',
+    titleSuffix: 'MPs & MLAs',
+    subtitle: (mpCount: number, mlaCount: string) =>
+      `All ${mpCount} sitting Lok Sabha MPs (with ADR / Form 26 disclosures) and ${mlaCount} sitting Vidhan Sabha MLAs across 31 Indian State & UT Assemblies.`,
+    searchPlaceholder: 'Search any MP, MLA, constituency, state, or party...',
+    filterBtn: 'Filter Leaders',
+    allTab: (count: string) => `All (${count})`,
+    mpTab: (count: number) => `Lok Sabha MPs (${count})`,
+    mlaTab: (count: string) => `Vidhan Sabha MLAs (${count})`,
+    allStates: 'All States & UTs',
+    casesBtn: 'MPs with Declared Cases (Form 26)',
+    casesDisabledHint: 'Form 26 case disclosures are linked to Lok Sabha MPs only',
+    cardSansadTitle: 'Sansad MP Directory',
+    cardSansadSub: (count: number) => `${count} sitting 18th Lok Sabha MPs`,
+    cardVillagesTitle: 'Village & Pincode Lookup',
+    cardVillagesSub: 'Map your village to its MLA & MP',
+    cardPanchayatTitle: 'Sarpanch & Ward Polls',
+    cardPanchayatSub: '23,450+ SEC Sarpanch winners',
+    cardAssembliesTitle: '31 State Assemblies',
+    cardAssembliesSub: '2022–2026 Vidhan Sabha results',
+    directoryTitle: (count: string) => `Directory (${count} representatives matched)`,
+    loadingDir: 'Loading elected representatives directory...',
+    errorDir: 'Unable to load MP and MLA records. Please try again.',
+    retry: 'Retry',
+    emptyDir: 'No MPs or MLAs matched your current search or filter settings.',
+    resetFilters: 'Reset filters',
+    mpBadge: 'Lok Sabha MP',
+    mlaBadge: (year: string) => `MLA ${year}`,
+    caseSingular: 'case',
+    casePlural: 'cases',
+    loadMore: (remaining: string) => `Load more (${remaining} remaining)`,
+  },
+  hi: {
+    eyebrow: 'भारत के निर्वाचित जनप्रतिनिधियों की निर्देशिका',
+    titlePrefix: 'खोजें',
+    titleSuffix: 'सांसद और विधायक',
+    subtitle: (mpCount: number, mlaCount: string) =>
+      `सभी ${mpCount} वर्तमान लोकसभा सांसद (ADR / फॉर्म-26 विवरण सहित) और भारत के 31 राज्यों व केंद्र शासित विधानसभाओं के ${mlaCount} वर्तमान विधायक।`,
+    searchPlaceholder: 'कोई भी सांसद, विधायक, क्षेत्र, राज्य या दल खोजें...',
+    filterBtn: 'नेता फ़िल्टर करें',
+    allTab: (count: string) => `सभी (${count})`,
+    mpTab: (count: number) => `लोकसभा सांसद (${count})`,
+    mlaTab: (count: string) => `विधानसभा विधायक (${count})`,
+    allStates: 'सभी राज्य और केंद्र शासित प्रदेश',
+    casesBtn: 'घोषित मामलों वाले सांसद (फॉर्म 26)',
+    casesDisabledHint: 'फॉर्म 26 आपराधिक मामले विवरण केवल लोकसभा सांसदों के लिए उपलब्ध हैं',
+    cardSansadTitle: 'संसद सांसद निर्देशिका',
+    cardSansadSub: (count: number) => `18वीं लोकसभा के ${count} वर्तमान सांसद`,
+    cardVillagesTitle: 'गाँव व पिनकोड खोज',
+    cardVillagesSub: 'अपने गाँव के विधायक और सांसद जानें',
+    cardPanchayatTitle: 'सरपंच और वार्ड चुनाव',
+    cardPanchayatSub: '23,450+ SEC सरपंच विजेता',
+    cardAssembliesTitle: '31 राज्य विधानसभाएँ',
+    cardAssembliesSub: '2022–2026 विधानसभा परिणाम',
+    directoryTitle: (count: string) => `निर्देशिका (${count} जनप्रतिनिधि मिले)`,
+    loadingDir: 'निर्वाचित जनप्रतिनिधियों की निर्देशिका लोड हो रही है...',
+    errorDir: 'सांसद और विधायक रिकॉर्ड लोड नहीं हो सके। कृपया पुनः प्रयास करें।',
+    retry: 'पुनः प्रयास करें',
+    emptyDir: 'आपकी खोज या फ़िल्टर से कोई सांसद या विधायक नहीं मिला।',
+    resetFilters: 'फ़िल्टर रीसेट करें',
+    mpBadge: 'लोकसभा सांसद',
+    mlaBadge: (year: string) => `विधायक ${year}`,
+    caseSingular: 'मामला',
+    casePlural: 'मामले',
+    loadMore: (remaining: string) => `और दिखाएँ (${remaining} शेष)`,
+  },
+} as const;
+
 export const NetasPage: React.FC = () => {
+  const { lang } = useApp();
+  const t = COPY[lang === 'hi' ? 'hi' : 'en'];
+  const resultsRef = useRef<HTMLDivElement>(null);
+
   const [query, setQuery] = useState('');
   const [houseFilter, setHouseFilter] = useState<'ALL' | 'MP' | 'MLA'>('ALL');
   const [stateFilter, setStateFilter] = useState('ALL');
   const [casesOnly, setCasesOnly] = useState(false);
   const [mps, setMps] = useState<RealMP[]>([]);
   const [mlas, setMlas] = useState<RealMLA[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [limit, setLimit] = useState(48);
 
-  useEffect(() => {
-    loadSansad().then((d) => setMps(d.mps)).catch(() => {});
-    loadMlas().then((d) => setMlas(d.mlas)).catch(() => {});
+  const fetchLeaders = useCallback((isAlive: () => boolean) => {
+    setLoading(true);
+    setError(false);
+    Promise.all([loadSansad(), loadMlas()])
+      .then(([sansadRes, mlasRes]) => {
+        if (!isAlive()) return;
+        setMps(sansadRes.mps);
+        setMlas(mlasRes.mlas);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!isAlive()) return;
+        setError(true);
+        setLoading(false);
+      });
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    fetchLeaders(() => alive);
+    return () => {
+      alive = false;
+    };
+  }, [fetchLeaders]);
 
   const allLeaders: UnifiedLeaderCard[] = useMemo(() => {
     const mpCards: UnifiedLeaderCard[] = mps.map((m) => ({
@@ -88,24 +186,43 @@ export const NetasPage: React.FC = () => {
 
   const visible = filtered.slice(0, limit);
 
+  const resetAllFilters = () => {
+    setQuery('');
+    setHouseFilter('ALL');
+    setStateFilter('ALL');
+    setCasesOnly(false);
+    setLimit(48);
+  };
+
+  const handleFilterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLimit(48);
+    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 min-w-0 overflow-x-clip">
       <section className="bg-[#EEF4FB] border-b border-[#D5E1EE]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6 min-w-0">
           <div className="max-w-3xl space-y-2">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F]">
-              India&apos;s Elected Representatives Directory
-            </div>
+            <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F]">{t.eyebrow}</div>
             <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#13233A]">
-              Search <span className="text-[#C8501F]">{allLeaders.length.toLocaleString()}</span> MPs &amp; MLAs
+              {t.titlePrefix}{' '}
+              <span className="text-[#C8501F]">
+                {loading ? '4,662' : allLeaders.length.toLocaleString()}
+              </span>{' '}
+              {t.titleSuffix}
             </h1>
             <p className="text-sm sm:text-base text-[#526176]">
-              All {mps.length || 540} sitting Lok Sabha MPs (with ADR / Form 26 disclosures) and {mlas.length.toLocaleString()} sitting Vidhan Sabha MLAs across 31 Indian State &amp; UT Assemblies.
+              {t.subtitle(mps.length || 540, (mlas.length || 4122).toLocaleString())}
             </p>
           </div>
 
-          <div className="max-w-3xl bg-white border border-[#D5E1EE] rounded-2xl p-2 shadow-sm flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1 flex items-center">
+          <form
+            onSubmit={handleFilterSubmit}
+            className="max-w-3xl bg-white border border-[#D5E1EE] rounded-2xl p-2 shadow-sm flex flex-col sm:flex-row gap-2"
+          >
+            <div className="relative flex-1 flex items-center min-w-0">
               <Search className="w-4 h-4 text-[#526176] ml-3.5 shrink-0" />
               <input
                 type="text"
@@ -114,36 +231,38 @@ export const NetasPage: React.FC = () => {
                   setQuery(e.target.value);
                   setLimit(48);
                 }}
-                placeholder="Search any MP, MLA, constituency, state, or party..."
-                className="w-full px-3 py-2.5 text-sm text-[#13233A] placeholder:text-[#526176] focus:outline-none"
+                placeholder={t.searchPlaceholder}
+                className="w-full min-w-0 min-h-[42px] px-3 py-2 text-sm text-[#13233A] placeholder:text-[#526176] focus:outline-none"
               />
             </div>
             <button
-              type="button"
-              className="px-6 py-2.5 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-sm font-bold transition"
+              type="submit"
+              className="px-6 min-h-[42px] py-2.5 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-sm font-bold transition shrink-0"
             >
-              Filter Leaders
+              {t.filterBtn}
             </button>
-          </div>
+          </form>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <div className="flex items-center p-0.5 rounded-xl bg-white border border-[#D5E1EE]">
+          <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
+            <div className="flex flex-wrap items-center p-0.5 rounded-xl bg-white border border-[#D5E1EE] max-w-full">
               {(['ALL', 'MP', 'MLA'] as const).map((h) => (
                 <button
                   key={h}
+                  type="button"
                   onClick={() => {
                     setHouseFilter(h);
+                    if (h !== 'MP') setCasesOnly(false);
                     setLimit(48);
                   }}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                  className={`px-3 min-h-[40px] py-1.5 rounded-lg font-bold transition ${
                     houseFilter === h ? 'bg-[#13233A] text-white' : 'text-[#526176] hover:text-[#13233A]'
                   }`}
                 >
                   {h === 'ALL'
-                    ? `All (${allLeaders.length.toLocaleString()})`
+                    ? t.allTab((allLeaders.length || 4662).toLocaleString())
                     : h === 'MP'
-                    ? `Lok Sabha MPs (${mps.length})`
-                    : `Vidhan Sabha MLAs (${mlas.length.toLocaleString()})`}
+                    ? t.mpTab(mps.length || 540)
+                    : t.mlaTab((mlas.length || 4122).toLocaleString())}
                 </button>
               ))}
             </div>
@@ -154,9 +273,10 @@ export const NetasPage: React.FC = () => {
                 setStateFilter(e.target.value);
                 setLimit(48);
               }}
-              className="px-3 py-2 rounded-xl bg-white border border-[#D5E1EE] font-semibold text-[#13233A]"
+              aria-label={t.allStates}
+              className="max-w-full min-w-0 min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#D5E1EE] font-semibold text-[#13233A]"
             >
-              <option value="ALL">All States &amp; UTs</option>
+              <option value="ALL">{t.allStates}</option>
               {states.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -165,120 +285,174 @@ export const NetasPage: React.FC = () => {
             </select>
 
             <button
+              type="button"
+              disabled={houseFilter === 'MLA'}
+              title={houseFilter === 'MLA' ? t.casesDisabledHint : undefined}
               onClick={() => {
-                setCasesOnly((c) => !c);
-                if (!casesOnly) setHouseFilter('MP');
+                const next = !casesOnly;
+                setCasesOnly(next);
+                if (next) setHouseFilter('MP');
                 setLimit(48);
               }}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border font-semibold transition ${
-                casesOnly
+              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[42px] py-2 rounded-xl border font-semibold transition ${
+                houseFilter === 'MLA'
+                  ? 'bg-slate-100 border-[#D5E1EE] text-slate-400 cursor-not-allowed'
+                  : casesOnly
                   ? 'bg-amber-50 border-amber-400 text-amber-900'
-                  : 'bg-white border-[#D5E1EE] text-[#13233A]'
+                  : 'bg-white border-[#D5E1EE] text-[#13233A] hover:border-[#13233A]'
               }`}
             >
-              <Scale className="w-3.5 h-3.5 text-[#C8501F]" />
-              MPs with Declared Cases (Form 26)
+              <Scale className="w-3.5 h-3.5 text-[#C8501F] shrink-0" />
+              <span>{t.casesBtn}</span>
             </button>
           </div>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link to="/sansad" className="bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-5 space-y-2 transition">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10 min-w-0">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 min-w-0">
+          <Link
+            to="/sansad"
+            className="min-w-0 bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-5 space-y-2 transition"
+          >
             <Landmark className="w-5 h-5 text-[#C8501F]" />
-            <div className="font-bold text-base text-[#13233A]">Sansad MPs Hemicycle</div>
-            <div className="text-xs text-[#526176]">{mps.length || 540} sitting 18th Lok Sabha MPs</div>
+            <div className="font-bold text-base text-[#13233A]">{t.cardSansadTitle}</div>
+            <div className="text-xs text-[#526176]">{t.cardSansadSub(mps.length || 540)}</div>
           </Link>
-          <Link to="/villages" className="bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-5 space-y-2 transition">
+          <Link
+            to="/villages"
+            className="min-w-0 bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-5 space-y-2 transition"
+          >
             <MapPinned className="w-5 h-5 text-[#1E3A8A]" />
-            <div className="font-bold text-base text-[#13233A]">Village &amp; Pincode Lookup</div>
-            <div className="text-xs text-[#526176]">Map your village to its MLA &amp; MP</div>
+            <div className="font-bold text-base text-[#13233A]">{t.cardVillagesTitle}</div>
+            <div className="text-xs text-[#526176]">{t.cardVillagesSub}</div>
           </Link>
-          <Link to="/panchayat" className="bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-5 space-y-2 transition">
+          <Link
+            to="/panchayat"
+            className="min-w-0 bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-5 space-y-2 transition"
+          >
             <Users className="w-5 h-5 text-[#0E7A57]" />
-            <div className="font-bold text-base text-[#13233A]">Sarpanch &amp; Ward Polls</div>
-            <div className="text-xs text-[#526176]">23,450+ SEC Sarpanch winners</div>
+            <div className="font-bold text-base text-[#13233A]">{t.cardPanchayatTitle}</div>
+            <div className="text-xs text-[#526176]">{t.cardPanchayatSub}</div>
           </Link>
-          <Link to="/elections" className="bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-5 space-y-2 transition">
+          <Link
+            to="/elections"
+            className="min-w-0 bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-5 space-y-2 transition"
+          >
             <Award className="w-5 h-5 text-[#B45309]" />
-            <div className="font-bold text-base text-[#13233A]">31 State Assemblies</div>
-            <div className="text-xs text-[#526176]">2022–2026 Vidhan Sabha results</div>
+            <div className="font-bold text-base text-[#13233A]">{t.cardAssembliesTitle}</div>
+            <div className="text-xs text-[#526176]">{t.cardAssembliesSub}</div>
           </Link>
         </div>
 
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
+        <div ref={resultsRef} className="space-y-4 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-editorial text-2xl font-semibold text-[#13233A]">
-              Directory ({filtered.length.toLocaleString()} representatives matched)
+              {loading ? t.loadingDir : t.directoryTitle(filtered.length.toLocaleString())}
             </h2>
             {(query || houseFilter !== 'ALL' || stateFilter !== 'ALL' || casesOnly) && (
               <button
-                onClick={() => {
-                  setQuery('');
-                  setHouseFilter('ALL');
-                  setStateFilter('ALL');
-                  setCasesOnly(false);
-                }}
-                className="text-xs font-bold text-[#C8501F] hover:underline"
+                type="button"
+                onClick={resetAllFilters}
+                className="min-h-[40px] px-2 text-xs font-bold text-[#C8501F] hover:underline"
               >
-                Reset filters
+                {t.resetFilters}
               </button>
             )}
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {visible.map((l) => (
-              <Link
-                key={l.id}
-                to={`/neta/${l.id}`}
-                className="bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-4 flex items-start justify-between gap-3 transition shadow-2xs"
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 min-w-0">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-24 rounded-2xl bg-white border border-[#E5DFD3] p-4 animate-pulse space-y-2.5"
+                >
+                  <div className="h-4 w-24 rounded bg-[#F4EFE6]" />
+                  <div className="h-4 w-44 rounded bg-[#F4EFE6]" />
+                  <div className="h-3 w-36 rounded bg-[#F4EFE6]" />
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center space-y-3">
+              <p className="text-sm text-[#526176]">{t.errorDir}</p>
+              <button
+                type="button"
+                onClick={() => fetchLeaders(() => true)}
+                className="inline-flex items-center gap-1.5 px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-1.5">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        l.house === 'MP'
-                          ? 'bg-[#FDF0E9] text-[#C8501F]'
-                          : 'bg-[#EEF2FF] text-[#1E3A8A]'
-                      }`}
-                    >
-                      {l.house === 'MP' ? 'Lok Sabha MP' : `MLA ${l.year}`}
-                    </span>
-                    {typeof l.declaredCases === 'number' && l.declaredCases > 0 && (
+                <RefreshCw className="w-3.5 h-3.5" />
+                {t.retry}
+              </button>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center space-y-3">
+              <p className="text-sm text-[#526176]">{t.emptyDir}</p>
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex items-center px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+              >
+                {t.resetFilters}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 min-w-0">
+              {visible.map((l) => (
+                <Link
+                  key={l.id}
+                  to={`/neta/${l.id}`}
+                  className="min-w-0 w-full overflow-hidden bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-4 flex items-start justify-between gap-2.5 transition shadow-2xs"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          l.hasSeriousDeclared
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-slate-100 text-slate-700'
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                          l.house === 'MP'
+                            ? 'bg-[#FDF0E9] text-[#C8501F]'
+                            : 'bg-[#EEF2FF] text-[#1E3A8A]'
                         }`}
                       >
-                        {l.declaredCases} case{l.declaredCases > 1 ? 's' : ''}
+                        {l.house === 'MP' ? t.mpBadge : t.mlaBadge(l.year)}
                       </span>
-                    )}
+                      {typeof l.declaredCases === 'number' && l.declaredCases > 0 && (
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                            l.hasSeriousDeclared
+                              ? 'bg-amber-100 text-amber-900'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {l.declaredCases} {l.declaredCases > 1 ? t.casePlural : t.caseSingular}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-bold text-sm text-[#13233A] truncate">{l.name}</div>
+                    <div className="text-xs text-[#526176] truncate">
+                      #{l.constituencyNo} {l.seat}, {l.state}
+                    </div>
                   </div>
-                  <div className="font-bold text-sm text-[#13233A] truncate">{l.name}</div>
-                  <div className="text-xs text-[#526176] truncate">
-                    #{l.constituencyNo} {l.seat}, {l.state}
-                  </div>
-                </div>
-                <span
-                  className="px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 text-white"
-                  style={{ backgroundColor: l.color }}
-                >
-                  {l.party}
-                </span>
-              </Link>
-            ))}
-          </div>
+                  <span
+                    title={l.party}
+                    className="max-w-[125px] sm:max-w-[165px] truncate px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 text-white"
+                    style={{ backgroundColor: l.color }}
+                  >
+                    {l.party}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
 
-          {visible.length < filtered.length && (
+          {!loading && !error && visible.length < filtered.length && (
             <div className="flex justify-center pt-2">
               <button
+                type="button"
                 onClick={() => setLimit((l) => l + 60)}
-                className="px-5 py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+                className="px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
               >
-                Load more ({(filtered.length - visible.length).toLocaleString()} remaining)
+                {t.loadMore((filtered.length - visible.length).toLocaleString())}
               </button>
             </div>
           )}

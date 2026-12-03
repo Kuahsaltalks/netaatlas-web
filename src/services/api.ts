@@ -87,26 +87,41 @@ export interface ApiHealth {
   correctionsCount: number;
 }
 
-let cachedHealthPromise: Promise<ApiHealth | null> | null = null;
+let cachedHealth: ApiHealth | null | undefined;
+let inflightHealth: Promise<ApiHealth | null> | null = null;
 const LOCAL_ALERTS_KEY = 'netaatlas_followed_alerts_v1';
 
 export async function apiHealth(): Promise<ApiHealth | null> {
-  if (!cachedHealthPromise) {
-    cachedHealthPromise = (async () => {
+  if (cachedHealth !== undefined) return cachedHealth;
+  if (!inflightHealth) {
+    inflightHealth = (async () => {
       try {
         const r = await fetch('/api/health');
-        if (!r.ok) return null;
+        if (!r.ok) {
+          cachedHealth = null;
+          return null;
+        }
         const ct = r.headers.get('content-type') || '';
-        if (!ct.includes('application/json')) return null;
+        if (!ct.includes('application/json')) {
+          cachedHealth = null;
+          return null;
+        }
         const data = (await r.json()) as Partial<ApiHealth>;
-        if (!data || data.ok !== true) return null;
-        return data as ApiHealth;
+        if (!data || data.ok !== true) {
+          cachedHealth = null;
+          return null;
+        }
+        cachedHealth = data as ApiHealth;
+        return cachedHealth;
       } catch {
+        // Do not permanently cache transient network failures
         return null;
+      } finally {
+        inflightHealth = null;
       }
     })();
   }
-  return cachedHealthPromise;
+  return inflightHealth;
 }
 
 export async function apiUnifiedSearch(
@@ -115,7 +130,7 @@ export async function apiUnifiedSearch(
   limit = 12
 ): Promise<UnifiedSearchResponse> {
   if (!(await apiHealth())) {
-    return { query: q, places: [], localResults: [], leaders: [] };
+    throw new Error('Static snapshot mode');
   }
   const params = new URLSearchParams({ q, limit: String(limit) });
   if (state) params.set('state', state);
@@ -147,7 +162,7 @@ export async function apiBrowsePlaces(
   stateSlug: string,
   district?: string,
   block?: string
-): Promise<{ districts: string[]; blocks: string[]; places: ApiPlace[] }> {
+): Promise<{ districts: string[]; blocks: string[]; totalInSelection?: number; places: ApiPlace[] }> {
   if (!(await apiHealth())) {
     throw new Error('Static snapshot mode');
   }
@@ -159,50 +174,60 @@ export async function apiBrowsePlaces(
   return await r.json();
 }
 
+function readLocalAlerts(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LOCAL_ALERTS_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function apiListAlerts(): Promise<string[]> {
   if (!(await apiHealth())) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(LOCAL_ALERTS_KEY) || '[]');
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
+    return readLocalAlerts();
   }
   try {
     const r = await fetch('/api/alerts');
-    if (!r.ok) return [];
+    if (!r.ok) return readLocalAlerts();
     const data = await r.json();
-    return (data.alerts || []).map((a: { target_slug: string }) => a.target_slug);
+    return Array.isArray(data?.alerts)
+      ? data.alerts.map((a: { target_slug: string }) => a.target_slug)
+      : [];
   } catch {
-    return [];
+    return readLocalAlerts();
   }
 }
 
 export async function apiToggleAlert(slug: string, label: string, add: boolean): Promise<void> {
   if (!(await apiHealth())) {
     try {
-      const saved: string[] = JSON.parse(localStorage.getItem(LOCAL_ALERTS_KEY) || '[]');
-      const next = add
-        ? Array.from(new Set([...saved, slug]))
-        : saved.filter((s) => s !== slug);
+      const saved = readLocalAlerts();
+      const next = add ? Array.from(new Set([...saved, slug])) : saved.filter((s) => s !== slug);
       localStorage.setItem(LOCAL_ALERTS_KEY, JSON.stringify(next));
     } catch {
-      // Ignore storage failures
+      // Ignore storage errors
     }
     return;
   }
   if (add) {
-    await fetch('/api/alerts', {
+    const r = await fetch('/api/alerts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ targetSlug: slug, targetLabel: label, channel: 'web' }),
     });
+    if (!r.ok) throw new Error(`Failed to save alert: ${r.status}`);
   } else {
-    await fetch(`/api/alerts?targetSlug=${encodeURIComponent(slug)}`, { method: 'DELETE' });
+    const r = await fetch(`/api/alerts?targetSlug=${encodeURIComponent(slug)}`, { method: 'DELETE' });
+    if (!r.ok) throw new Error(`Failed to remove alert: ${r.status}`);
   }
 }
 
-export async function apiSubmitCorrection(pageSlug: string, note: string, sourceUrl = ''): Promise<{ ok: boolean; id?: number }> {
+export async function apiSubmitCorrection(
+  pageSlug: string,
+  note: string,
+  sourceUrl = ''
+): Promise<{ ok: boolean; id?: number }> {
   if (!(await apiHealth())) {
     throw new Error('Static snapshot mode');
   }
@@ -211,6 +236,9 @@ export async function apiSubmitCorrection(pageSlug: string, note: string, source
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pageSlug, note, sourceUrl }),
   });
-  if (!r.ok) throw new Error(`Submit failed: ${r.status}`);
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err?.error || `Submit failed: ${r.status}`);
+  }
   return await r.json();
 }

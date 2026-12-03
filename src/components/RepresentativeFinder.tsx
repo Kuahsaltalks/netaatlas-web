@@ -1,65 +1,88 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin } from 'lucide-react';
-import {
-  loadStateBundle,
-  loadStatesSummary,
-  RealSeatRecord,
-  StateSummaryMeta,
-} from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
-import { TRANSLATIONS } from '../i18n/translations';
+import { translations } from '../i18n/translations';
+import { loadStateBundle, loadStatesSummary, RealSeatRecord, StateSummaryMeta } from '../services/dataLoader';
 
 export const RepresentativeFinder: React.FC = () => {
   const { lang } = useApp();
-  const t = TRANSLATIONS[lang];
+  const t = translations[lang];
   const navigate = useNavigate();
 
-  const [states, setStates] = useState<StateSummaryMeta[]>([]);
-  const [stateSlug, setStateSlug] = useState<string>('rajasthan');
+  const [statesList, setStatesList] = useState<StateSummaryMeta[]>([]);
+  const [selectedState, setSelectedState] = useState('rajasthan');
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'Lok Sabha' | 'Assembly' | 'Panchayat'>('ALL');
   const [seats, setSeats] = useState<RealSeatRecord[]>([]);
-  const [selectedSlug, setSelectedSlug] = useState<string>('');
-  const [loading, setLoading] = useState(false);
+  const [selectedSlug, setSelectedSlug] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [loadErr, setLoadErr] = useState(false);
 
   useEffect(() => {
+    let alive = true;
     loadStatesSummary()
       .then((map) => {
-        const list = Object.values(map).sort((a, b) => a.state.localeCompare(b.state));
-        setStates(list);
+        if (alive) {
+          const list = Object.values(map).sort((a, b) => a.state.localeCompare(b.state));
+          setStatesList(list);
+        }
       })
       .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
-    loadStateBundle(stateSlug)
+    setLoadErr(false);
+    loadStateBundle(selectedState)
       .then((bundle) => {
         if (!alive) return;
         setSeats(bundle.seats);
         setLoading(false);
       })
       .catch(() => {
-        if (alive) setLoading(false);
+        if (!alive) return;
+        setSeats([]);
+        setSelectedSlug('');
+        setLoading(false);
+        setLoadErr(true);
       });
     return () => {
       alive = false;
     };
-  }, [stateSlug]);
+  }, [selectedState]);
 
-  const filteredSeats = seats.filter((s) => levelFilter === 'ALL' || s.level === levelFilter);
+  const counts = useMemo(() => {
+    return {
+      ls: seats.filter((s) => s.level === 'Lok Sabha').length,
+      vs: seats.filter((s) => s.level === 'Assembly').length,
+      pr: seats.filter((s) => s.level === 'Panchayat').length,
+    };
+  }, [seats]);
+
+  const filteredSeats = useMemo(() => {
+    const subset = levelFilter === 'ALL' ? seats : seats.filter((s) => s.level === levelFilter);
+    return subset.slice().sort((a, b) => a.title.localeCompare(b.title));
+  }, [seats, levelFilter]);
 
   useEffect(() => {
-    if (filteredSeats.length > 0 && !filteredSeats.some((s) => s.slug === selectedSlug)) {
+    if (filteredSeats.length === 0) {
+      setSelectedSlug('');
+    } else if (!filteredSeats.some((s) => s.slug === selectedSlug)) {
       setSelectedSlug(filteredSeats[0].slug);
     }
   }, [filteredSeats, selectedSlug]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedSlug) navigate(`/seat/${selectedSlug}`);
-    else navigate(`/state/${stateSlug}`);
+    if (selectedSlug) {
+      navigate(`/seat/${encodeURIComponent(selectedSlug)}`);
+    } else {
+      navigate(`/state/${encodeURIComponent(selectedState)}`);
+    }
   };
 
   return (
@@ -67,62 +90,76 @@ export const RepresentativeFinder: React.FC = () => {
       onSubmit={handleSubmit}
       className="bg-white border border-[#E5DFD3] rounded-2xl p-5 sm:p-7 shadow-sm space-y-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
-            <MapPin className="w-3.5 h-3.5" />
-            <span>All-India Seat Lookup</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-[#FDF0E9] text-[#C8501F] flex items-center justify-center">
+            <MapPin className="w-4 h-4" aria-hidden="true" />
           </div>
-          <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A] mt-0.5">
-            {t.finderTitle}
-          </h2>
-          <p className="text-xs sm:text-sm text-[#526176] mt-0.5">{t.finderSubtitle}</p>
+          <div>
+            <h3 className="font-bold text-base text-[#13233A]">{t.finderTitle}</h3>
+            <p className="text-xs text-[#526176]">{t.finderSubtitle}</p>
+          </div>
         </div>
-        <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[#F4EFE6] text-[#526176]">
-          36 States &amp; UTs • {(states.reduce((acc, st) => acc + st.totalRecords, 0) || 4826).toLocaleString()} Seats
+        <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#E6F4EE] text-[#0E7A57]">
+          {seats.length} {lang === 'hi' ? 'सत्यापित सीटें लोड' : 'Verified Seats Loaded'}
         </span>
       </div>
 
-      <div className="grid sm:grid-cols-3 gap-3.5">
+      <div className="grid sm:grid-cols-3 gap-3">
         <label className="block space-y-1.5">
           <span className="text-xs font-semibold text-[#13233A]">{t.finderState}</span>
           <select
-            value={stateSlug}
-            onChange={(e) => setStateSlug(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus:outline-none focus:border-[#C8501F]"
+            value={selectedState}
+            onChange={(e) => {
+              setSelectedState(e.target.value);
+              setLevelFilter('ALL');
+            }}
+            className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus:outline-none focus:ring-2 focus:ring-[#C8501F] focus:border-[#C8501F]"
           >
-            {states.map((st) => (
-              <option key={st.stateSlug} value={st.stateSlug}>
-                {st.state} ({st.totalRecords})
-              </option>
-            ))}
+            {statesList.length === 0 ? (
+              <option value="rajasthan">{lang === 'hi' ? 'राजस्थान' : 'Rajasthan'}</option>
+            ) : (
+              statesList.map((st) => (
+                <option key={st.stateSlug} value={st.stateSlug}>
+                  {st.state} ({st.totalRecords})
+                </option>
+              ))
+            )}
           </select>
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-[#13233A]">Election Level</span>
+          <span className="text-xs font-semibold text-[#13233A]">{t.finderLevel}</span>
           <select
             value={levelFilter}
             onChange={(e) => setLevelFilter(e.target.value as 'ALL' | 'Lok Sabha' | 'Assembly' | 'Panchayat')}
-            className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus:outline-none focus:border-[#C8501F]"
+            className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus:outline-none focus:ring-2 focus:ring-[#C8501F] focus:border-[#C8501F]"
           >
-            <option value="ALL">All Available Seats ({seats.length})</option>
-            <option value="Lok Sabha">Lok Sabha (Parliament)</option>
-            <option value="Assembly">Vidhan Sabha (Assembly)</option>
-            <option value="Panchayat">Panchayat / Local Body</option>
+            <option value="ALL">
+              {t.finderAllSeats} ({seats.length})
+            </option>
+            <option value="Lok Sabha" disabled={!loading && counts.ls === 0}>
+              {t.finderLokSabha} ({counts.ls})
+            </option>
+            <option value="Assembly" disabled={!loading && counts.vs === 0}>
+              {t.finderAssembly} ({counts.vs})
+            </option>
+            <option value="Panchayat" disabled={!loading && counts.pr === 0}>
+              {t.finderPanchayat} ({counts.pr})
+            </option>
           </select>
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-[#13233A]">Constituency / Panchayat</span>
+          <span className="text-xs font-semibold text-[#13233A]">{t.finderSeat}</span>
           <select
             value={selectedSlug}
             disabled={loading || filteredSeats.length === 0}
             onChange={(e) => setSelectedSlug(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus:outline-none focus:border-[#C8501F]"
+            className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#C8501F] focus:border-[#C8501F]"
           >
-            {loading && <option>Loading seats...</option>}
-            {!loading && filteredSeats.length === 0 && <option>No records for this level</option>}
+            {loading && <option value="">{t.finderLoading}</option>}
+            {!loading && filteredSeats.length === 0 && <option value="">{t.finderNoRecords}</option>}
             {!loading &&
               filteredSeats.map((s) => (
                 <option key={s.slug} value={s.slug}>
@@ -134,9 +171,18 @@ export const RepresentativeFinder: React.FC = () => {
         </label>
       </div>
 
+      {loadErr && (
+        <div className="text-xs text-[#A63E14] font-medium">
+          {lang === 'hi'
+            ? 'इस राज्य की सीट सूची लोड नहीं हो सकी। आप सीधे राज्य पृष्ठ खोल सकते हैं।'
+            : 'Unable to load seats for this state right now; submitting opens the State Hub.'}
+        </div>
+      )}
+
       <button
         type="submit"
-        className="w-full py-3 px-5 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-sm font-bold shadow-xs transition"
+        disabled={loading}
+        className="w-full py-3 px-5 min-h-[44px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] disabled:opacity-60 text-white text-sm font-bold shadow-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13233A]"
       >
         {t.finderSubmit}
       </button>

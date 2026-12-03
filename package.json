@@ -3,9 +3,12 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
   "scripts": {
     "collect-data": "python3 scripts/collect_eci_sansad.py",
-    "collect-db": "/tmp/na_venv/bin/python scripts/build_sqlite_db.py",
+    "collect-db": "python3 scripts/build_sqlite_db.py",
     "dev": "vite --port 5179",
     "dev:api": "node --experimental-sqlite server/index.mjs",
     "build": "tsc -b && vite build",

@@ -2,27 +2,38 @@ name: Refresh Verified ECI & Sansad Data Snapshots
 
 on:
   schedule:
-    # Runs every 6 hours normally (can be tightened to every 15 mins on counting day)
+    # Runs every 6 hours normally
     - cron: '0 */6 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: netaatlas-data-refresh
+  cancel-in-progress: false
 
 jobs:
   collect-and-validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Run Official ECI + Sansad Collector & Validation Gate
-        run: python3 scripts/collect_eci_sansad.py
+        run: python3 scripts/collect_eci_sansad.py --refresh --preserve-local-snapshots
       - name: Check Snapshot Integrity
         run: |
           python3 -c "
           import json
           m = json.load(open('public/data/meta.json'))
+          assert m['totalLokSabhaSeats'] >= 543, m
           assert m['totalSittingMps'] >= 530, m
           assert m['totalMlas'] >= 4000, m
+          assert m['assemblyStatesCovered'] >= 31, m
+          assert m['localSarpanchRecords'] >= 20000, m
           assert m['validationDiscrepanciesHeld'] == 0, m
           print('Verified:', m)
           "

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle,
   ArrowRight,
   Award,
   BookOpen,
@@ -11,6 +10,7 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
+  Info,
   Loader2,
   MapPin,
   Scale,
@@ -19,15 +19,22 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { apiLocalDirectory, ApiLocalResult, LocalBrowseResponse } from '../services/api';
+import { apiHealth, apiLocalDirectory, ApiLocalResult, LocalBrowseResponse } from '../services/api';
 import {
   loadLocalHighlights,
   LocalHighlightsSnapshot,
+  LocalSampleRecord,
   LocalStateHighlights,
+  safeHttpUrl,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
 
 type StateTab = 'rajasthan' | 'telangana';
+
+type ExtendedLocalSample = LocalSampleRecord & {
+  unopposed?: number | boolean;
+  year?: string;
+};
 
 const PAGE_LIMIT = 24;
 
@@ -35,21 +42,30 @@ const COPY = {
   en: {
     breadcrumbHome: 'Home',
     breadcrumbCurrent: 'Panchayat & Sarpanch Results',
+    heroImgAlt: 'Village Gram Panchayat chaupal meeting',
     heroBadge: 'SEC Verified Grassroots Results Hub',
     heroTitle: 'Sarpanch, Gram Panchayat & Local Body Results',
     heroSub:
       'Browse official State Election Commission (SEC) Gram Panchayat Sarpanch winners across Rajasthan and Telangana — with reservation categories, winning margins, turnout, and official nomination PDFs.',
     bornadiBtn: 'Bornadi SEC Verified Preset →',
     villagesLink: 'Village & Pincode Lookup →',
+    secRjLabel: 'SEC Rajasthan',
+    secTsLabel: 'SEC Telangana',
     rjStatLabel: 'Rajasthan Sarpanch Winners',
-    rjStatSub: '33 Districts · Votes, Margin & SEC PDFs',
+    rjStatSub: (districts: number) =>
+      `${districts.toLocaleString('en-IN')} Districts · Votes, Margin & SEC PDFs`,
     tsStatLabel: 'Telangana Sarpanch Winners',
-    tsStatSub: '30 Districts · Reservation Categories',
+    tsStatSub: (districts: number) =>
+      `${districts.toLocaleString('en-IN')} Districts · Reservation Categories`,
     tabRjTitle: 'Rajasthan',
-    tabRjSub: '11,432 SEC Rajasthan Official Records (Votes, Margin & Nomination PDFs)',
+    tabRjSub: (total: number) =>
+      `${total.toLocaleString('en-IN')} SEC Rajasthan Official Records (Votes, Margin & Nomination PDFs)`,
     tabTsTitle: 'Telangana',
-    tabTsSub: '12,018 SEC Telangana Sarpanch Winners (Reservation Categories)',
+    tabTsSub: (total: number) =>
+      `${total.toLocaleString('en-IN')} SEC Telangana Sarpanch Winners (Reservation Categories)`,
     directoryTitle: 'Live Sarpanch Results Directory',
+    staticDirectoryTitle: 'Verified Sample Directory',
+    loadingDirectory: 'Loading verified Sarpanch directory...',
     districtLabel: 'District',
     allDistricts: 'All Districts',
     blockLabelRj: 'Panchayat Samiti / Block',
@@ -57,15 +73,20 @@ const COPY = {
     allBlocks: 'All Blocks / Mandals',
     selectDistrictFirst: 'Select a district first',
     searchFieldLabel: 'Gram Panchayat / Sarpanch Name',
-    searchPlaceholder: 'Search Gram Panchayat or Sarpanch winner name...',
+    searchPlaceholder: 'Search Gram Panchayat, Sarpanch winner, block, or district...',
+    clearBtn: 'Clear',
+    typeTwoCharsHint: 'Type at least 2 characters to search all records.',
     resetFilters: 'Reset Filters',
     allCategories: 'All Categories',
     topDistrictsHeading: 'Top Districts by Gram Panchayats',
     districtsUnit: 'Districts',
     unopposedUnit: 'unopposed',
     categoriesHeading: 'Reservation Category Breakdown',
+    generalCategory: 'General',
     unopposedBadge: 'Elected Unopposed',
     unopposedNote: 'Elected unopposed — no polling required',
+    tiedBadge: 'Tied votes',
+    noTalliesNote: '2019 SEC roll — vote tallies not published',
     winnerLabel: 'Sarpanch Winner',
     runnerUpLabel: 'Runner-up',
     marginLabel: 'Margin',
@@ -77,13 +98,18 @@ const COPY = {
     prevPage: 'Prev',
     nextPage: 'Next',
     showingRange: (start: number, end: number, total: number) =>
-      `Showing ${start.toLocaleString()}–${end.toLocaleString()} of ${total.toLocaleString()} records`,
-    pageOf: (page: number, totalPages: number) => `Page ${page} of ${totalPages}`,
+      `Showing ${start.toLocaleString('en-IN')}–${end.toLocaleString('en-IN')} of ${total.toLocaleString('en-IN')} records`,
+    showingHighlightsRange: (start: number, end: number, total: number) =>
+      `Showing ${start.toLocaleString('en-IN')}–${end.toLocaleString('en-IN')} of ${total.toLocaleString('en-IN')} verified highlights`,
+    showingHighlightsZero: 'Showing 0 verified highlights',
+    pageOf: (page: number, totalPages: number) =>
+      `Page ${page.toLocaleString('en-IN')} of ${totalPages.toLocaleString('en-IN')}`,
     noMatches: 'No Sarpanch records match your current filters.',
+    noStaticMatches: 'No verified highlight samples match this filter combination in the static snapshot.',
     clearSearchHint: 'Try clearing the search box or switching District / Category filters.',
-    offlineTitle: 'Live paginated SQLite directory is currently offline',
-    offlineDesc:
-      'Showing verified Top Districts, Reservation Category breakdowns, and official sample Sarpanch winners from static SEC snapshots. Start the /api server to browse all 23,450+ rows.',
+    staticNoticeTitle: 'Static Snapshot Mode — Verified Sample Sarpanch Records',
+    staticNoticeDesc: (total: number) =>
+      `Showing verified Top Districts, all district names, Reservation Category breakdowns, and filterable SEC sample Sarpanch winners. Full paginated search across all ${total.toLocaleString('en-IN')}+ Gram Panchayat rows runs with the local SQLite API.`,
     verifiedSamplesTitle: 'Verified Sample Sarpanch Winners',
     guidesEyebrow: 'Citizen Civic Handbook',
     guidesTitle: 'How Gram Panchayat & Sarpanch Elections Work in India',
@@ -116,25 +142,56 @@ const COPY = {
     calendarDesc:
       'Under Article 243K, State Election Commissions (SECs) — not the Election Commission of India (ECI) — conduct Panchayat and Municipal elections. Always verify notification dates, ward reservations, and final rolls on your official State Election Commission portal:',
     sourcesMethodBtn: 'Sources & Methodology',
+    secPortals: [
+      {
+        name: 'SEC Rajasthan',
+        url: 'https://sec.rajasthan.gov.in',
+        desc: 'State Election Commission, Rajasthan',
+      },
+      {
+        name: 'SEC Telangana',
+        url: 'https://tsec.gov.in',
+        desc: 'Telangana State Election Commission',
+      },
+      {
+        name: 'eGramSwaraj (MoPR)',
+        url: 'https://egramswaraj.gov.in',
+        desc: 'Ministry of Panchayati Raj Work & Audit Portal',
+      },
+      {
+        name: 'LGD India',
+        url: 'https://lgdirectory.gov.in',
+        desc: 'Local Government Directory Codes',
+      },
+    ],
   },
   hi: {
     breadcrumbHome: 'होम',
     breadcrumbCurrent: 'पंचायत और सरपंच परिणाम',
+    heroImgAlt: 'ग्राम पंचायत चौपाल बैठक का दृश्य',
     heroBadge: 'SEC सत्यापित जमीनी चुनाव परिणाम हब',
     heroTitle: 'सरपंच, ग्राम पंचायत और स्थानीय निकाय चुनाव परिणाम',
     heroSub:
       'राजस्थान और तेलंगाना के राज्य निर्वाचन आयोग (SEC) के आधिकारिक ग्राम पंचायत सरपंच विजेताओं के रिकॉर्ड देखें — आरक्षण श्रेणी, जीत का अंतर, मतदान प्रतिशत और आधिकारिक नामांकन PDF के साथ।',
     bornadiBtn: 'बोरनाडी SEC सत्यापित उदाहरण →',
     villagesLink: 'गाँव और पिनकोड खोजें →',
+    secRjLabel: 'SEC राजस्थान',
+    secTsLabel: 'SEC तेलंगाना',
     rjStatLabel: 'राजस्थान सरपंच विजेता',
-    rjStatSub: '33 जिले · वोट, अंतर व SEC PDF लिंक',
+    rjStatSub: (districts: number) =>
+      `${districts.toLocaleString('en-IN')} जिले · वोट, अंतर व SEC PDF लिंक`,
     tsStatLabel: 'तेलंगाना सरपंच विजेता',
-    tsStatSub: '30 जिले · आरक्षण श्रेणियाँ',
+    tsStatSub: (districts: number) =>
+      `${districts.toLocaleString('en-IN')} जिले · आरक्षण श्रेणियाँ`,
     tabRjTitle: 'राजस्थान',
-    tabRjSub: '11,432 SEC राजस्थान आधिकारिक रिकॉर्ड (वोट, अंतर और नामांकन PDF)',
+    tabRjSub: (total: number) =>
+      `${total.toLocaleString('en-IN')} SEC राजस्थान आधिकारिक रिकॉर्ड (वोट, अंतर और नामांकन PDF)`,
     tabTsTitle: 'तेलंगाना',
-    tabTsSub: '12,018 SEC तेलंगाना सरपंच विजेता (आरक्षण श्रेणियाँ)',
+    tabTsSub: (total: number) =>
+      `${total.toLocaleString('en-IN')} SEC तेलंगाना सरपंच विजेता (आरक्षण श्रेणियाँ)`,
     directoryTitle: 'लाइव सरपंच परिणाम निर्देशिका',
+    staticDirectoryTitle: 'सत्यापित सरपंच उदाहरण निर्देशिका',
+    loadingDirectory: 'सत्यापित सरपंच निर्देशिका लोड हो रही है...',
     districtLabel: 'जिला',
     allDistricts: 'सभी जिले',
     blockLabelRj: 'पंचायत समिति / ब्लॉक',
@@ -142,15 +199,20 @@ const COPY = {
     allBlocks: 'सभी ब्लॉक / मंडल',
     selectDistrictFirst: 'पहले जिला चुनें',
     searchFieldLabel: 'ग्राम पंचायत / सरपंच का नाम',
-    searchPlaceholder: 'ग्राम पंचायत या सरपंच विजेता का नाम लिखें...',
+    searchPlaceholder: 'ग्राम पंचायत, सरपंच विजेता, ब्लॉक या जिले का नाम लिखें...',
+    clearBtn: 'साफ़ करें',
+    typeTwoCharsHint: 'सभी रिकॉर्ड खोजने के लिए कम से कम 2 अक्षर लिखें।',
     resetFilters: 'फ़िल्टर रीसेट करें',
     allCategories: 'सभी श्रेणियाँ',
     topDistrictsHeading: 'ग्राम पंचायतों के अनुसार प्रमुख जिले',
     districtsUnit: 'जिले',
     unopposedUnit: 'निर्विरोध',
     categoriesHeading: 'आरक्षण श्रेणी विभाजन',
+    generalCategory: 'सामान्य',
     unopposedBadge: 'निर्विरोध निर्वाचित',
     unopposedNote: 'निर्विरोध निर्वाचन — मतदान की आवश्यकता नहीं रही',
+    tiedBadge: 'बराबरी पर',
+    noTalliesNote: '2019 SEC सूची — मत संख्या प्रकाशित नहीं',
     winnerLabel: 'विजेता सरपंच',
     runnerUpLabel: 'उपविजेता',
     marginLabel: 'जीत का अंतर',
@@ -162,13 +224,18 @@ const COPY = {
     prevPage: 'पिछला',
     nextPage: 'अगला',
     showingRange: (start: number, end: number, total: number) =>
-      `${total.toLocaleString()} में से ${start.toLocaleString()}–${end.toLocaleString()} रिकॉर्ड दिखाए जा रहे हैं`,
-    pageOf: (page: number, totalPages: number) => `पृष्ठ ${page} / ${totalPages}`,
+      `${total.toLocaleString('en-IN')} में से ${start.toLocaleString('en-IN')}–${end.toLocaleString('en-IN')} रिकॉर्ड दिखाए जा रहे हैं`,
+    showingHighlightsRange: (start: number, end: number, total: number) =>
+      `${total.toLocaleString('en-IN')} सत्यापित उदाहरणों में से ${start.toLocaleString('en-IN')}–${end.toLocaleString('en-IN')} दिखाए जा रहे हैं`,
+    showingHighlightsZero: '0 सत्यापित उदाहरण दिखाए जा रहे हैं',
+    pageOf: (page: number, totalPages: number) =>
+      `पृष्ठ ${page.toLocaleString('en-IN')} / ${totalPages.toLocaleString('en-IN')}`,
     noMatches: 'मौजूदा फ़िल्टर के लिए कोई सरपंच रिकॉर्ड नहीं मिला।',
+    noStaticMatches: 'स्टैटिक स्नैपशॉट के इस फ़िल्टर संयोजन से कोई सत्यापित उदाहरण मेल नहीं खाता।',
     clearSearchHint: 'सर्च बॉक्स साफ़ करें या जिला / श्रेणी फ़िल्टर बदलकर देखें।',
-    offlineTitle: 'लाइव पेजिनेटेड SQLite निर्देशिका अभी ऑफ़लाइन है',
-    offlineDesc:
-      'नीचे स्टैटिक SEC स्नैपशॉट से प्रमुख जिले, आरक्षण श्रेणी आँकड़े और सत्यापित सरपंच उदाहरण दिखाए जा रहे हैं। सभी 23,450+ रिकॉर्ड ब्राउज़ करने के लिए /api सर्वर चालू करें।',
+    staticNoticeTitle: 'स्टैटिक स्नैपशॉट मोड — सत्यापित सरपंच उदाहरण',
+    staticNoticeDesc: (total: number) =>
+      `नीचे प्रमुख जिले, सभी जिलों की सूची, आरक्षण श्रेणी विभाजन और फ़िल्टर करने योग्य सत्यापित सरपंच उदाहरण दिखाए जा रहे हैं। सभी ${total.toLocaleString('en-IN')}+ ग्राम पंचायत रिकॉर्ड की पूर्ण पेजिनेटेड खोज स्थानीय SQLite API से जुड़ने पर उपलब्ध होती है।`,
     verifiedSamplesTitle: 'सत्यापित सरपंच परिणाम उदाहरण',
     guidesEyebrow: 'नागरिक चुनाव मार्गदर्शिका',
     guidesTitle: 'भारत में ग्राम पंचायत और सरपंच चुनाव कैसे होते हैं?',
@@ -201,45 +268,79 @@ const COPY = {
     calendarDesc:
       'संविधान के अनुच्छेद 243K के अंतर्गत पंचायत और नगर निकाय चुनाव भारत निर्वाचन आयोग (ECI) नहीं, बल्कि प्रत्येक राज्य का राज्य निर्वाचन आयोग (SEC) कराता है। आधिकारिक तिथियों और वार्ड आरक्षण के लिए नीचे दिए गए पोर्टल देखें:',
     sourcesMethodBtn: 'स्रोत एवं विधि',
+    secPortals: [
+      {
+        name: 'SEC राजस्थान',
+        url: 'https://sec.rajasthan.gov.in',
+        desc: 'राज्य निर्वाचन आयोग, राजस्थान',
+      },
+      {
+        name: 'SEC तेलंगाना',
+        url: 'https://tsec.gov.in',
+        desc: 'तेलंगाना राज्य निर्वाचन आयोग',
+      },
+      {
+        name: 'ई-ग्रामस्वराज (MoPR)',
+        url: 'https://egramswaraj.gov.in',
+        desc: 'पंचायती राज मंत्रालय कार्य व ऑडिट पोर्टल',
+      },
+      {
+        name: 'LGD भारत',
+        url: 'https://lgdirectory.gov.in',
+        desc: 'लोकल गवर्नमेंट डायरेक्टरी कोड',
+      },
+    ],
   },
 } as const;
 
-const SEC_PORTALS = [
-  {
-    name: 'SEC Rajasthan',
-    url: 'https://sec.rajasthan.gov.in',
-    desc: 'State Election Commission, Rajasthan',
-  },
-  {
-    name: 'SEC Telangana',
-    url: 'https://tsec.gov.in',
-    desc: 'Telangana State Election Commission',
-  },
-  {
-    name: 'eGramSwaraj (MoPR)',
-    url: 'https://egramswaraj.gov.in',
-    desc: 'Ministry of Panchayati Raj Work & Audit Portal',
-  },
-  {
-    name: 'LGD India',
-    url: 'https://lgdirectory.gov.in',
-    desc: 'Local Government Directory Codes',
-  },
-];
+function cleanText(val: string | null | undefined): string {
+  const trimmed = (val || '').trim();
+  if (!trimmed) return '';
+  const low = trimmed.toLowerCase();
+  if (low === 'nan' || low === 'none' || low === 'null' || low === 'n/a' || low === 'undefined' || low === '—' || low === '-') {
+    return '';
+  }
+  return trimmed;
+}
 
 function cleanRunnerUp(name: string | null | undefined, unopposed: number): string {
   if (unopposed === 1) return '';
-  const trimmed = (name || '').trim();
+  return cleanText(name);
+}
+
+function formatTurnoutValue(val: string | number | null | undefined): string {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'number') {
+    if (!Number.isFinite(val) || val <= 0) return '';
+    return `${val.toFixed(2).replace(/\.00$/, '')}%`;
+  }
+  const trimmed = cleanText(String(val).replace(/%+$/, ''));
   if (!trimmed) return '';
-  const low = trimmed.toLowerCase();
-  if (low === 'nan' || low === 'none' || low === 'null' || low === 'n/a') return '';
-  return trimmed;
+  const num = Number(trimmed.replace(/,/g, ''));
+  if (Number.isFinite(num) && num <= 0) return '';
+  return `${trimmed}%`;
+}
+
+function localizeGeneratedAt(raw: string | undefined, lang: 'en' | 'hi', fallback: string): string {
+  if (!raw) return fallback;
+  if (lang === 'hi') {
+    return raw.replace(/^Verified\s+/i, 'सत्यापित ');
+  }
+  return raw;
+}
+
+function localizeStateName(name: string, lang: 'en' | 'hi'): string {
+  if (lang !== 'hi') return name;
+  const low = name.trim().toLowerCase();
+  if (low === 'rajasthan') return 'राजस्थान';
+  if (low === 'telangana') return 'तेलंगाना';
+  return name;
 }
 
 function getCategoryStyle(category: string): string {
   const cat = (category || '').toUpperCase();
   if (cat.includes('WOMAN') || cat.includes('(W)')) {
-    return 'bg-[#FDF0E9] text-[#C8501F] border-[#C8501F]/25';
+    return 'bg-[#FDF0E9] text-[#A63E14] border-[#C8501F]/25';
   }
   if (cat.startsWith('ST')) {
     return 'bg-[#E6F4EE] text-[#0E7A57] border-[#0E7A57]/25';
@@ -256,65 +357,126 @@ function getCategoryStyle(category: string): string {
 export const PanchayatPage: React.FC = () => {
   const { lang } = useApp();
   const c = COPY[lang];
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const paramStateRaw = (searchParams.get('state') || '').trim().toLowerCase();
+  const paramState: StateTab = paramStateRaw === 'telangana' ? 'telangana' : 'rajasthan';
+  const paramQ = (searchParams.get('q') || '').trim();
+  const paramDistrict = (searchParams.get('district') || '').trim();
 
   const [highlights, setHighlights] = useState<LocalHighlightsSnapshot | null>(null);
-  const [activeState, setActiveState] = useState<StateTab>('rajasthan');
+  const [activeState, setActiveState] = useState<StateTab>(() => paramState);
 
   // Directory filters & pagination
-  const [district, setDistrict] = useState('');
+  const [district, setDistrict] = useState(() => paramDistrict);
   const [block, setBlock] = useState('');
   const [category, setCategory] = useState('');
-  const [searchText, setSearchText] = useState('');
-  const [debouncedQ, setDebouncedQ] = useState('');
+  const [searchText, setSearchText] = useState(() => paramQ);
+  const [debouncedQ, setDebouncedQ] = useState(() => paramQ);
   const [page, setPage] = useState(1);
 
   const [directory, setDirectory] = useState<LocalBrowseResponse | null>(null);
   const [loadingDir, setLoadingDir] = useState(true);
-  const [apiOffline, setApiOffline] = useState(false);
+  const [isLiveApi, setIsLiveApi] = useState<boolean | null>(null);
   const reqRef = useRef(0);
+  const prevParamsRef = useRef({ state: paramStateRaw, q: paramQ, district: paramDistrict });
+
+  const apiOffline = isLiveApi === false;
 
   useEffect(() => {
     loadLocalHighlights().then(setHighlights).catch(() => {});
   }, []);
 
-  // Debounce search text
+  // React to URL query param changes (?state=, ?q=, ?district=)
+  useEffect(() => {
+    const prev = prevParamsRef.current;
+    if (prev.state === paramStateRaw && prev.q === paramQ && prev.district === paramDistrict) {
+      return;
+    }
+    prevParamsRef.current = { state: paramStateRaw, q: paramQ, district: paramDistrict };
+
+    if (paramStateRaw !== prev.state) {
+      setActiveState(paramState);
+      setDistrict(paramDistrict);
+      setBlock('');
+      setCategory('');
+      setSearchText(paramQ);
+      setDebouncedQ(paramQ);
+      setPage(1);
+      setDirectory(null);
+      if (isLiveApi !== false) setLoadingDir(true);
+      return;
+    }
+
+    if (paramQ !== prev.q) {
+      setSearchText(paramQ);
+      setDebouncedQ(paramQ);
+      setPage(1);
+    }
+    if (paramDistrict !== prev.district) {
+      setDistrict(paramDistrict);
+      setBlock('');
+      setPage(1);
+    }
+  }, [paramStateRaw, paramState, paramQ, paramDistrict, isLiveApi]);
+
+  // Debounce search text cleanly without nested state-updater side effects
   useEffect(() => {
     const t = setTimeout(() => {
       const next = searchText.trim();
-      setDebouncedQ((prev) => {
-        if (prev !== next) setPage(1);
-        return next;
-      });
+      if (next !== debouncedQ) {
+        setDebouncedQ(next);
+        setPage(1);
+      }
     }, 240);
     return () => clearTimeout(t);
-  }, [searchText]);
+  }, [searchText, debouncedQ]);
 
-  // Fetch paginated SQLite directory
+  // Fetch paginated SQLite directory (or detect static snapshot mode)
   useEffect(() => {
+    if (isLiveApi === false) {
+      setLoadingDir(false);
+      return;
+    }
+
+    let cancelled = false;
     const reqId = ++reqRef.current;
     setLoadingDir(true);
-    apiLocalDirectory(activeState, {
-      district: district || undefined,
-      block: block || undefined,
-      category: category || undefined,
-      q: debouncedQ.length >= 2 ? debouncedQ : undefined,
-      page,
-      limit: PAGE_LIMIT,
-    })
-      .then((res) => {
-        if (reqRef.current !== reqId) return;
+
+    (async () => {
+      try {
+        const health = await apiHealth();
+        if (cancelled || reqRef.current !== reqId) return;
+        if (!health || !health.ok) {
+          setDirectory(null);
+          setIsLiveApi(false);
+          setLoadingDir(false);
+          return;
+        }
+        setIsLiveApi(true);
+        const res = await apiLocalDirectory(activeState, {
+          district: district || undefined,
+          block: block || undefined,
+          category: category || undefined,
+          q: debouncedQ.length >= 2 ? debouncedQ : undefined,
+          page,
+          limit: PAGE_LIMIT,
+        });
+        if (cancelled || reqRef.current !== reqId) return;
         setDirectory(res);
-        setApiOffline(false);
-      })
-      .catch(() => {
-        if (reqRef.current !== reqId) return;
+      } catch {
+        if (cancelled || reqRef.current !== reqId) return;
         setDirectory(null);
-        setApiOffline(true);
-      })
-      .finally(() => {
-        if (reqRef.current === reqId) setLoadingDir(false);
-      });
-  }, [activeState, district, block, category, debouncedQ, page]);
+        setIsLiveApi(false);
+      } finally {
+        if (!cancelled && reqRef.current === reqId) setLoadingDir(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLiveApi, activeState, district, block, category, debouncedQ, page]);
 
   const handleStateTab = (tab: StateTab) => {
     if (tab === activeState) return;
@@ -325,6 +487,12 @@ export const PanchayatPage: React.FC = () => {
     setSearchText('');
     setDebouncedQ('');
     setPage(1);
+    setDirectory(null);
+    if (isLiveApi !== false) setLoadingDir(true);
+    if (searchParams.toString()) {
+      prevParamsRef.current = { state: tab, q: '', district: '' };
+      setSearchParams({ state: tab }, { replace: true });
+    }
   };
 
   const resetAllFilters = () => {
@@ -334,34 +502,139 @@ export const PanchayatPage: React.FC = () => {
     setSearchText('');
     setDebouncedQ('');
     setPage(1);
+    if (searchParams.get('q') || searchParams.get('district')) {
+      const next: Record<string, string> = {};
+      if (searchParams.get('state')) next.state = activeState;
+      prevParamsRef.current = {
+        state: next.state || '',
+        q: '',
+        district: '',
+      };
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const clearSearchInput = () => {
+    setSearchText('');
+    setDebouncedQ('');
+    setPage(1);
   };
 
   const stateHighlights: LocalStateHighlights | null = highlights ? highlights[activeState] : null;
+
+  const rjTotalRecords = highlights?.rajasthan.totalSarpanchRecords ?? 11432;
+  const tsTotalRecords = highlights?.telangana.totalSarpanchRecords ?? 12018;
+  const rjDistrictsCount = highlights?.rajasthan.districtsCount ?? 33;
+  const tsDistrictsCount = highlights?.telangana.districtsCount ?? 30;
+
+  // District options: full SQLite list when live; union of allDistricts + topDistricts + samples in static mode
+  const districtOptions =
+    !apiOffline && directory?.districts && directory.districts.length > 0
+      ? directory.districts
+      : stateHighlights
+        ? Array.from(
+            new Set([
+              ...(stateHighlights.allDistricts || []),
+              ...stateHighlights.topDistricts.map((d) => d.district),
+              ...stateHighlights.samples.map((s) => s.district),
+            ])
+          )
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b))
+        : [];
+
+  // Block / Mandal options: SQLite list when live; derived from samples for selected district in static mode
+  const blockOptions =
+    !apiOffline && directory?.blocks && directory.blocks.length > 0
+      ? directory.blocks
+      : apiOffline && district && stateHighlights
+        ? Array.from(
+            new Set(
+              stateHighlights.samples
+                .filter((s) => s.district.trim().toLowerCase() === district.trim().toLowerCase())
+                .map((s) => s.block)
+                .filter(Boolean)
+            )
+          ).sort((a, b) => a.localeCompare(b))
+        : [];
+
+  // Client-side filtering & pagination for static snapshot mode
+  const filteredStaticSamples: ExtendedLocalSample[] =
+    apiOffline && stateHighlights
+      ? (stateHighlights.samples as ExtendedLocalSample[]).filter((s) => {
+          if (district && s.district.trim().toLowerCase() !== district.trim().toLowerCase()) {
+            return false;
+          }
+          if (block && s.block.trim().toLowerCase() !== block.trim().toLowerCase()) {
+            return false;
+          }
+          if (category && s.category.trim().toLowerCase() !== category.trim().toLowerCase()) {
+            return false;
+          }
+          const q = searchText.trim().toLowerCase();
+          if (q) {
+            const terms = q === 'bornari' ? ['bornari', 'bornadi'] : [q];
+            const hay = [s.panchayat, s.winner, s.block, s.district, s.runnerUp || '']
+              .join(' ')
+              .toLowerCase();
+            if (!terms.some((t) => hay.includes(t))) return false;
+          }
+          return true;
+        })
+      : [];
+
+  const staticTotalRows = filteredStaticSamples.length;
+  const staticTotalPages = Math.max(1, Math.ceil(staticTotalRows / PAGE_LIMIT));
+  const safeStaticPage = Math.min(page, staticTotalPages);
+  const staticStartIdx = staticTotalRows === 0 ? 0 : (safeStaticPage - 1) * PAGE_LIMIT + 1;
+  const staticEndIdx = Math.min(staticTotalRows, safeStaticPage * PAGE_LIMIT);
+  const pagedStaticSamples = filteredStaticSamples.slice(
+    (safeStaticPage - 1) * PAGE_LIMIT,
+    safeStaticPage * PAGE_LIMIT
+  );
+
+  // Live directory pagination numbers
   const totalRows = directory?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalRows / PAGE_LIMIT));
   const startIdx = totalRows === 0 ? 0 : (page - 1) * PAGE_LIMIT + 1;
   const endIdx = Math.min(totalRows, page * PAGE_LIMIT);
-
-  const districtOptions =
-    directory?.districts && directory.districts.length > 0
-      ? directory.districts
-      : stateHighlights?.topDistricts.map((d) => d.district) ?? [];
 
   const maxCategoryCount =
     stateHighlights?.categories.reduce((acc, item) => Math.max(acc, item.count), 1) ?? 1;
 
   const renderResultCard = (row: ApiLocalResult) => {
     const runner = cleanRunnerUp(row.runner_up_name, row.unopposed);
-    const hasWinnerVotes = row.unopposed !== 1 && row.winner_votes !== null && row.winner_votes > 0;
-    const hasMargin = row.unopposed !== 1 && row.margin !== null && row.margin > 0;
-    const hasTurnout = row.unopposed !== 1 && row.turnout_pct !== null && row.turnout_pct > 0;
+    const hasWinnerVotes =
+      row.unopposed !== 1 &&
+      typeof row.winner_votes === 'number' &&
+      Number.isFinite(row.winner_votes) &&
+      row.winner_votes > 0;
+    const hasMargin =
+      row.unopposed !== 1 &&
+      typeof row.margin === 'number' &&
+      Number.isFinite(row.margin) &&
+      row.margin > 0;
+    const isTied =
+      row.unopposed !== 1 &&
+      typeof row.margin === 'number' &&
+      Number.isFinite(row.margin) &&
+      row.margin === 0;
+    const turnoutStr = row.unopposed !== 1 ? formatTurnoutValue(row.turnout_pct) : '';
+    const hasCandidates =
+      row.unopposed !== 1 &&
+      typeof row.total_candidates === 'number' &&
+      Number.isFinite(row.total_candidates) &&
+      row.total_candidates > 0;
+    const hasAnyNonUnopposedStat =
+      hasWinnerVotes || hasMargin || isTied || Boolean(turnoutStr) || hasCandidates || Boolean(runner);
+    const verifiedPdfUrl = safeHttpUrl(row.source_url);
 
     return (
       <article
         key={row.id}
-        className="bg-white border border-[#E5DFD3] hover:border-[#13233A]/35 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-2xs transition"
+        className="min-w-0 bg-white border border-[#E5DFD3] hover:border-[#13233A]/35 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-2xs transition"
       >
-        <div className="space-y-3">
+        <div className="space-y-3 min-w-0">
           {/* Category + Year + Unopposed */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
@@ -369,7 +642,7 @@ export const PanchayatPage: React.FC = () => {
                 row.category
               )}`}
             >
-              {row.category || 'General'}
+              {cleanText(row.category) || c.generalCategory}
             </span>
             <div className="flex items-center gap-1.5">
               {row.unopposed === 1 && (
@@ -383,11 +656,11 @@ export const PanchayatPage: React.FC = () => {
           </div>
 
           {/* GP Title + Location */}
-          <div>
-            <h3 className="font-editorial text-xl font-semibold text-[#13233A] leading-snug">
+          <div className="min-w-0">
+            <h3 className="font-editorial text-xl font-semibold text-[#13233A] leading-snug break-words">
               {row.panchayat}
             </h3>
-            <p className="text-xs text-[#526176] mt-0.5">
+            <p className="text-xs text-[#526176] mt-0.5 break-words">
               {row.block} · <strong className="text-[#13233A]">{row.district}</strong>
             </p>
           </div>
@@ -395,11 +668,13 @@ export const PanchayatPage: React.FC = () => {
           {/* Winner Highlight Box */}
           <div className="rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] p-3.5 space-y-2">
             <div className="flex items-start justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[#526176]">
                   {c.winnerLabel}
                 </div>
-                <div className="text-sm font-extrabold text-[#13233A]">{row.winner_name}</div>
+                <div className="text-sm font-extrabold text-[#13233A] break-words">
+                  {row.winner_name}
+                </div>
               </div>
               <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[10px] font-bold text-[#526176] shrink-0">
                 {row.party || 'IND'}
@@ -409,13 +684,13 @@ export const PanchayatPage: React.FC = () => {
             {row.unopposed === 1 ? (
               <div className="text-xs text-[#0E7A57] font-semibold flex flex-wrap items-center gap-x-3 gap-y-1 tabular">
                 <span>{c.unopposedNote}</span>
-                {row.electors !== null && row.electors > 0 && (
+                {typeof row.electors === 'number' && Number.isFinite(row.electors) && row.electors > 0 && (
                   <span className="text-[#526176] font-normal">
                     {c.electorsLabel}: {row.electors.toLocaleString('en-IN')}
                   </span>
                 )}
               </div>
-            ) : (
+            ) : hasAnyNonUnopposedStat ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#526176] tabular">
                 {hasWinnerVotes && (
                   <span>
@@ -430,28 +705,30 @@ export const PanchayatPage: React.FC = () => {
                     +{row.margin!.toLocaleString('en-IN')} {c.marginLabel}
                   </span>
                 )}
-                {hasTurnout && (
+                {isTied && <span className="font-bold text-[#B45309]">{c.tiedBadge}</span>}
+                {turnoutStr && (
                   <span>
-                    {c.turnoutLabel}:{' '}
-                    <strong className="text-[#13233A]">
-                      {row.turnout_pct!.toFixed(2).replace(/\.00$/, '')}%
-                    </strong>
+                    {c.turnoutLabel}: <strong className="text-[#13233A]">{turnoutStr}</strong>
                   </span>
                 )}
-                {row.total_candidates !== null && row.total_candidates > 0 && (
+                {hasCandidates && (
                   <span>
-                    {row.total_candidates} {c.candidatesLabel}
+                    {row.total_candidates!.toLocaleString('en-IN')} {c.candidatesLabel}
                   </span>
                 )}
               </div>
+            ) : (
+              <div className="text-xs text-[#526176]">{c.noTalliesNote}</div>
             )}
 
             {runner && (
-              <div className="pt-1.5 border-t border-[#E5DFD3]/70 text-xs text-[#526176] tabular">
+              <div className="pt-1.5 border-t border-[#E5DFD3]/70 text-xs text-[#526176] tabular break-words">
                 {c.runnerUpLabel}: <strong className="text-[#13233A]">{runner}</strong>
-                {row.runner_up_votes !== null && row.runner_up_votes > 0 && (
-                  <span> ({row.runner_up_votes.toLocaleString('en-IN')})</span>
-                )}
+                {typeof row.runner_up_votes === 'number' &&
+                  Number.isFinite(row.runner_up_votes) &&
+                  row.runner_up_votes > 0 && (
+                    <span> ({row.runner_up_votes.toLocaleString('en-IN')})</span>
+                  )}
               </div>
             )}
           </div>
@@ -460,12 +737,12 @@ export const PanchayatPage: React.FC = () => {
         {/* Source + SEC PDF */}
         <div className="pt-2.5 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-[11px] text-[#526176] truncate max-w-[60%]">{row.source_name}</span>
-          {row.source_url ? (
+          {verifiedPdfUrl ? (
             <a
-              href={row.source_url}
+              href={verifiedPdfUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-bold text-[#C8501F] hover:underline shrink-0"
+              className="inline-flex items-center gap-1 font-bold text-[#A63E14] hover:underline shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
             >
               {c.officialPdf}
               <ExternalLink className="w-3 h-3" />
@@ -473,9 +750,129 @@ export const PanchayatPage: React.FC = () => {
           ) : (
             <Link
               to={`/state/${row.state_slug}`}
-              className="font-bold text-[#13233A] hover:text-[#C8501F]"
+              className="font-bold text-[#13233A] hover:text-[#C8501F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
             >
-              {row.state_name} →
+              {localizeStateName(row.state_name, lang)} →
+            </Link>
+          )}
+        </div>
+      </article>
+    );
+  };
+
+  const renderStaticSampleCard = (s: ExtendedLocalSample, idx: number) => {
+    const isUnopposed = s.unopposed === 1 || s.unopposed === true;
+    const runner = cleanRunnerUp(s.runnerUp, isUnopposed ? 1 : 0);
+    const votesStr = cleanText(s.votes);
+    const hasMargin =
+      !isUnopposed && typeof s.margin === 'number' && Number.isFinite(s.margin) && s.margin > 0;
+    const isTied =
+      !isUnopposed && typeof s.margin === 'number' && Number.isFinite(s.margin) && s.margin === 0;
+    const turnoutStr = !isUnopposed ? formatTurnoutValue(s.turnout) : '';
+    const hasAnyStat = Boolean(votesStr) || hasMargin || isTied || Boolean(turnoutStr) || Boolean(runner);
+    const verifiedPdfUrl = safeHttpUrl(s.sourceUrl);
+    const stateSlug = (s.state || '').trim().toLowerCase() === 'telangana' ? 'telangana' : 'rajasthan';
+
+    return (
+      <article
+        key={`${s.district}-${s.panchayat}-${idx}`}
+        className="min-w-0 bg-white border border-[#E5DFD3] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 shadow-2xs"
+      >
+        <div className="space-y-2.5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${getCategoryStyle(
+                s.category
+              )}`}
+            >
+              {cleanText(s.category) || c.generalCategory}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {isUnopposed && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-[10px] font-bold">
+                  <CheckCircle2 className="w-3 h-3" />
+                  {c.unopposedBadge}
+                </span>
+              )}
+              <span className="text-[11px] font-mono text-[#526176]">
+                {localizeStateName(s.state, lang)}
+                {s.year ? ` · ${s.year}` : ''}
+              </span>
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <h4 className="font-editorial text-xl font-semibold text-[#13233A] break-words">
+              {s.panchayat}
+            </h4>
+            <p className="text-xs text-[#526176] break-words">
+              {s.block} · <strong className="text-[#13233A]">{s.district}</strong>
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] p-3 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-extrabold text-[#13233A] break-words">{s.winner}</span>
+              {s.party && (
+                <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[10px] font-bold text-[#526176] shrink-0">
+                  {s.party}
+                </span>
+              )}
+            </div>
+
+            {isUnopposed ? (
+              <div className="text-xs text-[#0E7A57] font-semibold">{c.unopposedNote}</div>
+            ) : hasAnyStat ? (
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#526176] tabular">
+                {votesStr && (
+                  <span>
+                    {c.votesLabel}: <strong className="text-[#13233A]">{votesStr}</strong>
+                  </span>
+                )}
+                {hasMargin && (
+                  <span className="font-bold text-[#0E7A57]">
+                    +{s.margin!.toLocaleString('en-IN')} {c.marginLabel}
+                  </span>
+                )}
+                {isTied && <span className="font-bold text-[#B45309]">{c.tiedBadge}</span>}
+                {turnoutStr && (
+                  <span>
+                    {c.turnoutLabel}: <strong className="text-[#13233A]">{turnoutStr}</strong>
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div className="text-xs text-[#526176]">{c.noTalliesNote}</div>
+            )}
+
+            {runner && (
+              <div className="text-xs text-[#526176] break-words">
+                {c.runnerUpLabel}: <strong className="text-[#13233A]">{runner}</strong>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-[11px] text-[#526176]">
+            {stateSlug === 'rajasthan' ? c.secRjLabel : c.secTsLabel}
+          </span>
+          {verifiedPdfUrl ? (
+            <a
+              href={verifiedPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+            >
+              {c.officialPdf}
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          ) : (
+            <Link
+              to={`/state/${stateSlug}`}
+              className="font-bold text-[#13233A] hover:text-[#C8501F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+            >
+              {localizeStateName(s.state, lang)} →
             </Link>
           )}
         </div>
@@ -490,7 +887,7 @@ export const PanchayatPage: React.FC = () => {
         <div className="absolute inset-0">
           <img
             src="/images/panchayat-chaupal.jpg"
-            alt="Village Gram Panchayat chaupal meeting"
+            alt={c.heroImgAlt}
             className="w-full h-full object-cover object-right opacity-80"
           />
           <div
@@ -505,7 +902,10 @@ export const PanchayatPage: React.FC = () => {
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs text-slate-300 flex items-center gap-2">
-              <Link to="/" className="hover:text-white transition">
+              <Link
+                to="/"
+                className="hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded"
+              >
                 {c.breadcrumbHome}
               </Link>
               <span>/</span>
@@ -513,7 +913,7 @@ export const PanchayatPage: React.FC = () => {
             </div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-bold">
               <ShieldCheck className="w-3.5 h-3.5" />
-              {highlights?.generatedAt || c.heroBadge}
+              {localizeGeneratedAt(highlights?.generatedAt, lang, c.heroBadge)}
             </span>
           </div>
 
@@ -528,14 +928,14 @@ export const PanchayatPage: React.FC = () => {
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
                   to="/seat/local-2026-rajasthan-bornari"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs sm:text-sm font-bold shadow-sm transition"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[40px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs sm:text-sm font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 >
                   <Award className="w-4 h-4" />
                   {c.bornadiBtn}
                 </Link>
                 <Link
                   to="/villages"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold backdrop-blur transition"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold backdrop-blur transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 >
                   <MapPin className="w-4 h-4" />
                   {c.villagesLink}
@@ -543,22 +943,27 @@ export const PanchayatPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Live Highlight Metric Cards */}
+            {/* Highlight Metric Cards (WCAG AA contrast on both active and inactive cards) */}
             <div className="lg:col-span-5 grid sm:grid-cols-2 gap-3 tabular">
               <button
                 type="button"
+                aria-pressed={activeState === 'rajasthan'}
                 onClick={() => handleStateTab('rajasthan')}
-                className={`text-left rounded-2xl p-4 border backdrop-blur transition ${
+                className={`text-left rounded-2xl p-4 border backdrop-blur transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
                   activeState === 'rajasthan'
                     ? 'bg-white text-[#13233A] border-white shadow-lg'
                     : 'bg-white/10 text-white border-white/20 hover:bg-white/15'
                 }`}
               >
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
-                  SEC Rajasthan
+                <div
+                  className={`text-[11px] font-bold uppercase tracking-wider ${
+                    activeState === 'rajasthan' ? 'text-[#C8501F]' : 'text-[#F5A56D]'
+                  }`}
+                >
+                  {c.secRjLabel}
                 </div>
                 <div className="text-2xl sm:text-3xl font-extrabold mt-1">
-                  {(highlights?.rajasthan.totalSarpanchRecords ?? 11432).toLocaleString()}
+                  {rjTotalRecords.toLocaleString('en-IN')}
                 </div>
                 <div
                   className={`text-xs font-bold mt-0.5 ${
@@ -572,24 +977,29 @@ export const PanchayatPage: React.FC = () => {
                     activeState === 'rajasthan' ? 'text-[#526176]' : 'text-slate-300'
                   }`}
                 >
-                  {c.rjStatSub}
+                  {c.rjStatSub(rjDistrictsCount)}
                 </div>
               </button>
 
               <button
                 type="button"
+                aria-pressed={activeState === 'telangana'}
                 onClick={() => handleStateTab('telangana')}
-                className={`text-left rounded-2xl p-4 border backdrop-blur transition ${
+                className={`text-left rounded-2xl p-4 border backdrop-blur transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
                   activeState === 'telangana'
                     ? 'bg-white text-[#13233A] border-white shadow-lg'
                     : 'bg-white/10 text-white border-white/20 hover:bg-white/15'
                 }`}
               >
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#0E7A57]">
-                  SEC Telangana
+                <div
+                  className={`text-[11px] font-bold uppercase tracking-wider ${
+                    activeState === 'telangana' ? 'text-[#0E7A57]' : 'text-emerald-300'
+                  }`}
+                >
+                  {c.secTsLabel}
                 </div>
                 <div className="text-2xl sm:text-3xl font-extrabold mt-1">
-                  {(highlights?.telangana.totalSarpanchRecords ?? 12018).toLocaleString()}
+                  {tsTotalRecords.toLocaleString('en-IN')}
                 </div>
                 <div
                   className={`text-xs font-bold mt-0.5 ${
@@ -603,7 +1013,7 @@ export const PanchayatPage: React.FC = () => {
                     activeState === 'telangana' ? 'text-[#526176]' : 'text-slate-300'
                   }`}
                 >
-                  {c.tsStatSub}
+                  {c.tsStatSub(tsDistrictsCount)}
                 </div>
               </button>
             </div>
@@ -617,23 +1027,26 @@ export const PanchayatPage: React.FC = () => {
           <div className="grid md:grid-cols-2 gap-4">
             <button
               type="button"
+              aria-pressed={activeState === 'rajasthan'}
               onClick={() => handleStateTab('rajasthan')}
-              className={`text-left rounded-2xl p-5 border-2 transition flex items-start justify-between gap-4 ${
+              className={`text-left rounded-2xl p-5 border-2 transition flex items-start justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
                 activeState === 'rajasthan'
                   ? 'bg-white border-[#C8501F] shadow-sm'
                   : 'bg-[#FAF8F4] border-[#E5DFD3] hover:border-[#13233A]/40'
               }`}
             >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-editorial text-2xl font-semibold text-[#13233A]">
                     {c.tabRjTitle}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#FDF0E9] text-[#C8501F] text-xs font-bold tabular">
-                    {(highlights?.rajasthan.totalSarpanchRecords ?? 11432).toLocaleString()}
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FDF0E9] text-[#A63E14] text-xs font-bold tabular">
+                    {rjTotalRecords.toLocaleString('en-IN')}
                   </span>
                 </div>
-                <p className="text-xs text-[#526176] leading-relaxed">{c.tabRjSub}</p>
+                <p className="text-xs text-[#526176] leading-relaxed">
+                  {c.tabRjSub(rjTotalRecords)}
+                </p>
               </div>
               <span
                 className={`w-3 h-3 rounded-full mt-1.5 shrink-0 ${
@@ -644,23 +1057,26 @@ export const PanchayatPage: React.FC = () => {
 
             <button
               type="button"
+              aria-pressed={activeState === 'telangana'}
               onClick={() => handleStateTab('telangana')}
-              className={`text-left rounded-2xl p-5 border-2 transition flex items-start justify-between gap-4 ${
+              className={`text-left rounded-2xl p-5 border-2 transition flex items-start justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
                 activeState === 'telangana'
                   ? 'bg-white border-[#0E7A57] shadow-sm'
                   : 'bg-[#FAF8F4] border-[#E5DFD3] hover:border-[#13233A]/40'
               }`}
             >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-editorial text-2xl font-semibold text-[#13233A]">
                     {c.tabTsTitle}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-xs font-bold tabular">
-                    {(highlights?.telangana.totalSarpanchRecords ?? 12018).toLocaleString()}
+                    {tsTotalRecords.toLocaleString('en-IN')}
                   </span>
                 </div>
-                <p className="text-xs text-[#526176] leading-relaxed">{c.tabTsSub}</p>
+                <p className="text-xs text-[#526176] leading-relaxed">
+                  {c.tabTsSub(tsTotalRecords)}
+                </p>
               </div>
               <span
                 className={`w-3 h-3 rounded-full mt-1.5 shrink-0 ${
@@ -674,12 +1090,13 @@ export const PanchayatPage: React.FC = () => {
           {stateHighlights && (
             <div className="grid lg:grid-cols-12 gap-5">
               <div className="lg:col-span-7 bg-white border border-[#E5DFD3] rounded-2xl p-5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-bold text-sm text-[#13233A]">{c.topDistrictsHeading}</h2>
                   <span className="text-[11px] font-mono text-[#526176] tabular">
-                    {stateHighlights.districtsCount} {c.districtsUnit}
-                    {stateHighlights.unopposedCount
-                      ? ` · ${stateHighlights.unopposedCount} ${c.unopposedUnit}`
+                    {stateHighlights.districtsCount.toLocaleString('en-IN')} {c.districtsUnit}
+                    {typeof stateHighlights.unopposedCount === 'number' &&
+                    stateHighlights.unopposedCount > 0
+                      ? ` · ${stateHighlights.unopposedCount.toLocaleString('en-IN')} ${c.unopposedUnit}`
                       : ''}
                   </span>
                 </div>
@@ -690,12 +1107,13 @@ export const PanchayatPage: React.FC = () => {
                       <button
                         key={d.district}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => {
                           setDistrict(selected ? '' : d.district);
                           setBlock('');
                           setPage(1);
                         }}
-                        className={`px-3 py-1.5 rounded-xl border text-xs font-semibold transition flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 min-h-[40px] rounded-xl border text-xs font-semibold transition inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
                           selected
                             ? 'bg-[#13233A] text-white border-[#13233A]'
                             : 'bg-[#FAF8F4] text-[#13233A] border-[#E5DFD3] hover:border-[#C8501F]'
@@ -707,7 +1125,7 @@ export const PanchayatPage: React.FC = () => {
                             selected ? 'text-amber-300' : 'text-[#526176]'
                           }`}
                         >
-                          {d.count}
+                          {d.count.toLocaleString('en-IN')}
                         </span>
                       </button>
                     );
@@ -725,7 +1143,7 @@ export const PanchayatPage: React.FC = () => {
                         setCategory('');
                         setPage(1);
                       }}
-                      className="text-[11px] font-bold text-[#C8501F] hover:underline"
+                      className="text-[11px] font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded px-1"
                     >
                       {c.allCategories}
                     </button>
@@ -739,19 +1157,20 @@ export const PanchayatPage: React.FC = () => {
                       <button
                         key={cat.category}
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => {
                           setCategory(selected ? '' : cat.category);
                           setPage(1);
                         }}
-                        className={`text-left rounded-xl p-2 border transition ${
+                        className={`text-left rounded-xl p-2 min-h-[44px] border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
                           selected
                             ? 'border-[#C8501F] bg-[#FDF0E9]/60'
                             : 'border-[#E5DFD3] bg-[#FAF8F4] hover:border-[#13233A]/40'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-[11px] font-bold text-[#13233A]">
+                        <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#13233A]">
                           <span className="truncate">{cat.category}</span>
-                          <span>{cat.count.toLocaleString()}</span>
+                          <span>{cat.count.toLocaleString('en-IN')}</span>
                         </div>
                         <div className="h-1.5 rounded-full bg-[#E5DFD3] mt-1.5 overflow-hidden">
                           <div
@@ -768,15 +1187,15 @@ export const PanchayatPage: React.FC = () => {
           )}
         </section>
 
-        {/* 3. LIVE PAGINATED FILTERABLE DIRECTORY */}
+        {/* 3. FILTERABLE SARPANCH DIRECTORY (LIVE SQLITE OR STATIC VERIFIED SAMPLES) */}
         <section id="directory" className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
-                {activeState === 'rajasthan' ? 'SEC Rajasthan' : 'SEC Telangana'}
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#A63E14]">
+                {activeState === 'rajasthan' ? c.secRjLabel : c.secTsLabel}
               </div>
               <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A]">
-                {c.directoryTitle}
+                {apiOffline ? c.staticDirectoryTitle : c.directoryTitle}
               </h2>
             </div>
 
@@ -784,7 +1203,7 @@ export const PanchayatPage: React.FC = () => {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="text-xs font-bold text-[#C8501F] hover:underline"
+                className="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-bold text-[#A63E14] hover:bg-[#FDF0E9] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
               >
                 {c.resetFilters}
               </button>
@@ -796,13 +1215,14 @@ export const PanchayatPage: React.FC = () => {
             <label className="md:col-span-3 block space-y-1">
               <span className="text-xs font-bold text-[#13233A]">{c.districtLabel}</span>
               <select
+                aria-label={c.districtLabel}
                 value={district}
                 onChange={(e) => {
                   setDistrict(e.target.value);
                   setBlock('');
                   setPage(1);
                 }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus:outline-none focus:border-[#C8501F]"
+                className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
               >
                 <option value="">{c.allDistricts}</option>
                 {districtOptions.map((d) => (
@@ -818,18 +1238,19 @@ export const PanchayatPage: React.FC = () => {
                 {activeState === 'rajasthan' ? c.blockLabelRj : c.blockLabelTs}
               </span>
               <select
+                aria-label={activeState === 'rajasthan' ? c.blockLabelRj : c.blockLabelTs}
                 value={block}
-                disabled={!district || !(directory?.blocks && directory.blocks.length > 0)}
+                disabled={!district || blockOptions.length === 0}
                 onChange={(e) => {
                   setBlock(e.target.value);
                   setPage(1);
                 }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] disabled:opacity-60 focus:outline-none focus:border-[#C8501F]"
+                className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
               >
                 <option value="">
                   {district ? c.allBlocks : c.selectDistrictFirst}
                 </option>
-                {(directory?.blocks ?? []).map((b) => (
+                {blockOptions.map((b) => (
                   <option key={b} value={b}>
                     {b}
                   </option>
@@ -843,199 +1264,231 @@ export const PanchayatPage: React.FC = () => {
                 <Search className="w-4 h-4 text-[#526176] absolute left-3 pointer-events-none" />
                 <input
                   type="text"
+                  aria-label={c.searchFieldLabel}
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
                   placeholder={c.searchPlaceholder}
-                  className="w-full pl-9 pr-9 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm text-[#13233A] placeholder:text-[#526176] focus:outline-none focus:border-[#C8501F]"
+                  className="w-full pl-9 pr-10 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm text-[#13233A] placeholder:text-[#526176] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
                 />
                 {searchText && (
                   <button
                     type="button"
-                    onClick={() => setSearchText('')}
-                    aria-label="Clear"
-                    className="absolute right-2.5 p-1 rounded-lg text-[#526176] hover:bg-white"
+                    onClick={clearSearchInput}
+                    aria-label={c.clearBtn}
+                    className="absolute right-2 p-1.5 rounded-lg text-[#526176] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
+              {!apiOffline && searchText.trim().length === 1 && (
+                <div className="text-[11px] text-[#526176]">{c.typeTwoCharsHint}</div>
+              )}
             </label>
           </div>
 
-          {/* Offline Fallback View with Static Samples */}
-          {apiOffline && stateHighlights && (
-            <div className="space-y-6">
-              <div className="bg-[#FEF3C7]/65 border border-[#B45309]/30 rounded-2xl p-5 flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-[#B45309] shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <div className="font-bold text-sm text-[#13233A]">{c.offlineTitle}</div>
-                  <p className="text-xs sm:text-sm text-[#526176]">{c.offlineDesc}</p>
-                </div>
+          <div aria-live="polite" className="space-y-5">
+            {/* Initial Health Check Loading State */}
+            {isLiveApi === null && (
+              <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center text-sm text-[#526176] flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-[#C8501F]" />
+                <span>{c.loadingDirectory}</span>
               </div>
+            )}
 
-              <div className="space-y-3">
-                <h3 className="font-editorial text-xl font-semibold text-[#13233A]">
-                  {c.verifiedSamplesTitle} — {activeState === 'rajasthan' ? c.tabRjTitle : c.tabTsTitle}
-                </h3>
-                <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {stateHighlights.samples.map((s, idx) => (
-                    <article
-                      key={`${s.panchayat}-${idx}`}
-                      className="bg-white border border-[#E5DFD3] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 shadow-2xs"
-                    >
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${getCategoryStyle(
-                              s.category
-                            )}`}
-                          >
-                            {s.category}
-                          </span>
-                          <span className="text-[11px] font-mono text-[#526176]">{s.state}</span>
-                        </div>
-                        <div>
-                          <h4 className="font-editorial text-xl font-semibold text-[#13233A]">
-                            {s.panchayat}
-                          </h4>
-                          <p className="text-xs text-[#526176]">
-                            {s.block} · <strong className="text-[#13233A]">{s.district}</strong>
-                          </p>
-                        </div>
-                        <div className="rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] p-3 space-y-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-extrabold text-[#13233A]">{s.winner}</span>
-                            {s.party && (
-                              <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[10px] font-bold text-[#526176]">
-                                {s.party}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#526176] tabular">
-                            {s.votes && (
-                              <span>
-                                {c.votesLabel}: <strong className="text-[#13233A]">{s.votes}</strong>
-                              </span>
-                            )}
-                            {s.margin !== undefined && (
-                              <span className="font-bold text-[#0E7A57]">
-                                +{s.margin.toLocaleString('en-IN')} {c.marginLabel}
-                              </span>
-                            )}
-                            {s.turnout && (
-                              <span>
-                                {c.turnoutLabel}: {s.turnout}%
-                              </span>
-                            )}
-                          </div>
-                          {s.runnerUp && (
-                            <div className="text-xs text-[#526176]">
-                              {c.runnerUpLabel}: <strong className="text-[#13233A]">{s.runnerUp}</strong>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                      {s.sourceUrl && (
-                        <div className="pt-2 border-t border-[#E5DFD3] flex justify-end">
-                          <a
-                            href={s.sourceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-bold text-[#C8501F] hover:underline"
-                          >
-                            {c.officialPdf}
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Live Directory Pagination & Grid */}
-          {!apiOffline && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F4EFE6]/70 border border-[#E5DFD3] rounded-xl px-4 py-2.5 text-xs tabular">
-                <div className="font-semibold text-[#13233A] flex items-center gap-2">
-                  {loadingDir && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C8501F]" />}
-                  <span>{c.showingRange(startIdx, endIdx, totalRows)}</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={page <= 1 || loadingDir}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                    {c.prevPage}
-                  </button>
-                  <span className="font-mono font-bold text-[#526176] px-1">
-                    {page} / {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={page >= totalPages || loadingDir}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition"
-                  >
-                    {c.nextPage}
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {directory && directory.rows.length > 0 ? (
-                <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {directory.rows.map(renderResultCard)}
-                </div>
-              ) : (
-                !loadingDir && (
-                  <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center space-y-2">
-                    <div className="font-bold text-base text-[#13233A]">{c.noMatches}</div>
-                    <p className="text-xs sm:text-sm text-[#526176]">{c.clearSearchHint}</p>
+            {/* Static Snapshot View with Full Client-Side Filtering & Pagination */}
+            {apiOffline && stateHighlights && (
+              <div className="space-y-5">
+                <div className="bg-[#FEF3C7]/65 border border-[#B45309]/30 rounded-2xl p-5 flex items-start gap-3">
+                  <Info className="w-5 h-5 text-[#B45309] shrink-0 mt-0.5" />
+                  <div className="space-y-1 min-w-0">
+                    <div className="font-bold text-sm text-[#13233A]">{c.staticNoticeTitle}</div>
+                    <p className="text-xs sm:text-sm text-[#526176]">
+                      {c.staticNoticeDesc(rjTotalRecords + tsTotalRecords)}
+                    </p>
                   </div>
-                )
-              )}
-
-              {/* Bottom Pagination */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-3 pt-2 tabular text-xs">
-                  <button
-                    type="button"
-                    disabled={page <= 1 || loadingDir}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    {c.prevPage}
-                  </button>
-                  <span className="font-mono font-bold text-[#526176]">
-                    {c.pageOf(page, totalPages)}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={page >= totalPages || loadingDir}
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition"
-                  >
-                    {c.nextPage}
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
                 </div>
-              )}
-            </div>
-          )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F4EFE6]/70 border border-[#E5DFD3] rounded-xl px-4 py-2.5 text-xs tabular">
+                  <div className="font-semibold text-[#13233A]">
+                    {staticTotalRows === 0
+                      ? c.showingHighlightsZero
+                      : c.showingHighlightsRange(staticStartIdx, staticEndIdx, staticTotalRows)}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={safeStaticPage <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      {c.prevPage}
+                    </button>
+                    <span className="font-mono font-bold text-[#526176] px-1">
+                      {safeStaticPage} / {staticTotalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={safeStaticPage >= staticTotalPages}
+                      onClick={() => setPage((p) => Math.min(staticTotalPages, p + 1))}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                    >
+                      {c.nextPage}
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <h3 className="font-editorial text-xl font-semibold text-[#13233A]">
+                    {c.verifiedSamplesTitle} — {activeState === 'rajasthan' ? c.tabRjTitle : c.tabTsTitle}
+                  </h3>
+                  {pagedStaticSamples.length > 0 ? (
+                    <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+                      {pagedStaticSamples.map((s, idx) => renderStaticSampleCard(s, idx))}
+                    </div>
+                  ) : (
+                    <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center space-y-3">
+                      <div className="font-bold text-base text-[#13233A]">{c.noStaticMatches}</div>
+                      <p className="text-xs sm:text-sm text-[#526176]">{c.clearSearchHint}</p>
+                      {(district || block || category || searchText) && (
+                        <button
+                          type="button"
+                          onClick={resetAllFilters}
+                          className="px-4 py-2 min-h-[40px] rounded-xl bg-[#13233A] hover:bg-[#1E3352] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                        >
+                          {c.resetFilters}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {staticTotalPages > 1 && (
+                  <div className="flex items-center justify-center gap-3 pt-2 tabular text-xs">
+                    <button
+                      type="button"
+                      disabled={safeStaticPage <= 1}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[40px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      {c.prevPage}
+                    </button>
+                    <span className="font-mono font-bold text-[#526176]">
+                      {c.pageOf(safeStaticPage, staticTotalPages)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={safeStaticPage >= staticTotalPages}
+                      onClick={() => setPage((p) => Math.min(staticTotalPages, p + 1))}
+                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[40px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                    >
+                      {c.nextPage}
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Live Directory Pagination & Grid */}
+            {isLiveApi === true && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F4EFE6]/70 border border-[#E5DFD3] rounded-xl px-4 py-2.5 text-xs tabular">
+                  <div className="font-semibold text-[#13233A] flex items-center gap-2">
+                    {loadingDir && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C8501F]" />}
+                    <span>
+                      {loadingDir && !directory
+                        ? c.loadingDirectory
+                        : c.showingRange(startIdx, endIdx, totalRows)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={page <= 1 || loadingDir}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      {c.prevPage}
+                    </button>
+                    <span className="font-mono font-bold text-[#526176] px-1">
+                      {page} / {totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={page >= totalPages || loadingDir}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                    >
+                      {c.nextPage}
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {directory && directory.rows.length > 0 ? (
+                  <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {directory.rows.map(renderResultCard)}
+                  </div>
+                ) : (
+                  !loadingDir && (
+                    <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center space-y-3">
+                      <div className="font-bold text-base text-[#13233A]">{c.noMatches}</div>
+                      <p className="text-xs sm:text-sm text-[#526176]">{c.clearSearchHint}</p>
+                      {(district || block || category || searchText) && (
+                        <button
+                          type="button"
+                          onClick={resetAllFilters}
+                          className="px-4 py-2 min-h-[40px] rounded-xl bg-[#13233A] hover:bg-[#1E3352] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                        >
+                          {c.resetFilters}
+                        </button>
+                      )}
+                    </div>
+                  )
+                )}
+
+                {/* Bottom Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-center gap-3 pt-2 tabular text-xs">
+                    <button
+                      type="button"
+                      disabled={page <= 1 || loadingDir}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[40px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      {c.prevPage}
+                    </button>
+                    <span className="font-mono font-bold text-[#526176]">
+                      {c.pageOf(page, totalPages)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={page >= totalPages || loadingDir}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[40px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                    >
+                      {c.nextPage}
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
 
         {/* 4. SARPANCH & LOCAL POLL CIVIC GUIDES */}
         <section id="guides" className="space-y-6 pt-4 border-t border-[#E5DFD3]">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#A63E14]">
               <BookOpen className="w-3.5 h-3.5" />
               <span>{c.guidesEyebrow}</span>
             </div>
@@ -1049,8 +1502,8 @@ export const PanchayatPage: React.FC = () => {
 
           <div className="grid lg:grid-cols-3 gap-5">
             {/* Guide 1: Eligibility & Nomination */}
-            <article className="bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-4 shadow-2xs">
-              <div className="w-10 h-10 rounded-xl bg-[#FDF0E9] text-[#C8501F] flex items-center justify-center">
+            <article className="min-w-0 bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-4 shadow-2xs">
+              <div className="w-10 h-10 rounded-xl bg-[#FDF0E9] text-[#A63E14] flex items-center justify-center">
                 <FileText className="w-5 h-5" />
               </div>
               <h3 className="font-editorial text-xl font-semibold text-[#13233A]">
@@ -1067,7 +1520,7 @@ export const PanchayatPage: React.FC = () => {
             </article>
 
             {/* Guide 2: Gram Sabha, Reservation Rotation & Symbols */}
-            <article className="bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-4 shadow-2xs">
+            <article className="min-w-0 bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-4 shadow-2xs">
               <div className="w-10 h-10 rounded-xl bg-[#E6F4EE] text-[#0E7A57] flex items-center justify-center">
                 <Scale className="w-5 h-5" />
               </div>
@@ -1085,7 +1538,7 @@ export const PanchayatPage: React.FC = () => {
             </article>
 
             {/* Guide 3: Ward Panch vs Sarpanch vs Pradhan / Zila Pramukh */}
-            <article className="bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-4 shadow-2xs">
+            <article className="min-w-0 bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-4 shadow-2xs">
               <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] text-[#1E3352] flex items-center justify-center">
                 <Users className="w-5 h-5" />
               </div>
@@ -1120,7 +1573,7 @@ export const PanchayatPage: React.FC = () => {
               </div>
               <Link
                 to="/methodology"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
               >
                 {c.sourcesMethodBtn}
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1128,16 +1581,16 @@ export const PanchayatPage: React.FC = () => {
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {SEC_PORTALS.map((portal) => (
+              {c.secPortals.map((portal) => (
                 <a
                   key={portal.url}
                   href={portal.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-2xl bg-white/8 hover:bg-white/14 border border-white/15 p-4 flex flex-col justify-between gap-2 transition"
+                  className="min-w-0 rounded-2xl bg-white/8 hover:bg-white/14 border border-white/15 p-4 flex flex-col justify-between gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-sm text-white">{portal.name}</span>
+                    <span className="font-bold text-sm text-white break-words">{portal.name}</span>
                     <ExternalLink className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                   </div>
                   <span className="text-[11px] text-slate-300">{portal.desc}</span>

@@ -38,7 +38,7 @@ export interface RealMP {
   partyFull: string;
   color: string;
   margin: string;
-  votes: string;
+  votes: string | null;
   voteShare: string;
   turnout: string;
   qualification: string;
@@ -65,7 +65,7 @@ export interface RealMLA {
   party: string;
   color: string;
   margin: string;
-  votes: string;
+  votes: string | null;
   voteShare: string;
   turnout: string;
   education: string;
@@ -83,26 +83,29 @@ export interface MlasSnapshot {
   mlas: RealMLA[];
 }
 
+export interface LocalSampleRecord {
+  state: string;
+  district: string;
+  block: string;
+  panchayat: string;
+  category: string;
+  winner: string;
+  votes?: string | null;
+  runnerUp?: string | null;
+  margin?: number | null;
+  turnout?: string | null;
+  sourceUrl?: string;
+  party?: string;
+}
+
 export interface LocalStateHighlights {
   totalSarpanchRecords: number;
   districtsCount: number;
   unopposedCount?: number;
   topDistricts: { district: string; count: number }[];
+  allDistricts?: string[];
   categories: { category: string; count: number }[];
-  samples: {
-    state: string;
-    district: string;
-    block: string;
-    panchayat: string;
-    category: string;
-    winner: string;
-    votes?: string | null;
-    runnerUp?: string;
-    margin?: number;
-    turnout?: string;
-    sourceUrl?: string;
-    party?: string;
-  }[];
+  samples: LocalSampleRecord[];
 }
 
 export interface LocalHighlightsSnapshot {
@@ -156,6 +159,7 @@ export interface RealCandidate {
   sex?: string | null;
   education?: string | null;
   isWinner: boolean;
+  isNota?: boolean;
 }
 
 export interface RealSeatRecord {
@@ -168,7 +172,7 @@ export interface RealSeatRecord {
   state: string;
   stateSlug: string;
   seatType: string;
-  status: 'declared' | 'leading';
+  status: 'declared' | 'unopposed' | 'vacant' | 'leading';
   statusLabel: string;
   leaderName: string;
   leaderParty: string;
@@ -179,7 +183,7 @@ export interface RealSeatRecord {
   totalVotes: string;
   electors: string;
   turnout: string;
-  totalCandidates: number;
+  totalCandidates: number | null;
   sourceName: string;
   checkedAt: string;
   validationPassed: boolean;
@@ -213,6 +217,22 @@ export interface StateSummaryMeta {
   totalRecords: number;
 }
 
+export function safeHttpUrl(url: string | null | undefined, requirePdf = false): string | null {
+  const s = (url || '').trim();
+  if (!s || s.length > 500) return null;
+  try {
+    const parsed = new URL(s);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    if (parsed.username || parsed.password) return null;
+    if (requirePdf && (parsed.pathname.replace(/\/+$/, '').endsWith('/Nominations') || !parsed.pathname.toLowerCase().endsWith('.pdf'))) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 const cache: Record<string, unknown> = {};
 
 async function fetchJson<T>(path: string): Promise<T> {
@@ -232,12 +252,15 @@ export const loadSeatsIndex = () => fetchJson<SeatIndexEntry[]>('/data/seats_ind
 export const loadAssemblyLatest = () => fetchJson<AssemblyStateSummary[]>('/data/assembly_latest.json');
 export const loadStatesSummary = () => fetchJson<Record<string, StateSummaryMeta>>('/data/states_summary.json');
 
-export const loadStateBundle = (stateSlug: string) =>
-  fetchJson<{ stateSlug: string; seats: RealSeatRecord[] }>(`/data/states/${stateSlug}.json`);
+export const loadStateBundle = (stateSlug: string) => {
+  const safeSlug = encodeURIComponent((stateSlug || '').trim().toLowerCase());
+  return fetchJson<{ stateSlug: string; seats: RealSeatRecord[] }>(`/data/states/${safeSlug}.json`);
+};
 
 const FRIENDLY_ALIASES: Record<string, string> = {
-  bornari: 'local-2026-rajasthan-bornari',
-  bornadi: 'local-2026-rajasthan-bornari',
+  bornari: 'local-2020-rajasthan-bornadi',
+  bornadi: 'local-2020-rajasthan-bornadi',
+  'local-2026-rajasthan-bornari': 'local-2020-rajasthan-bornadi',
   'sanganer-jaipur': 'ae-2023-rajasthan-sanganer',
   sanganer: 'ae-2023-rajasthan-sanganer',
   kotputli: 'ae-2023-rajasthan-kotputli',
@@ -247,22 +270,15 @@ const FRIENDLY_ALIASES: Record<string, string> = {
   varanasi: 'ls-2024-uttar-pradesh-varanasi',
   agra: 'ls-2024-uttar-pradesh-agra',
   gandhinagar: 'ls-2024-gujarat-gandhinagar',
-  'gandhinagar-south': 'ls-2024-gujarat-gandhinagar',
-  haldwani: 'ls-2024-uttarakhand-nainital-udhamsingh-nagar',
+  'gandhinagar-south': 'ae-2022-gujarat-gandhinagar-south',
+  haldwani: 'ae-2022-uttarakhand-haldwani',
 };
 
 export async function findSeatBySlug(rawSlug: string): Promise<RealSeatRecord | null> {
   const slug = FRIENDLY_ALIASES[rawSlug] || rawSlug;
-  let stateSlug: string | null = null;
   const idx = await loadSeatsIndex();
-  const match = idx.find((item) => item.slug === slug);
-  if (match) {
-    stateSlug = match.stateSlug;
-  } else {
-    const first = idx.find((item) => item.slug.includes(rawSlug));
-    if (first) stateSlug = first.stateSlug;
-  }
-  if (!stateSlug) return null;
-  const bundle = await loadStateBundle(stateSlug);
-  return bundle.seats.find((s) => s.slug === slug) || bundle.seats.find((s) => s.slug.includes(rawSlug)) || null;
+  const exact = idx.find((item) => item.slug === slug);
+  if (!exact) return null;
+  const bundle = await loadStateBundle(exact.stateSlug);
+  return bundle.seats.find((s) => s.slug === exact.slug) || null;
 }

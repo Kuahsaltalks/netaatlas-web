@@ -1,29 +1,168 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SlidersHorizontal } from 'lucide-react';
+import { RefreshCw, SlidersHorizontal } from 'lucide-react';
 import {
   AssemblyStateSummary,
   loadAssemblyLatest,
   loadSansad,
   SansadParty,
 } from '../services/dataLoader';
-import { LOK_SABHA_HISTORY } from '../data/mockCivicData';
 import { IndiaInteractiveMap } from '../components/IndiaInteractiveMap';
+import { useApp } from '../context/AppContext';
+
+const LOK_SABHA_HISTORY = [
+  { year: '2024', seats: 543, turnout: '66.0%', largest: 'BJP', won: 240, votePct: '36.6%' },
+  { year: '2019', seats: 542, turnout: '67.4%', largest: 'BJP', won: 303, votePct: '37.8%' },
+  { year: '2014', seats: 543, turnout: '66.4%', largest: 'BJP', won: 282, votePct: '31.3%' },
+  { year: '2009', seats: 543, turnout: '58.2%', largest: 'INC', won: 206, votePct: '28.6%' },
+  { year: '2004', seats: 543, turnout: '58.0%', largest: 'INC', won: 145, votePct: '26.5%' },
+  { year: '1999', seats: 543, turnout: '60.0%', largest: 'BJP', won: 182, votePct: '23.8%' },
+  { year: '1991', seats: 543, turnout: '55.9%', largest: 'INC', won: 244, votePct: '36.4%' },
+  { year: '1984', seats: 543, turnout: '64.0%', largest: 'INC', won: 415, votePct: '48.1%' },
+  { year: '1977', seats: 543, turnout: '60.5%', largest: 'Janata (BLD)', won: 295, votePct: '41.3%' },
+  { year: '1952', seats: 489, turnout: '61.2%', largest: 'INC', won: 364, votePct: '45.0%' },
+];
+
+const COPY = {
+  en: {
+    breadcrumb: 'Home / Elections Archive',
+    heroTitle: 'Every Indian Election, Searchable & Comparable',
+    heroSub: (assemblyCount: string) =>
+      `Real ECI Form-20 records across all 543 Lok Sabha seats and ${assemblyCount} state & UT assembly elections (2022–2026).`,
+    kpiLsLabel: 'Lok Sabha 2024 Seats',
+    kpiLsSub: '272 needed for majority',
+    kpiVotersLabel: 'Registered Voters',
+    kpiVotersValue: '97.8 Cr',
+    kpiVotersSub: '97,79,65,560 electors (ECI Form-20 sum)',
+    kpiAsmLabel: 'Assembly States & UTs',
+    kpiAsmSub: '2022–2026 ECI & State data',
+    kpiTurnoutLabel: 'National Turnout',
+    kpiTurnoutSub: 'Verified 2024 ECI tally',
+    donutTitle: 'Current Lok Sabha Share',
+    viewAllMps: (sitting: number) => `View ${sitting} MPs →`,
+    othersLabel: 'Others',
+    simEyebrow: 'Hypothetical Seat-Transfer Model',
+    simTitle: '“What if?” — Uniform Seat-Transfer Simulator',
+    simDesc:
+      'Explore a hypothetical zero-sum seat transfer between leading parliamentary parties (capped at source party seats; illustrative only, not constituency vote modelling).',
+    simReset: 'Reset',
+    fromParty: 'From Party',
+    toParty: 'To Party',
+    transferScale: 'Seat Shift Scale:',
+    seatsUnit: 'seats',
+    simActiveNote: (shifted: number, from: string, to: string, capped: boolean, maxSeats: number) =>
+      `Zero-sum transfer: ${shifted} seat${shifted === 1 ? '' : 's'} moved from ${from} to ${to}${
+        capped ? ` (capped at ${from}'s ${maxSeats} sitting seats)` : ''
+      }.`,
+    simIdleNote: 'Adjust the slider to simulate a zero-sum seat transfer without changing total House strength.',
+    asmHeading: 'State Assembly Election Results (2022–2026)',
+    loadingAsm: 'Loading 31 State & UT assembly summaries...',
+    errorData: 'Unable to load latest election summaries. Please retry.',
+    retry: 'Retry',
+    historyTitle: 'Lok Sabha General Elections (1952–2024)',
+    historySource: 'Source: ECI Statistical Archives',
+    colYear: 'Year',
+    colSeats: 'Seats',
+    colTurnout: 'Turnout',
+    colLargest: 'Largest Party',
+    colWon: 'Seats Won',
+    colVotePct: 'Vote %',
+    historyFootnote:
+      'Selected milestone general elections. Note: 1952 had 489 elective seats across 401 constituencies (Congress won 364/489). 1991 INC total (244) combines 232 won in 1991 + 12 in Punjab (1992).',
+  },
+  hi: {
+    breadcrumb: 'होम / चुनाव अभिलेखागार',
+    heroTitle: 'भारत के हर चुनाव के आँकड़े, खोजने व तुलना करने योग्य',
+    heroSub: (assemblyCount: string) =>
+      `सभी 543 लोकसभा सीटों और ${assemblyCount} राज्य व केंद्र शासित विधानसभा चुनावों (2022–2026) के वास्तविक ECI फॉर्म-20 रिकॉर्ड।`,
+    kpiLsLabel: 'लोकसभा 2024 सीटें',
+    kpiLsSub: 'बहुमत के लिए 272 आवश्यक',
+    kpiVotersLabel: 'पंजीकृत मतदाता',
+    kpiVotersValue: '97.8 करोड़',
+    kpiVotersSub: '97,79,65,560 मतदाता (ECI फॉर्म-20 योग)',
+    kpiAsmLabel: 'विधानसभा राज्य व UT',
+    kpiAsmSub: '2022–2026 आधिकारिक ECI डेटा',
+    kpiTurnoutLabel: 'राष्ट्रीय मतदान प्रतिशत',
+    kpiTurnoutSub: 'सत्यापित 2024 ECI गणना',
+    donutTitle: 'वर्तमान लोकसभा सीट हिस्सेदारी',
+    viewAllMps: (sitting: number) => `सभी ${sitting} सांसद देखें →`,
+    othersLabel: 'अन्य',
+    simEyebrow: 'काल्पनिक सीट-स्थानांतरण मॉडल',
+    simTitle: '“क्या हो यदि?” — समान सीट स्थानांतरण सिम्युलेटर',
+    simDesc:
+      'प्रमुख संसदीय दलों के बीच शून्य-योग (zero-sum) काल्पनिक सीट स्थानांतरण देखें (स्रोत दल की कुल सीटों तक सीमित; केवल उदाहरण हेतु)।',
+    simReset: 'रीसेट करें',
+    fromParty: 'किस दल से',
+    toParty: 'किस दल को',
+    transferScale: 'सीट बदलाव स्तर:',
+    seatsUnit: 'सीटें',
+    simActiveNote: (shifted: number, from: string, to: string, capped: boolean, maxSeats: number) =>
+      `शून्य-योग स्थानांतरण: ${from} से ${to} को ${shifted} सीटें स्थानांतरित${
+        capped ? ` (${from} की कुल ${maxSeats} सीटों पर सीमित)` : ''
+      }।`,
+    simIdleNote: 'सदन की कुल सीटें बदले बिना सीट स्थानांतरण देखने के लिए स्लाइडर चलाएँ।',
+    asmHeading: 'राज्य विधानसभा चुनाव परिणाम (2022–2026)',
+    loadingAsm: '31 राज्यों और केंद्र शासित प्रदेशों के विधानसभा परिणाम लोड हो रहे हैं...',
+    errorData: 'चुनावी सारांश डेटा लोड नहीं हो सका। कृपया पुनः प्रयास करें।',
+    retry: 'पुनः प्रयास करें',
+    historyTitle: 'लोकसभा आम चुनाव इतिहास (1952–2024)',
+    historySource: 'स्रोत: ECI सांख्यिकीय अभिलेखागार',
+    colYear: 'वर्ष',
+    colSeats: 'कुल सीटें',
+    colTurnout: 'मतदान %',
+    colLargest: 'सबसे बड़ा दल',
+    colWon: 'जीती सीटें',
+    colVotePct: 'वोट %',
+    historyFootnote:
+      'प्रमुख ऐतिहासिक आम चुनाव। टिप्पणी: 1952 में 401 क्षेत्रों से 489 निर्वाचित सीटें थीं (कांग्रेस को 364/489)। 1991 में कांग्रेस की 244 सीटों में 1991 की 232 + पंजाब (1992) की 12 सीटें शामिल हैं।',
+  },
+} as const;
 
 export const ElectionsPage: React.FC = () => {
+  const { lang } = useApp();
+  const t = COPY[lang === 'hi' ? 'hi' : 'en'];
+
   const [parties, setParties] = useState<SansadParty[]>([]);
+  const [totalSitting, setTotalSitting] = useState(540);
   const [assemblyLatest, setAssemblyLatest] = useState<AssemblyStateSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
   const [fromParty, setFromParty] = useState('BJP');
   const [toParty, setToParty] = useState('INC');
   const [swingPct, setSwingPct] = useState(0);
 
-  useEffect(() => {
-    loadSansad().then((d) => setParties(d.parties)).catch(() => {});
-    loadAssemblyLatest().then(setAssemblyLatest).catch(() => {});
+  const fetchData = useCallback((isAlive: () => boolean) => {
+    setLoading(true);
+    setError(false);
+    Promise.all([loadSansad(), loadAssemblyLatest()])
+      .then(([sansadRes, asmRes]) => {
+        if (!isAlive()) return;
+        setParties(sansadRes.parties);
+        setTotalSitting(sansadRes.totalSitting || 540);
+        setAssemblyLatest(asmRes);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!isAlive()) return;
+        setError(true);
+        setLoading(false);
+      });
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    fetchData(() => alive);
+    return () => {
+      alive = false;
+    };
+  }, [fetchData]);
+
   const topParties = parties.slice(0, 7);
-  const totalSeats = parties.reduce((s, p) => s + p.seats, 0) || 540;
+  const totalSeats = parties.reduce((s, p) => s + p.seats, 0) || totalSitting || 540;
+  const topSeatsSum = topParties.reduce((s, p) => s + p.seats, 0);
+  const othersSeats = Math.max(0, totalSeats - topSeatsSum);
+
   let cumulative = 0;
   const donutSegments = topParties.map((p) => {
     const start = cumulative;
@@ -33,16 +172,41 @@ export const ElectionsPage: React.FC = () => {
   });
   const othersPct = Math.max(0, 1 - cumulative);
 
-  const simulatedSeats = parties.slice(0, 6).map((p) => {
+  const simParties = parties.slice(0, 6);
+  const fromSeats = simParties.find((p) => p.code === fromParty)?.seats ?? 0;
+  const rawDelta = Math.round(swingPct * 3.8);
+  const shifted = fromParty === toParty ? 0 : Math.min(rawDelta, fromSeats);
+  const isCapped = fromParty !== toParty && rawDelta > fromSeats && swingPct > 0;
+
+  const simulatedSeats = simParties.map((p) => {
     let seats = p.seats;
-    const deltaSeats = Math.round(swingPct * 3.8);
-    if (p.code === fromParty) seats = Math.max(0, p.seats - deltaSeats);
-    if (p.code === toParty) seats = p.seats + deltaSeats;
+    if (fromParty !== toParty) {
+      if (p.code === fromParty) seats = p.seats - shifted;
+      else if (p.code === toParty) seats = p.seats + shifted;
+    }
     return { ...p, simSeats: seats };
   });
 
+  const handleFromChange = (nextFrom: string) => {
+    setFromParty(nextFrom);
+    if (nextFrom === toParty) {
+      const alt = simParties.find((p) => p.code !== nextFrom)?.code;
+      if (alt) setToParty(alt);
+    }
+  };
+
+  const handleToChange = (nextTo: string) => {
+    setToParty(nextTo);
+    if (nextTo === fromParty) {
+      const alt = simParties.find((p) => p.code !== nextTo)?.code;
+      if (alt) setFromParty(alt);
+    }
+  };
+
+  const assemblyCountLabel = loading ? '31' : String(assemblyLatest.length || 31);
+
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 min-w-0">
       <section className="relative bg-[#13233A] text-white overflow-hidden">
         <div className="absolute inset-0">
           <img
@@ -60,47 +224,60 @@ export const ElectionsPage: React.FC = () => {
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-4">
-          <div className="text-xs text-slate-300">Home / Elections Archive</div>
-          <h1 className="font-editorial text-3xl sm:text-5xl font-semibold max-w-2xl">
-            Every Indian Election, Searchable &amp; Comparable
-          </h1>
+          <div className="text-xs text-slate-300">{t.breadcrumb}</div>
+          <h1 className="font-editorial text-3xl sm:text-5xl font-semibold max-w-2xl">{t.heroTitle}</h1>
           <p className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
-            Real ECI Form-20 records across all 543 Lok Sabha seats and {assemblyLatest.length} state assembly elections (2022–2026).
+            {t.heroSub(assemblyCountLabel)}
           </p>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-10 min-w-0">
+        {error && (
+          <div className="bg-white border border-[#E5DFD3] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm text-[#526176]">{t.errorData}</span>
+            <button
+              onClick={() => fetchData(() => true)}
+              className="inline-flex items-center gap-1.5 px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              {t.retry}
+            </button>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 tabular">
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-5">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">Lok Sabha 2024 Seats</div>
+            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.kpiLsLabel}</div>
             <div className="text-2xl sm:text-3xl font-extrabold text-[#13233A] mt-1">543</div>
-            <div className="text-xs text-[#526176] mt-0.5">272 needed for majority</div>
+            <div className="text-xs text-[#526176] mt-0.5">{t.kpiLsSub}</div>
           </div>
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-5">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">Registered Voters</div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#13233A] mt-1">97.7 Cr</div>
-            <div className="text-xs text-[#526176] mt-0.5">97,76,57,252 electors</div>
+            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.kpiVotersLabel}</div>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#13233A] mt-1">{t.kpiVotersValue}</div>
+            <div className="text-xs text-[#526176] mt-0.5">{t.kpiVotersSub}</div>
           </div>
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-5">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">Assembly States</div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-[#13233A] mt-1">{assemblyLatest.length}</div>
-            <div className="text-xs text-[#526176] mt-0.5">2022–2026 complete ECI &amp; State data</div>
+            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.kpiAsmLabel}</div>
+            <div className="text-2xl sm:text-3xl font-extrabold text-[#13233A] mt-1">
+              {loading ? '—' : assemblyLatest.length}
+            </div>
+            <div className="text-xs text-[#526176] mt-0.5">{t.kpiAsmSub}</div>
           </div>
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-5">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">National Turnout</div>
+            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.kpiTurnoutLabel}</div>
             <div className="text-2xl sm:text-3xl font-extrabold text-[#0E7A57] mt-1">66.0%</div>
-            <div className="text-xs text-[#526176] mt-0.5">Verified ECI final tally</div>
+            <div className="text-xs text-[#526176] mt-0.5">{t.kpiTurnoutSub}</div>
           </div>
         </div>
 
-        {/* Donut + What If Swing */}
-        <div className="grid lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-editorial text-2xl font-semibold text-[#13233A]">Current Lok Sabha Share</h2>
-              <Link to="/sansad" className="text-xs font-bold text-[#C8501F] hover:underline">
-                View 540 MPs →
+        {/* Donut + Hypothetical Seat-Transfer Simulator */}
+        <div className="grid lg:grid-cols-12 gap-6 min-w-0">
+          <div className="lg:col-span-5 bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-4 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-editorial text-2xl font-semibold text-[#13233A]">{t.donutTitle}</h2>
+              <Link to="/sansad" className="text-xs font-bold text-[#C8501F] hover:underline shrink-0">
+                {t.viewAllMps(totalSitting)}
               </Link>
             </div>
             <div className="flex items-center justify-center py-2">
@@ -122,79 +299,87 @@ export const ElectionsPage: React.FC = () => {
                     />
                   );
                 })}
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="42"
-                  fill="transparent"
-                  stroke="#64748B"
-                  strokeWidth="18"
-                  strokeDasharray={`${othersPct * 2 * Math.PI * 42} ${2 * Math.PI * 42}`}
-                  strokeDashoffset={-cumulative * 2 * Math.PI * 42}
-                />
+                {othersSeats > 0 && (
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="42"
+                    fill="transparent"
+                    stroke="#64748B"
+                    strokeWidth="18"
+                    strokeDasharray={`${othersPct * 2 * Math.PI * 42} ${2 * Math.PI * 42}`}
+                    strokeDashoffset={-cumulative * 2 * Math.PI * 42}
+                  />
+                )}
               </svg>
             </div>
             <div className="flex flex-wrap gap-3 text-xs tabular pt-2 border-t border-[#E5DFD3]">
               {topParties.map((p) => (
                 <span key={p.code} className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: p.color }} />
+                  <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: p.color }} />
                   <strong>{p.code}</strong> {p.seats}
                 </span>
               ))}
+              {othersSeats > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#64748B] shrink-0" />
+                  <strong>{t.othersLabel}</strong> {othersSeats}
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-5">
+          <div className="lg:col-span-7 bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-5 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
-                  <SlidersHorizontal className="w-3.5 h-3.5" /> Interactive Swing Model
+                  <SlidersHorizontal className="w-3.5 h-3.5" /> {t.simEyebrow}
                 </div>
-                <h2 className="font-editorial text-2xl font-semibold text-[#13233A] mt-0.5">
-                  &ldquo;What if?&rdquo; — Vote Swing Simulator
-                </h2>
-                <p className="text-xs text-[#526176] mt-0.5">
-                  Model a uniform seat swing between leading parliamentary parties.
-                </p>
+                <h2 className="font-editorial text-2xl font-semibold text-[#13233A] mt-0.5">{t.simTitle}</h2>
+                <p className="text-xs text-[#526176] mt-0.5">{t.simDesc}</p>
               </div>
               <button
                 onClick={() => setSwingPct(0)}
-                className="text-xs font-semibold text-[#526176] hover:text-[#13233A] underline"
+                className="min-h-[40px] px-2 text-xs font-semibold text-[#526176] hover:text-[#13233A] underline shrink-0"
               >
-                Reset
+                {t.simReset}
               </button>
             </div>
 
             <div className="grid sm:grid-cols-3 gap-3 bg-[#FAF8F4] border border-[#E5DFD3] rounded-xl p-4">
               <label className="block space-y-1">
-                <span className="text-[11px] font-bold text-[#526176]">From Party</span>
+                <span className="text-[11px] font-bold text-[#526176]">{t.fromParty}</span>
                 <select
                   value={fromParty}
-                  onChange={(e) => setFromParty(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-bold"
+                  onChange={(e) => handleFromChange(e.target.value)}
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-bold"
                 >
-                  {parties.slice(0, 6).map((p) => (
-                    <option key={p.code} value={p.code}>{p.code}</option>
+                  {simParties.map((p) => (
+                    <option key={p.code} value={p.code} disabled={p.code === toParty}>
+                      {p.code} ({p.seats})
+                    </option>
                   ))}
                 </select>
               </label>
 
               <label className="block space-y-1">
-                <span className="text-[11px] font-bold text-[#526176]">To Party</span>
+                <span className="text-[11px] font-bold text-[#526176]">{t.toParty}</span>
                 <select
                   value={toParty}
-                  onChange={(e) => setToParty(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-bold"
+                  onChange={(e) => handleToChange(e.target.value)}
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-bold"
                 >
-                  {parties.slice(0, 6).map((p) => (
-                    <option key={p.code} value={p.code}>{p.code}</option>
+                  {simParties.map((p) => (
+                    <option key={p.code} value={p.code} disabled={p.code === fromParty}>
+                      {p.code} ({p.seats})
+                    </option>
                   ))}
                 </select>
               </label>
 
               <label className="block space-y-1">
                 <span className="text-[11px] font-bold text-[#526176]">
-                  Vote Swing: <strong className="text-[#C8501F]">{swingPct}%</strong>
+                  {t.transferScale} <strong className="text-[#C8501F]">{swingPct}%</strong>
                 </span>
                 <input
                   type="range"
@@ -208,13 +393,19 @@ export const ElectionsPage: React.FC = () => {
               </label>
             </div>
 
+            <div className="text-[11px] text-[#526176] bg-[#FAF8F4] border border-[#E5DFD3] rounded-lg px-3 py-2">
+              {shifted > 0
+                ? t.simActiveNote(shifted, fromParty, toParty, isCapped, fromSeats)
+                : t.simIdleNote}
+            </div>
+
             <div className="space-y-2.5 tabular">
               {simulatedSeats.map((p) => (
                 <div key={p.code} className="space-y-1">
                   <div className="flex justify-between text-xs font-semibold">
                     <span>{p.code}</span>
                     <span>
-                      <strong>{p.simSeats}</strong> seats
+                      <strong>{p.simSeats}</strong> {t.seatsUnit}
                       {p.simSeats !== p.seats && (
                         <span className={`ml-1.5 ${p.simSeats > p.seats ? 'text-[#0E7A57]' : 'text-rose-600'}`}>
                           ({p.simSeats > p.seats ? '+' : ''}
@@ -235,48 +426,50 @@ export const ElectionsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Real State Assembly Results 2023-2026 */}
-        <section className="space-y-4">
-          <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A]">
-            State Assembly Election Results (2023–2026)
-          </h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {assemblyLatest.map((item) => (
-              <Link
-                key={item.slug}
-                to={`/state/${item.slug}`}
-                className="bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-4 space-y-2 transition shadow-2xs"
-                style={{ borderTop: `3px solid ${item.color}` }}
-              >
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#526176]">
-                  {item.state} · {item.year}
-                </div>
-                <div className="font-bold text-sm text-[#13233A]">{item.headline}</div>
-                <div className="text-xs text-[#526176] tabular">{item.summary}</div>
-              </Link>
-            ))}
-          </div>
+        {/* Real State Assembly Results 2022–2026 */}
+        <section className="space-y-4 min-w-0">
+          <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A]">{t.asmHeading}</h2>
+          {loading ? (
+            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-6 text-sm text-[#526176]">
+              {t.loadingAsm}
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 min-w-0">
+              {assemblyLatest.map((item) => (
+                <Link
+                  key={item.slug}
+                  to={`/state/${item.slug}`}
+                  className="min-w-0 bg-white border border-[#E5DFD3] hover:border-[#13233A] rounded-2xl p-4 space-y-2 transition shadow-2xs"
+                  style={{ borderTop: `3px solid ${item.color}` }}
+                >
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#526176]">
+                    {item.state} · {item.year}
+                  </div>
+                  <div className="font-bold text-sm text-[#13233A]">{item.headline}</div>
+                  <div className="text-xs text-[#526176] tabular">{item.summary}</div>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
 
         <IndiaInteractiveMap />
 
-        <section className="bg-white border border-[#E5DFD3] rounded-2xl overflow-hidden shadow-xs">
-          <div className="px-5 py-4 border-b border-[#E5DFD3] flex items-center justify-between">
-            <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#13233A]">
-              Lok Sabha Elections (1952–2024)
-            </h2>
-            <span className="text-xs text-[#526176]">Source: ECI Archives</span>
+        <section className="bg-white border border-[#E5DFD3] rounded-2xl overflow-hidden shadow-xs min-w-0">
+          <div className="px-5 py-4 border-b border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#13233A]">{t.historyTitle}</h2>
+            <span className="text-xs text-[#526176]">{t.historySource}</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm tabular">
               <thead className="bg-[#F4EFE6] border-b border-[#E5DFD3] text-[11px] uppercase text-[#526176]">
                 <tr>
-                  <th className="px-5 py-3 font-bold">Year</th>
-                  <th className="px-5 py-3 font-bold text-right">Seats</th>
-                  <th className="px-5 py-3 font-bold text-right">Turnout</th>
-                  <th className="px-5 py-3 font-bold">Largest Party</th>
-                  <th className="px-5 py-3 font-bold text-right">Seats Won</th>
-                  <th className="px-5 py-3 font-bold text-right">Vote %</th>
+                  <th className="px-5 py-3 font-bold">{t.colYear}</th>
+                  <th className="px-5 py-3 font-bold text-right">{t.colSeats}</th>
+                  <th className="px-5 py-3 font-bold text-right">{t.colTurnout}</th>
+                  <th className="px-5 py-3 font-bold">{t.colLargest}</th>
+                  <th className="px-5 py-3 font-bold text-right">{t.colWon}</th>
+                  <th className="px-5 py-3 font-bold text-right">{t.colVotePct}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5DFD3]">
@@ -292,6 +485,9 @@ export const ElectionsPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
+          </div>
+          <div className="px-5 py-3 bg-[#FAF8F4] border-t border-[#E5DFD3] text-[11px] text-[#526176]">
+            {t.historyFootnote}
           </div>
         </section>
       </div>

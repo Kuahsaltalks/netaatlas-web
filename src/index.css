@@ -1,49 +1,44 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #FAF8F4;
-  --surface: #FFFFFF;
-  --surface-warm: #F4EFE6;
-  --navy: #13233A;
-  --navy-soft: #1E3352;
-  --ink: #13233A;
-  --muted: #526176;
-  --border: #E5DFD3;
-  --saffron: #C8501F;
-  --saffron-hover: #A63E14;
-  --saffron-soft: #FDF0E9;
-  --emerald: #0E7A57;
-  --emerald-soft: #E6F4EE;
-  --amber: #B45309;
-  --amber-soft: #FEF3C7;
+  --bg-page: #FAF8F4;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2EEE7;
+  --text-primary: #13233A;
+  --text-secondary: #526176;
+  --accent-primary: #C8501F;
+  --accent-primary-hover: #A63E14;
+  --accent-tint: #FDF0E9;
+  --civic-green: #0E7A57;
+  --civic-green-tint: #E6F4EE;
+  --gold-highlight: #D98A16;
+  --border-subtle: #E5DFD3;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
 }
 
 body {
-  font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, sans-serif;
-  background-color: var(--bg);
-  color: var(--ink);
+  margin: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 .font-editorial {
-  font-family: "Newsreader", "Noto Sans Devanagari", Georgia, serif;
+  font-family: 'Instrument Serif', Georgia, serif;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Hatched status badge for Leading (not yet declared) */
-.bg-hatched-amber {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(180, 83, 9, 0.14),
-    rgba(180, 83, 9, 0.14) 6px,
-    rgba(254, 243, 199, 0.85) 6px,
-    rgba(254, 243, 199, 0.85) 12px
-  );
-}
-
-/* India SVG Map Paths */
+/* Custom India map SVG states */
 .india-state-path {
   stroke: #ffffff;
   stroke-width: 1.05;
@@ -54,5 +49,13 @@ body {
 }
 
 .india-state-path:hover {
+  filter: brightness(0.94);
+}
+
+.india-state-path:focus-visible {
+  outline: 2.5px solid #13233A;
+  outline-offset: 2px;
+  stroke: #13233A;
+  stroke-width: 2;
   filter: brightness(0.94);
 }

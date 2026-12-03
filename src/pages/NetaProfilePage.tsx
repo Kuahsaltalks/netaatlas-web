@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -8,42 +8,214 @@ import {
   Scale,
   ExternalLink,
   AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
-import { loadMlas, loadSansad, RealMLA, RealMP } from '../services/dataLoader';
+import { loadMlas, loadSansad, RealMLA, RealMP, safeHttpUrl } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+
+const COPY = {
+  en: {
+    loading: 'Loading verified representative record...',
+    errorTitle: 'Unable to load representative record',
+    errorSub: 'A network or snapshot error occurred while fetching this profile.',
+    retry: 'Retry',
+    notFoundTitle: 'Representative Record Not Found',
+    notFoundSub: (id?: string) =>
+      `No verified Lok Sabha MP or Vidhan Sabha MLA profile matched “${id || ''}”.`,
+    browseAllLeaders: 'Browse All MPs & MLAs',
+    viewSansadDir: 'Sansad MP Directory →',
+    backAllLeaders: 'All MPs & MLAs',
+    sansadDirectoryLink: 'Sansad MP Directory →',
+    allStateSeats: (state: string) => `All ${state} Assembly Seats →`,
+    mpRole: 'Member of Parliament • 18th Lok Sabha',
+    mlaRole: (year: string, isBye?: boolean) =>
+      `Member of Legislative Assembly (MLA) • ${year}${isBye ? ' By-Election' : ''}`,
+    following: 'Following',
+    followLeader: 'Follow Leader',
+    share: 'Share',
+    votes2024: '2024 Votes',
+    votesYear: (year: string) => `${year} Votes`,
+    shareSuffix: 'share',
+    winMargin: 'Win Margin',
+    seatTurnout: 'Seat Turnout',
+    lsTerms: 'Lok Sabha Terms',
+    educationLabel: 'Education',
+    electionYearLabel: 'Election Year',
+    byElectionSub: 'By-Election',
+    generalAssemblySub: 'Assembly Term',
+    officialProfileHeader: 'Official Lok Sabha Profile (sansad.in)',
+    educationField: 'Education:',
+    professionField: 'Profession:',
+    genderField: 'Gender:',
+    ageField: 'Age:',
+    privacyNote:
+      'Private contact info, residential addresses, and dates of birth are omitted per NetaAtlas privacy standards.',
+    affidavitTitle: 'Form 26 Sworn Affidavit — Case Disclosures',
+    affidavitSub:
+      'Self-declared at ECI nomination & published via ADR summary. Pending cases do not imply guilt.',
+    affidavitPdfBtn: 'Official ADR / Form 26 PDF',
+    declaredCasesLabel: 'Declared Cases',
+    seriousChargesLabel: 'Serious Charges',
+    seriousYes: 'Yes (Declared)',
+    seriousNone: 'None',
+    convictionsLabel: 'Convictions',
+    truncationNotice: (shown: number, total: number) =>
+      `Showing first ${shown} of ${total} declared cases — see full MyNeta / ECI Form 26 PDF for complete details.`,
+    casePrefix: (idx: number) => `Case #${idx}:`,
+    chargesFramed: 'Charges Framed',
+    courtFir: 'Court / FIR:',
+    declaredSections: 'Declared Sections:',
+    casesSummaryFallback: (total: number) =>
+      `${total} criminal case(s) declared in the 2024 Form 26 summary — see the official Form 26 / ADR PDF above for full details.`,
+    zeroCasesText:
+      'Zero pending criminal cases declared in the 2024 ECI Form 26 summary record.',
+    mlaRecordHeader: (year: string) => `Verified Assembly Election Record (${year})`,
+    declaredEducationField: 'Declared Education:',
+    constituencyField: 'Constituency:',
+    statusField: 'Status:',
+    viewSeatResult: (seat: string) => `View Exact Constituency Result (${seat}) →`,
+  },
+  hi: {
+    loading: 'सत्यापित जनप्रतिनिधि रिकॉर्ड लोड हो रहा है...',
+    errorTitle: 'जनप्रतिनिधि रिकॉर्ड लोड नहीं हो सका',
+    errorSub: 'यह प्रोफ़ाइल प्राप्त करते समय नेटवर्क या स्नैपशॉट त्रुटि हुई।',
+    retry: 'पुनः प्रयास करें',
+    notFoundTitle: 'जनप्रतिनिधि रिकॉर्ड नहीं मिला',
+    notFoundSub: (id?: string) =>
+      `“${id || ''}” से मेल खाने वाला कोई सत्यापित लोकसभा सांसद या विधानसभा विधायक प्रोफ़ाइल नहीं मिला।`,
+    browseAllLeaders: 'सभी सांसद व विधायक देखें',
+    viewSansadDir: 'संसद सांसद निर्देशिका →',
+    backAllLeaders: 'सभी सांसद और विधायक',
+    sansadDirectoryLink: 'संसद सांसद निर्देशिका →',
+    allStateSeats: (state: string) => `${state} की सभी विधानसभा सीटें →`,
+    mpRole: 'सांसद (MP) • 18वीं लोकसभा',
+    mlaRole: (year: string, isBye?: boolean) =>
+      `विधानसभा सदस्य (MLA) • ${year}${isBye ? ' उपचुनाव' : ''}`,
+    following: 'फ़ॉलो कर रहे हैं',
+    followLeader: 'फ़ॉलो करें',
+    share: 'साझा करें',
+    votes2024: '2024 मत',
+    votesYear: (year: string) => `${year} मत`,
+    shareSuffix: 'वोट शेयर',
+    winMargin: 'जीत अंतर',
+    seatTurnout: 'सीट मतदान',
+    lsTerms: 'लोकसभा कार्यकाल',
+    educationLabel: 'शिक्षा',
+    electionYearLabel: 'चुनाव वर्ष',
+    byElectionSub: 'उपचुनाव',
+    generalAssemblySub: 'विधानसभा कार्यकाल',
+    officialProfileHeader: 'आधिकारिक लोकसभा प्रोफ़ाइल (sansad.in)',
+    educationField: 'शिक्षा:',
+    professionField: 'व्यवसाय:',
+    genderField: 'लिंग:',
+    ageField: 'आयु:',
+    privacyNote:
+      'NetaAtlas गोपनीयता मानकों के अनुसार निजी संपर्क जानकारी, घर का पता और जन्मतिथि प्रदर्शित नहीं की जाती है।',
+    affidavitTitle: 'फॉर्म 26 शपथपत्र — आपराधिक मामलों का विवरण',
+    affidavitSub:
+      'ECI नामांकन के समय स्व-घोषित और ADR सारांश से प्रकाशित। लंबित मामलों का अर्थ दोषसिद्धि नहीं है।',
+    affidavitPdfBtn: 'आधिकारिक ADR / फॉर्म 26 PDF',
+    declaredCasesLabel: 'घोषित मामले',
+    seriousChargesLabel: 'गंभीर आरोप',
+    seriousYes: 'हाँ (घोषित)',
+    seriousNone: 'कोई नहीं',
+    convictionsLabel: 'दोषसिद्धि',
+    truncationNotice: (shown: number, total: number) =>
+      `कुल ${total} घोषित मामलों में से पहले ${shown} दिखाए जा रहे हैं — पूरा विवरण देखने के लिए आधिकारिक MyNeta / ECI फॉर्म 26 PDF देखें।`,
+    casePrefix: (idx: number) => `मामला #${idx}:`,
+    chargesFramed: 'आरोप तय',
+    courtFir: 'न्यायालय / FIR:',
+    declaredSections: 'घोषित धाराएँ:',
+    casesSummaryFallback: (total: number) =>
+      `2024 फॉर्म 26 सारांश में ${total} मामले घोषित हैं — पूर्ण विवरण के लिए ऊपर आधिकारिक फॉर्म 26 / ADR PDF देखें।`,
+    zeroCasesText:
+      '2024 ECI फॉर्म 26 सारांश रिकॉर्ड में कोई लंबित आपराधिक मामला घोषित नहीं है।',
+    mlaRecordHeader: (year: string) => `सत्यापित विधानसभा चुनाव रिकॉर्ड (${year})`,
+    declaredEducationField: 'घोषित शिक्षा:',
+    constituencyField: 'निर्वाचन क्षेत्र:',
+    statusField: 'स्थिति:',
+    viewSeatResult: (seat: string) => `सटीक निर्वाचन क्षेत्र परिणाम देखें (${seat}) →`,
+  },
+} as const;
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts.slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || 'NA';
+}
 
 export const NetaProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { openWhatsApp, toggleFollowSeat, followedSeats } = useApp();
+  const { setWaPayload, toggleAlert, alerts, lang } = useApp();
+  const t = COPY[lang === 'hi' ? 'hi' : 'en'];
+
   const [mp, setMp] = useState<RealMP | null>(null);
   const [mla, setMla] = useState<RealMLA | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const fetchProfile = useCallback(
+    (isAlive: () => boolean) => {
+      setLoading(true);
+      setError(false);
+      setMp(null);
+      setMla(null);
+      if (id && id.startsWith('mla-')) {
+        loadMlas()
+          .then((d) => {
+            if (!isAlive()) return;
+            setMla(d.mlas.find((a) => a.id === id) || null);
+            setLoading(false);
+          })
+          .catch(() => {
+            if (!isAlive()) return;
+            setError(true);
+            setLoading(false);
+          });
+      } else {
+        loadSansad()
+          .then((d) => {
+            if (!isAlive()) return;
+            setMp(id ? d.mps.find((m) => m.id === id) || null : null);
+            setLoading(false);
+          })
+          .catch(() => {
+            if (!isAlive()) return;
+            setError(true);
+            setLoading(false);
+          });
+      }
+    },
+    [id]
+  );
 
   useEffect(() => {
-    setLoading(true);
-    setMp(null);
-    setMla(null);
-    if (id && id.startsWith('mla-')) {
-      loadMlas()
-        .then((d) => {
-          setMla(d.mlas.find((a) => a.id === id) || null);
-          setLoading(false);
-        })
-        .catch(() => setLoading(false));
-    } else {
-      loadSansad()
-        .then((d) => {
-          setMp(d.mps.find((m) => m.id === id) || d.mps[0] || null);
-          setLoading(false);
-        })
-        .catch(() => setLoading(false));
-    }
-  }, [id]);
+    let alive = true;
+    fetchProfile(() => alive);
+    return () => {
+      alive = false;
+    };
+  }, [fetchProfile]);
 
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-16 text-center text-sm text-[#526176]">
-        Loading verified representative record...
+        {t.loading}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 text-center space-y-4">
+        <h1 className="font-editorial text-3xl text-[#13233A]">{t.errorTitle}</h1>
+        <p className="text-sm text-[#526176]">{t.errorSub}</p>
+        <button
+          onClick={() => fetchProfile(() => true)}
+          className="inline-flex items-center gap-1.5 px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          {t.retry}
+        </button>
       </div>
     );
   }
@@ -51,10 +223,22 @@ export const NetaProfilePage: React.FC = () => {
   if (!mp && !mla) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 text-center space-y-4">
-        <h1 className="font-editorial text-3xl text-[#13233A]">Representative profile not found</h1>
-        <Link to="/netas" className="inline-flex px-5 py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold">
-          Browse All MPs &amp; MLAs
-        </Link>
+        <h1 className="font-editorial text-3xl text-[#13233A]">{t.notFoundTitle}</h1>
+        <p className="text-sm text-[#526176]">{t.notFoundSub(id)}</p>
+        <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <Link
+            to="/netas"
+            className="inline-flex items-center px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
+          >
+            {t.browseAllLeaders}
+          </Link>
+          <Link
+            to="/sansad"
+            className="inline-flex items-center px-5 min-h-[42px] py-2.5 rounded-xl bg-white border border-[#E5DFD3] text-[#13233A] text-xs font-bold hover:border-[#13233A]"
+          >
+            {t.viewSansadDir}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -66,45 +250,65 @@ export const NetaProfilePage: React.FC = () => {
   const targetState = mp ? mp.state : mla!.state;
   const targetColor = mp ? mp.color : mla!.color;
   const targetSeatSlug = mp ? mp.seatSlug : mla!.seatSlug;
-  const isFollowed = followedSeats.includes(targetId);
+  const targetVotes = (mp ? mp.votes : mla!.votes) ?? '—';
+  const targetVoteShare = (mp ? mp.voteShare : mla!.voteShare) || '—';
+  const targetMargin = (mp ? mp.margin : mla!.margin) || '—';
+  const targetTurnout = (mp ? mp.turnout : mla!.turnout) || '—';
+  const isFollowed = alerts.includes(targetId);
+
+  const safeAffidavitUrl = mp?.affidavitUrl ? safeHttpUrl(mp.affidavitUrl) : null;
+  const declaredCasesCount = mp?.declaredCases ?? 0;
+  const shownCases = mp?.cases || [];
+  const hasMlaEdu = Boolean(mla?.education && mla.education !== '—');
+  const hasMlaGender = Boolean(mla?.gender && mla.gender !== '—');
+
+  const liveProfileUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/neta/${targetId}`
+      : `https://netaatlas-web.vercel.app/neta/${targetId}`;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6 min-w-0">
       <div className="flex flex-wrap items-center gap-4">
-        <Link to="/netas" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#526176] hover:text-[#13233A]">
-          <ArrowLeft className="w-3.5 h-3.5" /> All MPs &amp; MLAs
+        <Link
+          to="/netas"
+          className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-[#526176] hover:text-[#13233A]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> {t.backAllLeaders}
         </Link>
         {mp ? (
-          <Link to="/sansad" className="text-xs font-bold text-[#C8501F] hover:underline">
-            Sansad 540 Hemicycle →
+          <Link
+            to="/sansad"
+            className="inline-flex items-center min-h-[40px] text-xs font-bold text-[#C8501F] hover:underline"
+          >
+            {t.sansadDirectoryLink}
           </Link>
         ) : (
-          <Link to={`/state/${mla!.stateSlug}`} className="text-xs font-bold text-[#C8501F] hover:underline">
-            All {mla!.state} Assembly Seats →
+          <Link
+            to={`/state/${mla!.stateSlug}`}
+            className="inline-flex items-center min-h-[40px] text-xs font-bold text-[#C8501F] hover:underline"
+          >
+            {t.allStateSeats(mla!.state)}
           </Link>
         )}
       </div>
 
-      <div className="bg-white border border-[#E5DFD3] rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+      <div className="bg-white border border-[#E5DFD3] rounded-3xl p-6 sm:p-8 shadow-sm space-y-6 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             <div
               className="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-xl font-extrabold shrink-0"
               style={{ backgroundColor: targetColor }}
             >
-              {targetName
-                .split(' ')
-                .slice(0, 2)
-                .map((w) => w[0])
-                .join('')}
+              {getInitials(targetName)}
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F]">
-                {mp
-                  ? 'Member of Parliament • 18th Lok Sabha'
-                  : `Member of Legislative Assembly (MLA) • ${mla!.year}${mla!.isByElection ? ' By-Election' : ''}`}
+                {mp ? t.mpRole : t.mlaRole(mla!.year, mla!.isByElection)}
               </div>
-              <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#13233A]">{targetName}</h1>
+              <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#13233A] break-words">
+                {targetName}
+              </h1>
               <p className="text-sm text-[#526176]">
                 {mp ? `PC #${mp.constituencyNo}` : `AC #${mla!.constituencyNo}`} · {targetSeat}, {targetState} ·{' '}
                 <strong>{mp ? `${mp.partyFull} (${targetParty})` : targetParty}</strong>
@@ -114,55 +318,61 @@ export const NetaProfilePage: React.FC = () => {
 
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => toggleFollowSeat(targetId, targetName)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition ${
+              onClick={() => toggleAlert(targetId, targetName)}
+              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 rounded-xl border text-xs font-bold transition ${
                 isFollowed ? 'bg-[#FDF0E9] border-[#C8501F] text-[#C8501F]' : 'border-[#E5DFD3] text-[#13233A]'
               }`}
             >
               <Bell className="w-3.5 h-3.5" />
-              {isFollowed ? 'Following' : 'Follow Leader'}
+              {isFollowed ? t.following : t.followLeader}
             </button>
             <button
               onClick={() =>
-                openWhatsApp({
+                setWaPayload({
                   title: `${targetName} — ${mp ? 'MP' : 'MLA'} (${targetSeat})`,
-                  status: `${mp ? '18th Lok Sabha' : `${targetState} Assembly ${mla!.year}`} • ${targetParty}`,
-                  leaderLine: `Votes: ${mp ? mp.votes : mla!.votes} (${mp ? mp.voteShare : mla!.voteShare})`,
-                  margin: mp ? mp.margin : mla!.margin,
-                  source: mp ? 'Parliament of India (sansad.in) & ECI Form 20' : `ECI Form-20 (${mla!.year})`,
-                  url: `netaatlas.in/neta/${targetId}`,
+                  url: liveProfileUrl,
+                  summary: `${mp ? '18th Lok Sabha' : `${targetState} Assembly ${mla!.year}`} • ${targetParty}\nVotes: ${targetVotes} (${targetVoteShare})\nMargin: ${targetMargin}\nSource: ${
+                    mp ? 'Parliament of India (sansad.in) & ECI Form 20' : `ECI Form-20 (${mla!.year})`
+                  }`,
                 })
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#128C7E] text-white text-xs font-bold"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[40px] py-2 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs font-bold transition"
             >
-              <MessageCircle className="w-4 h-4" /> Share
+              <MessageCircle className="w-4 h-4" /> {t.share}
             </button>
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-4 gap-3 tabular">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular">
           <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3]">
             <div className="text-[11px] font-bold uppercase text-[#526176]">
-              {mp ? '2024 Votes' : `${mla!.year} Votes`}
+              {mp ? t.votes2024 : t.votesYear(mla!.year)}
             </div>
-            <div className="text-lg font-extrabold text-[#13233A] mt-0.5">{mp ? mp.votes : mla!.votes}</div>
-            <div className="text-xs text-[#526176]">{mp ? mp.voteShare : mla!.voteShare} share</div>
+            <div className="text-lg font-extrabold text-[#13233A] mt-0.5">{targetVotes}</div>
+            <div className="text-xs text-[#526176]">
+              {targetVoteShare !== '—' ? `${targetVoteShare} ${t.shareSuffix}` : '—'}
+            </div>
           </div>
           <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">Win Margin</div>
-            <div className="text-lg font-extrabold text-[#0E7A57] mt-0.5">{mp ? mp.margin : mla!.margin}</div>
+            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.winMargin}</div>
+            <div className="text-lg font-extrabold text-[#0E7A57] mt-0.5">{targetMargin}</div>
           </div>
           <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">Seat Turnout</div>
-            <div className="text-lg font-extrabold text-[#13233A] mt-0.5">{mp ? mp.turnout : mla!.turnout}</div>
+            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.seatTurnout}</div>
+            <div className="text-lg font-extrabold text-[#13233A] mt-0.5">{targetTurnout}</div>
           </div>
           <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3]">
             <div className="text-[11px] font-bold uppercase text-[#526176]">
-              {mp ? 'Lok Sabha Terms' : 'Education'}
+              {mp ? t.lsTerms : hasMlaEdu ? t.educationLabel : t.electionYearLabel}
             </div>
             <div className="text-lg font-extrabold text-[#13233A] mt-0.5">
-              {mp ? mp.noOfTerms : mla!.education}
+              {mp ? mp.noOfTerms : hasMlaEdu ? mla!.education : mla!.year}
             </div>
+            {!mp && !hasMlaEdu && (
+              <div className="text-xs text-[#526176]">
+                {mla!.isByElection ? t.byElectionSub : t.generalAssemblySub}
+              </div>
+            )}
           </div>
         </div>
 
@@ -170,108 +380,134 @@ export const NetaProfilePage: React.FC = () => {
           <>
             <div className="p-4 rounded-xl border border-[#E5DFD3] space-y-1.5 text-xs">
               <div className="font-bold text-[#13233A] inline-flex items-center gap-1.5">
-                <FileCheck2 className="w-4 h-4 text-[#0E7A57]" /> Official Lok Sabha Profile (sansad.in)
+                <FileCheck2 className="w-4 h-4 text-[#0E7A57]" /> {t.officialProfileHeader}
               </div>
               <p className="text-[#526176]">
-                Education: <strong>{mp.qualification}</strong> • Profession: <strong>{mp.profession}</strong> • Gender:{' '}
-                <strong>{mp.gender}</strong>
+                {t.educationField} <strong>{mp.qualification || '—'}</strong> • {t.professionField}{' '}
+                <strong>{mp.profession || '—'}</strong> • {t.genderField}{' '}
+                <strong>{mp.gender || '—'}</strong>
                 {mp.age ? (
                   <>
                     {' '}
-                    • Age: <strong>{mp.age}</strong>
+                    • {t.ageField} <strong>{mp.age}</strong>
                   </>
                 ) : null}
               </p>
-              <p className="text-[11px] text-[#526176]">
-                Private contact info, residential addresses, and dates of birth are omitted per NetaAtlas privacy standards.
-              </p>
+              <p className="text-[11px] text-[#526176]">{t.privacyNote}</p>
             </div>
 
             {/* Form 26 / ADR Sworn Affidavit Case Disclosure */}
             <div className="rounded-2xl border border-[#E5DFD3] bg-[#FAF8F4] p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Scale className="w-5 h-5 text-[#C8501F]" />
+                  <Scale className="w-5 h-5 text-[#C8501F] shrink-0" />
                   <div>
                     <h2 className="font-editorial text-xl font-semibold text-[#13233A]">
-                      Form 26 Sworn Affidavit — Case Disclosures
+                      {t.affidavitTitle}
                     </h2>
-                    <p className="text-[11px] text-[#526176]">
-                      Self-declared at ECI nomination &amp; published via ADR summary. Pending cases do not imply guilt.
-                    </p>
+                    <p className="text-[11px] text-[#526176]">{t.affidavitSub}</p>
                   </div>
                 </div>
-                {mp.affidavitUrl && (
+                {safeAffidavitUrl && (
                   <a
-                    href={mp.affidavitUrl}
+                    href={safeAffidavitUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E5DFD3] text-xs font-bold text-[#13233A] hover:border-[#C8501F]"
+                    className="inline-flex items-center gap-1.5 px-3 min-h-[40px] py-1.5 rounded-lg bg-white border border-[#E5DFD3] text-xs font-bold text-[#13233A] hover:border-[#C8501F]"
                   >
-                    Official ADR / Form 26 PDF <ExternalLink className="w-3.5 h-3.5" />
+                    {t.affidavitPdfBtn} <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 )}
               </div>
 
               <div className="grid grid-cols-3 gap-3 text-center tabular">
                 <div className="p-3 rounded-xl bg-white border border-[#E5DFD3]">
-                  <div className="text-[10px] font-bold uppercase text-[#526176]">Declared Cases</div>
-                  <div className="text-xl font-extrabold text-[#13233A]">{mp.declaredCases ?? 0}</div>
+                  <div className="text-[10px] font-bold uppercase text-[#526176]">{t.declaredCasesLabel}</div>
+                  <div className="text-xl font-extrabold text-[#13233A]">{declaredCasesCount}</div>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E5DFD3]">
-                  <div className="text-[10px] font-bold uppercase text-[#526176]">Serious Charges</div>
-                  <div className={`text-xl font-extrabold ${mp.hasSeriousDeclared ? 'text-[#C8501F]' : 'text-[#0E7A57]'}`}>
-                    {mp.hasSeriousDeclared ? 'Yes (Declared)' : 'None'}
+                  <div className="text-[10px] font-bold uppercase text-[#526176]">{t.seriousChargesLabel}</div>
+                  <div
+                    className={`text-xl font-extrabold ${
+                      mp.hasSeriousDeclared ? 'text-[#C8501F]' : 'text-[#0E7A57]'
+                    }`}
+                  >
+                    {mp.hasSeriousDeclared ? t.seriousYes : t.seriousNone}
                   </div>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E5DFD3]">
-                  <div className="text-[10px] font-bold uppercase text-[#526176]">Convictions</div>
+                  <div className="text-[10px] font-bold uppercase text-[#526176]">{t.convictionsLabel}</div>
                   <div className="text-xl font-extrabold text-[#13233A]">{mp.convictionsDeclared ?? 0}</div>
                 </div>
               </div>
 
-              {mp.cases && mp.cases.length > 0 ? (
+              {shownCases.length > 0 ? (
                 <div className="space-y-2.5">
-                  {mp.cases.map((c, idx) => (
+                  {declaredCasesCount > shownCases.length && (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+                      {t.truncationNotice(shownCases.length, declaredCasesCount)}
+                    </div>
+                  )}
+                  {shownCases.map((c, idx) => (
                     <div key={idx} className="p-3.5 rounded-xl bg-white border border-[#E5DFD3] text-xs space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-[#13233A] inline-flex items-center gap-1.5">
-                          <AlertCircle className="w-3.5 h-3.5 text-[#C8501F]" />
-                          Case #{idx + 1}: {c.status}
+                          <AlertCircle className="w-3.5 h-3.5 text-[#C8501F] shrink-0" />
+                          {t.casePrefix(idx + 1)} {c.status}
                         </span>
                         {c.chargesFramed && (
                           <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
-                            Charges Framed
+                            {t.chargesFramed}
                           </span>
                         )}
                       </div>
                       {c.court && (
                         <div className="text-[#526176]">
-                          <strong>Court / FIR:</strong> {c.court} {c.fir ? `(${c.fir})` : ''}
+                          <strong>{t.courtFir}</strong> {c.court} {c.fir ? `(${c.fir})` : ''}
                         </div>
                       )}
                       {c.acts && (
                         <div className="text-[#526176] leading-relaxed">
-                          <strong>Declared Sections:</strong> {c.acts}
+                          <strong>{t.declaredSections}</strong> {c.acts}
                         </div>
                       )}
                     </div>
                   ))}
                 </div>
-              ) : (
-                <div className="text-xs text-[#0E7A57] font-medium">
-                  Zero pending criminal cases declared in the 2024 ECI Form 26 summary record.
+              ) : declaredCasesCount > 0 ? (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">
+                  {t.casesSummaryFallback(declaredCasesCount)}
                 </div>
+              ) : (
+                <div className="text-xs text-[#0E7A57] font-medium">{t.zeroCasesText}</div>
               )}
             </div>
           </>
         ) : (
           <div className="p-4 rounded-xl border border-[#E5DFD3] space-y-1.5 text-xs">
             <div className="font-bold text-[#13233A] inline-flex items-center gap-1.5">
-              <FileCheck2 className="w-4 h-4 text-[#0E7A57]" /> Verified Assembly Election Record ({mla!.year})
+              <FileCheck2 className="w-4 h-4 text-[#0E7A57]" /> {t.mlaRecordHeader(mla!.year)}
             </div>
             <p className="text-[#526176]">
-              Gender: <strong>{mla!.gender}</strong> • Declared Education: <strong>{mla!.education}</strong>
+              {t.constituencyField} <strong>AC #{mla!.constituencyNo} · {mla!.seat}, {mla!.state}</strong>
+              {hasMlaGender && (
+                <>
+                  {' '}
+                  • {t.genderField} <strong>{mla!.gender}</strong>
+                </>
+              )}
+              {hasMlaEdu && (
+                <>
+                  {' '}
+                  • {t.declaredEducationField} <strong>{mla!.education}</strong>
+                </>
+              )}
+              {!hasMlaGender && !hasMlaEdu && mla!.status && (
+                <>
+                  {' '}
+                  • {t.statusField} <strong>{mla!.status}</strong>
+                </>
+              )}
             </p>
           </div>
         )}
@@ -279,9 +515,9 @@ export const NetaProfilePage: React.FC = () => {
         {targetSeatSlug && (
           <Link
             to={`/seat/${targetSeatSlug}`}
-            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+            className="inline-flex items-center justify-center px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
           >
-            View Exact Constituency Result ({targetSeat}) →
+            {t.viewSeatResult(targetSeat)}
           </Link>
         )}
       </div>

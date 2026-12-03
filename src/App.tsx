@@ -1,57 +1,94 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
+import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { Modals } from './components/Modals';
+import { GlobalSearchModal, WhatsAppShareModal, ToastNotification } from './components/Modals';
 import { HomePage } from './pages/HomePage';
 import { SansadPage } from './pages/SansadPage';
 import { ElectionsPage } from './pages/ElectionsPage';
-import { SeatPage } from './pages/SeatPage';
-import { StatePage } from './pages/StatePage';
 import { NetasPage } from './pages/NetasPage';
 import { NetaProfilePage } from './pages/NetaProfilePage';
+import { StatePage } from './pages/StatePage';
+import { SeatPage } from './pages/SeatPage';
 import { MethodologyPage } from './pages/MethodologyPage';
 import { VillagesPage } from './pages/VillagesPage';
 import { PanchayatPage } from './pages/PanchayatPage';
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [pathname]);
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname, hash]);
   return null;
 }
 
+function LegacySeatRedirect() {
+  const { state, level, seatSlug } = useParams<{ state: string; level: string; seatSlug: string }>();
+  const cleanState = (state || '').toLowerCase();
+  const cleanLevel = (level || '').toLowerCase();
+  const cleanSeat = (seatSlug || '').toLowerCase();
+  if (cleanLevel === 'sarpanch' && (cleanSeat === 'bornari' || cleanSeat === 'bornadi')) {
+    return <Navigate to="/seat/local-2020-rajasthan-bornadi" replace />;
+  }
+  if (cleanLevel && cleanState && cleanSeat) {
+    return <Navigate to={`/seat/${encodeURIComponent(`${cleanLevel}-${cleanState}-${cleanSeat}`)}`} replace />;
+  }
+  return <Navigate to="/" replace />;
+}
+
+const Layout: React.FC = () => {
+  const { lang } = useApp();
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#13233A] overflow-x-clip">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#13233A] focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+      >
+        {lang === 'hi' ? 'मुख्य सामग्री पर जाएँ' : 'Skip to main content'}
+      </a>
+      <ScrollToTop />
+      <Navbar />
+      <main id="main-content" className="flex-1 min-w-0">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/en" element={<HomePage />} />
+          <Route path="/sansad" element={<SansadPage />} />
+          <Route path="/en/india/sansad-list" element={<SansadPage />} />
+          <Route path="/villages" element={<VillagesPage />} />
+          <Route path="/panchayat" element={<PanchayatPage />} />
+          <Route path="/elections" element={<ElectionsPage />} />
+          <Route path="/netas" element={<NetasPage />} />
+          <Route path="/neta/:id" element={<NetaProfilePage />} />
+          <Route path="/state/:slug" element={<StatePage />} />
+          <Route path="/seat/:slug" element={<SeatPage />} />
+          <Route path="/en/:state/:level/:seatSlug" element={<LegacySeatRedirect />} />
+          <Route path="/methodology" element={<MethodologyPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      <Footer />
+      <GlobalSearchModal />
+      <WhatsAppShareModal />
+      <ToastNotification />
+    </div>
+  );
+};
+
 export function App() {
   return (
-    <AppProvider>
-      <BrowserRouter>
-        <ScrollToTop />
-        <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#13233A]">
-          <Navbar />
-          <main className="flex-1">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/en" element={<HomePage />} />
-              <Route path="/sansad" element={<SansadPage />} />
-              <Route path="/en/india/sansad-list" element={<SansadPage />} />
-              <Route path="/villages" element={<VillagesPage />} />
-              <Route path="/panchayat" element={<PanchayatPage />} />
-              <Route path="/elections" element={<ElectionsPage />} />
-              <Route path="/netas" element={<NetasPage />} />
-              <Route path="/neta/:id" element={<NetaProfilePage />} />
-              <Route path="/state/:slug" element={<StatePage />} />
-              <Route path="/seat/:slug" element={<SeatPage />} />
-              <Route path="/methodology" element={<MethodologyPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </main>
-          <Footer />
-          <Modals />
-        </div>
-      </BrowserRouter>
-    </AppProvider>
+    <BrowserRouter>
+      <AppProvider>
+        <Layout />
+      </AppProvider>
+    </BrowserRouter>
   );
 }
 
