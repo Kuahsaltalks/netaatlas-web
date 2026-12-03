@@ -998,7 +998,7 @@ export const PanchayatPage: React.FC = () => {
 
           <div className="grid lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-7 space-y-4">
-              <h1 className="font-editorial text-3xl sm:text-5xl font-semibold leading-[1.1] tracking-tight">
+              <h1 className="font-editorial text-[1.85rem] sm:text-[2.6rem] font-bold leading-[1.14] tracking-[-0.028em]">
                 {c.heroTitle}
               </h1>
               <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">

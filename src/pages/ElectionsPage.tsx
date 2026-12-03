@@ -293,7 +293,7 @@ export const ElectionsPage: React.FC = () => {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-4">
           <div className="text-xs text-slate-300">{t.breadcrumb}</div>
-          <h1 className="font-editorial text-3xl sm:text-5xl font-semibold max-w-2xl">{t.heroTitle}</h1>
+          <h1 className="font-editorial text-[1.85rem] sm:text-[2.6rem] font-bold leading-[1.14] tracking-[-0.028em] max-w-2xl">{t.heroTitle}</h1>
           <p className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
             {t.heroSub(assemblyCountLabel)}
           </p>

@@ -1400,7 +1400,7 @@ export const VillagesPage: React.FC = () => {
           </div>
 
           <div className="max-w-3xl space-y-3">
-            <h1 className="font-editorial text-3xl sm:text-5xl font-semibold leading-[1.12] tracking-tight">
+            <h1 className="font-editorial text-[1.85rem] sm:text-[2.6rem] font-bold leading-[1.14] tracking-[-0.028em]">
               {c.heroTitle}
             </h1>
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">

@@ -332,7 +332,7 @@ export const SansadPage: React.FC = () => {
 
           <div className="max-w-2xl space-y-3">
             <div className="text-xs font-bold uppercase tracking-wider text-[#F5A56D]">{t.eyebrow}</div>
-            <h1 className="font-editorial text-3xl sm:text-5xl font-semibold">{t.title}</h1>
+            <h1 className="font-editorial text-[1.85rem] sm:text-[2.6rem] font-bold leading-[1.14] tracking-[-0.028em]">{t.title}</h1>
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
               {t.subtitle(sittingCount, vacantCount)}
             </p>

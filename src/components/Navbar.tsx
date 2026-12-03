@@ -61,7 +61,7 @@ export const Navbar: React.FC = () => {
           >
             <ChunavPlusMark className="w-9 h-9 shrink-0 shadow-2xs rounded-xl" />
             <div className="leading-tight">
-              <div className="font-extrabold text-[#13233A] tracking-tight text-base whitespace-nowrap">
+              <div className="font-editorial font-extrabold text-[#13233A] tracking-[-0.025em] text-[1.05rem] whitespace-nowrap">
                 Chunav<span className="text-[#C8501F]"> Plus</span>
               </div>
               <div className="text-[11px] text-[#526176] hidden 2xl:block max-w-[230px] truncate">{t.brandSub}</div>

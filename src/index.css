@@ -30,8 +30,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.font-editorial {
-  font-family: 'Instrument Serif', Georgia, serif;
+@layer base {
+  h1, h2, h3, h4 {
+    font-family: 'Manrope', 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .font-editorial {
+    font-family: 'Manrope', 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.026em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
 }
 
 .tabular {

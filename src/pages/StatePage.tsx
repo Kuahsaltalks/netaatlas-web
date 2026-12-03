@@ -319,7 +319,7 @@ export const StatePage: React.FC = () => {
             <span>/</span>
             <span className="text-amber-300 font-semibold">{stateName}</span>
           </div>
-          <h1 className="font-editorial text-4xl sm:text-5xl font-semibold">
+          <h1 className="font-editorial text-[2rem] sm:text-[2.6rem] font-bold leading-[1.14] tracking-[-0.028em]">
             {stateName} {t.heroTitleSuffix}
           </h1>
           <p className="text-sm sm:text-base text-slate-200 max-w-xl">

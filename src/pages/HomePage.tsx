@@ -293,7 +293,7 @@ export const HomePage: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[3.3rem] text-[#13233A] leading-[1.08] tracking-tight">
+            <h1 className="font-editorial text-[2rem] sm:text-[2.45rem] lg:text-[2.7rem] font-bold text-[#13233A] leading-[1.14] tracking-[-0.03em] max-w-2xl">
               {t.heroTitle}
             </h1>
 

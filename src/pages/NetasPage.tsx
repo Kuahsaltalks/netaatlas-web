@@ -316,7 +316,7 @@ export const NetasPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-6 min-w-0">
           <div className="max-w-3xl space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F]">{t.eyebrow}</div>
-            <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#13233A]">
+            <h1 className="font-editorial text-[2rem] sm:text-[2.6rem] font-bold leading-[1.14] tracking-[-0.028em] text-[#13233A]">
               {t.titlePrefix}{' '}
               <span className="text-[#C8501F]">
                 {loading ? '4,662' : allLeaders.length.toLocaleString()}

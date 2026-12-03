@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <ChunavPlusMark variant="dark" className="w-9 h-9 shrink-0 rounded-xl shadow-xs" />
             <div>
-              <div className="font-extrabold text-white text-base">
+              <div className="font-editorial font-extrabold text-white tracking-[-0.025em] text-[1.05rem]">
                 Chunav <span className="text-[#F8C49B]">Plus</span>
               </div>
               <div className="text-[11px] text-[#E5DFD3]/70">{t.brandTagline}</div>
