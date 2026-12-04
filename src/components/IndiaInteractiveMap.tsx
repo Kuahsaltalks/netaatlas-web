@@ -10,6 +10,7 @@ import {
   Lock,
   Unlock,
   Sparkles,
+  ChevronDown,
 } from 'lucide-react';
 import { INDIA_MAP_VIEWBOX, INDIA_STATE_PATHS } from '../data/indiaMapPaths';
 import { STATE_CULTURE_BY_SLUG } from '../data/stateCulture';
@@ -108,6 +109,7 @@ export const IndiaInteractiveMap: React.FC = () => {
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
+  const detailsPanelRef = useRef<HTMLDivElement | null>(null);
   const [statesSummary, setStatesSummary] = useState<Record<string, StateSummaryMeta>>({});
   const [assemblyMap, setAssemblyMap] = useState<Record<string, AssemblyStateSummary>>({});
 
@@ -152,9 +154,11 @@ export const IndiaInteractiveMap: React.FC = () => {
     if (lockedSlug === slug) {
       setLockedSlug(null);
       setPreviewSlug(slug);
+      setHoveredSlug(null);
     } else {
       setLockedSlug(slug);
       setPreviewSlug(slug);
+      setHoveredSlug(slug);
     }
   };
 
@@ -232,10 +236,15 @@ export const IndiaInteractiveMap: React.FC = () => {
           <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A]">
             {t.browseMapTitle}
           </h2>
-          <p className="text-xs text-[#526176] mt-0.5">
+          <p className="hidden lg:block text-xs text-[#526176] mt-0.5">
             {lang === 'hi'
               ? 'राज्य की तस्वीर व सांस्कृतिक पहचान देखने के लिए होवर करें · साइड पैनल लॉक करने के लिए राज्य पर क्लिक करें'
               : 'Hover any state for illustrated cultural cards · Click any state to lock it in the panel'}
+          </p>
+          <p className="lg:hidden text-xs text-[#526176] mt-0.5">
+            {lang === 'hi'
+              ? 'किसी राज्य पर टैप करें, फिर नक्शे के ठीक नीचे "सीटें देखें →" बटन दबाएँ'
+              : 'Tap any state below, then tap the "Open Seats →" button pinned directly under the map'}
           </p>
         </div>
 
@@ -478,20 +487,60 @@ export const IndiaInteractiveMap: React.FC = () => {
                     <span className="truncate font-medium">
                       {lockedSlug === hoveredCulture.slug
                         ? lang === 'hi'
-                          ? '🔒 पैनल लॉक है (फिर क्लिक करें: अनलॉक)'
-                          : '🔒 Panel locked (Click again to unlock)'
+                          ? '🔒 लॉक है — नीचे "सीटें →" या दाएँ पैनल से खोलें'
+                          : '🔒 Locked — tap "Open Seats →" below or inspect panel'
                         : lockedSlug
                           ? lang === 'hi'
                             ? 'क्लिक करें: यह राज्य लॉक करें'
                             : 'Click to switch lock here'
                           : lang === 'hi'
-                            ? 'क्लिक करें: विवरण लॉक करें'
-                            : 'Click state to lock details'}
+                            ? 'क्लिक करें: राज्य लॉक करें'
+                            : 'Click / tap state to lock details'}
                     </span>
                   </div>
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Mobile Direct Action Dock: visible right below the map SVG without hunting down the page */}
+          <div className="lg:hidden mt-3 rounded-2xl bg-[#13233A] text-white p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#F8C49B] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#0E7A57] animate-pulse shrink-0" />
+                {lockedSlug
+                  ? lang === 'hi'
+                    ? 'लॉक किया गया राज्य'
+                    : 'Selected State'
+                  : lang === 'hi'
+                    ? 'सक्रिय राज्य'
+                    : 'Active State'}
+              </div>
+              <div className="font-bold text-base truncate">{selectedName}</div>
+              <div className="text-[11px] text-slate-300 tabular">
+                {selectedMeta
+                  ? `${selectedMeta.lsSeats} ${lang === 'hi' ? 'लोक सभा' : 'Lok Sabha'}${selectedMeta.vsSeats ? ` · ${selectedMeta.vsSeats} ${lang === 'hi' ? 'विधान सभा' : 'Assembly'}` : ''}`
+                  : lang === 'hi'
+                    ? 'आधिकारिक चुनावी अभिलेख'
+                    : 'Verified electoral record'}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => detailsPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition"
+              >
+                <span>{lang === 'hi' ? 'विवरण' : 'Summary'}</span>
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <Link
+                to={`/state/${panelSlug}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold shadow-xs transition"
+              >
+                <span>{lang === 'hi' ? `${selectedName} सीटें →` : `Open ${selectedName} Seats →`}</span>
+              </Link>
+            </div>
           </div>
 
           {mode === 'coverage' ? (
@@ -542,7 +591,7 @@ export const IndiaInteractiveMap: React.FC = () => {
         </div>
 
         {/* Selected / Locked State Panel */}
-        <div className="lg:col-span-5 space-y-4">
+        <div ref={detailsPanelRef} id="state-details-panel" className="lg:col-span-5 space-y-4 scroll-mt-20">
           <div className="bg-[#FAF8F4] border border-[#E5DFD3] rounded-2xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-2 flex-wrap">
               <div>

@@ -16,6 +16,12 @@ import { RepresentativeFinder } from '../components/RepresentativeFinder';
 import { IndiaInteractiveMap } from '../components/IndiaInteractiveMap';
 import { LokSabhaHemicycle } from '../components/LokSabhaHemicycle';
 import {
+  CitizenJourneyFlowDiagram,
+  CitizenQuickCheckHub,
+  RecentAndWatchlistStrip,
+} from '../components/HomeFunnelShowcase';
+import { HomeCivicGuidesAndFaq } from '../components/HomeCivicGuidesAndFaq';
+import {
   loadMeta,
   loadMlas,
   loadSansad,
@@ -660,12 +666,20 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. INTERACTIVE REPRESENTATIVE FINDER */}
+      {/* 2. RECENTLY VIEWED & SAVED WATCHLIST STRIP */}
+      <RecentAndWatchlistStrip />
+
+      {/* 3. INTERACTIVE REPRESENTATIVE FINDER */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6">
         <RepresentativeFinder />
       </section>
 
-      {/* 3. THREE CIVIC TIERS CARDS */}
+      {/* 4. INTERACTIVE INDIA POLITICAL MAP (Positioned directly above Three Civic Tiers) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6">
+        <IndiaInteractiveMap />
+      </section>
+
+      {/* 5. THREE CIVIC TIERS CARDS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="font-editorial text-3xl text-[#13233A]">{t.whatsNextTitle}</h2>
@@ -779,10 +793,11 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. INTERACTIVE INDIA POLITICAL MAP */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <IndiaInteractiveMap />
-      </section>
+      {/* 6. VISUAL 5-STEP CITIZEN JOURNEY DIAGRAM & CALENDAR REMINDER HUB */}
+      <CitizenJourneyFlowDiagram />
+
+      {/* 7. QUICK CITIZEN VERIFICATION DIRECTORY & INSTANT Q&A */}
+      <CitizenQuickCheckHub />
 
       {/* 5. REAL VERIFIED HIGHLIGHTS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
@@ -889,7 +904,10 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* 7. EDITORIAL TRUST & METHODOLOGY BLOCK */}
+      {/* 10. CIVIC LEARNING GUIDES & VOTER FAQ ACCORDION */}
+      <HomeCivicGuidesAndFaq />
+
+      {/* 11. EDITORIAL TRUST & METHODOLOGY BLOCK */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="bg-[#13233A] text-white rounded-3xl overflow-hidden grid lg:grid-cols-12 items-center border border-slate-800 shadow-lg">
           <div className="lg:col-span-7 p-7 sm:p-10 space-y-4">

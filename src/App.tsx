@@ -4,6 +4,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { GlobalSearchModal, WhatsAppShareModal, ToastNotification } from './components/Modals';
+import { recordRecentRoute } from './utils/recentActivity';
 import { HomePage } from './pages/HomePage';
 import { SansadPage } from './pages/SansadPage';
 import { ElectionsPage } from './pages/ElectionsPage';
@@ -18,6 +19,7 @@ import { PanchayatPage } from './pages/PanchayatPage';
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
+    recordRecentRoute(pathname);
     if (hash) {
       const target = document.getElementById(hash.slice(1));
       if (target) {
