@@ -287,7 +287,7 @@ export const HomePage: React.FC = () => {
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-14 sm:pb-20 grid lg:grid-cols-12 gap-10 items-center">
           {/* Left Copy & Search */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-6 min-w-0">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E6F4EE] border border-[#0E7A57]/20 text-[#0E7A57] text-xs font-bold">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>
@@ -321,7 +321,7 @@ export const HomePage: React.FC = () => {
                 onSubmit={handleHeroSearch}
                 className="flex flex-col sm:flex-row gap-2.5 bg-white p-2 rounded-2xl border border-[#E5DFD3] shadow-sm focus-within:border-[#C8501F]"
               >
-                <div className="flex items-center gap-2.5 flex-1 px-2.5">
+                <div className="flex items-center gap-2.5 flex-1 min-w-0 px-2.5">
                   <Search className="w-5 h-5 text-[#C8501F] shrink-0" aria-hidden="true" />
                   <input
                     type="search"
@@ -336,7 +336,7 @@ export const HomePage: React.FC = () => {
                     }}
                     aria-label={t.heroSearchPlaceholder}
                     placeholder={t.heroSearchPlaceholder}
-                    className="w-full py-2 text-sm text-[#13233A] placeholder-[#526176]/70 focus:outline-none"
+                    className="w-full min-w-0 py-2 text-sm text-[#13233A] placeholder-[#526176]/70 focus:outline-none"
                   />
                 </div>
                 <button
@@ -542,7 +542,7 @@ export const HomePage: React.FC = () => {
           </div>
 
           {/* Right: Live 540 MP Lok Sabha Hemicycle */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 min-w-0">
             <LokSabhaHemicycle />
           </div>
         </div>

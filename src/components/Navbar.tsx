@@ -148,8 +148,8 @@ export const Navbar: React.FC = () => {
 
         {/* Trust Micro-Ribbon + Counting Day Switcher */}
         <div className="border-t border-[#E5DFD3]/70 bg-white/70">
-          <div className="max-w-[1400px] mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-3 text-[11px] text-[#526176]">
-            <div className="flex items-center gap-3 sm:gap-5 overflow-x-auto no-scrollbar whitespace-nowrap">
+          <div className="max-w-[1400px] mx-auto px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2 sm:gap-3 text-[11px] text-[#526176] min-w-0">
+            <div className="flex items-center gap-3 sm:gap-5 overflow-x-auto no-scrollbar whitespace-nowrap min-w-0">
               <span className="inline-flex items-center gap-1 font-medium">
                 <CheckCircle2 className="w-3 h-3 text-[#0E7A57] shrink-0" aria-hidden="true" />
                 {t.trustRibbonEci}

@@ -418,7 +418,7 @@ export const CitizenVerificationQaSection: React.FC = () => {
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6">
       <div className="bg-[#FAF8F4] border border-[#E5DFD3] rounded-3xl p-5 sm:p-7 grid lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 space-y-3 flex flex-col justify-between">
+        <div className="lg:col-span-5 min-w-0 space-y-3 flex flex-col justify-between">
           <div className="space-y-2.5">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[#0E7A57] flex items-center gap-1.5">
               <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -452,7 +452,7 @@ export const CitizenVerificationQaSection: React.FC = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+        <div className="lg:col-span-7 min-w-0 flex flex-col justify-between gap-4">
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-5 sm:p-6 space-y-3.5 shadow-2xs">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
               {lang === 'hi' ? 'स्पष्ट उत्तर' : 'Direct Verified Answer'}

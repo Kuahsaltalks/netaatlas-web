@@ -248,17 +248,17 @@ export const IndiaInteractiveMap: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap sm:flex-wrap max-w-full">
           <div
             role="group"
             aria-label={lang === 'hi' ? 'मानचित्र रंग मोड' : 'Map coloring mode'}
-            className="flex bg-[#F2EEE7] p-1 rounded-xl border border-[#E5DFD3] text-xs font-semibold"
+            className="flex bg-[#F2EEE7] p-0.5 sm:p-1 rounded-xl border border-[#E5DFD3] text-[11px] sm:text-xs font-semibold shrink-0"
           >
             <button
               type="button"
               aria-pressed={mode === 'coverage'}
               onClick={() => setMode('coverage')}
-              className={`px-3 py-1.5 min-h-[36px] rounded-lg transition ${
+              className={`px-2 sm:px-3 py-1.5 min-h-[34px] sm:min-h-[36px] rounded-lg transition whitespace-nowrap ${
                 mode === 'coverage' ? 'bg-white text-[#13233A] shadow-2xs' : 'text-[#526176] hover:text-[#13233A]'
               }`}
             >
@@ -268,7 +268,7 @@ export const IndiaInteractiveMap: React.FC = () => {
               type="button"
               aria-pressed={mode === 'party'}
               onClick={() => setMode('party')}
-              className={`px-3 py-1.5 min-h-[36px] rounded-lg transition ${
+              className={`px-2 sm:px-3 py-1.5 min-h-[34px] sm:min-h-[36px] rounded-lg transition whitespace-nowrap ${
                 mode === 'party' ? 'bg-white text-[#13233A] shadow-2xs' : 'text-[#526176] hover:text-[#13233A]'
               }`}
             >
@@ -276,13 +276,13 @@ export const IndiaInteractiveMap: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-1 bg-[#F2EEE7] p-1 rounded-xl border border-[#E5DFD3]">
+          <div className="flex items-center gap-0.5 sm:gap-1 bg-[#F2EEE7] p-0.5 sm:p-1 rounded-xl border border-[#E5DFD3] shrink-0">
             <button
               type="button"
               onClick={handleZoomOut}
               disabled={zoom <= 1}
               aria-label={lang === 'hi' ? 'ज़ूम कम करें' : 'Zoom out'}
-              className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-white disabled:opacity-40 text-[#13233A] transition"
+              className="p-1.5 sm:p-2 min-w-[32px] sm:min-w-[36px] min-h-[34px] sm:min-h-[36px] flex items-center justify-center rounded-lg hover:bg-white disabled:opacity-40 text-[#13233A] transition"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
@@ -291,7 +291,7 @@ export const IndiaInteractiveMap: React.FC = () => {
               onClick={handleZoomIn}
               disabled={zoom >= 1.6}
               aria-label={lang === 'hi' ? 'ज़ूम बढ़ाएँ' : 'Zoom in'}
-              className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-white disabled:opacity-40 text-[#13233A] transition"
+              className="p-1.5 sm:p-2 min-w-[32px] sm:min-w-[36px] min-h-[34px] sm:min-h-[36px] flex items-center justify-center rounded-lg hover:bg-white disabled:opacity-40 text-[#13233A] transition"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
@@ -300,7 +300,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                 type="button"
                 onClick={handleResetView}
                 aria-label={lang === 'hi' ? 'मानचित्र रीसेट करें' : 'Reset map view'}
-                className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-white text-[#C8501F] transition"
+                className="p-1.5 sm:p-2 min-w-[32px] sm:min-w-[36px] min-h-[34px] sm:min-h-[36px] flex items-center justify-center rounded-lg hover:bg-white text-[#C8501F] transition"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -312,7 +312,7 @@ export const IndiaInteractiveMap: React.FC = () => {
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         {/* Map SVG Canvas + Illustrated Cultural Picture Card Overlay */}
         <div
-          className="lg:col-span-7 bg-[#FAF8F4] rounded-2xl border border-[#E5DFD3] p-3 relative overflow-hidden"
+          className="lg:col-span-7 min-w-0 bg-[#FAF8F4] rounded-2xl border border-[#E5DFD3] p-2.5 sm:p-3 relative overflow-hidden"
           onMouseLeave={() => setHoveredSlug(null)}
         >
           {/* Floating Status Pill Top-Left */}
@@ -325,12 +325,17 @@ export const IndiaInteractiveMap: React.FC = () => {
             ) : (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#E5DFD3] text-[#526176] text-[11px] font-semibold">
                 <Sparkles className="w-3 h-3 text-[#C8501F]" aria-hidden="true" />
-                {lang === 'hi' ? 'होवर: संस्कृति चित्र · क्लिक: लॉक' : 'Hover: Cultural Picture Cards · Click: Lock'}
+                <span className="hidden lg:inline">
+                  {lang === 'hi' ? 'होवर: संस्कृति चित्र · क्लिक: लॉक' : 'Hover: Cultural Picture Cards · Click: Lock'}
+                </span>
+                <span className="lg:hidden">
+                  {lang === 'hi' ? 'किसी राज्य पर टैप करें' : 'Tap any state below'}
+                </span>
               </span>
             )}
           </div>
 
-          <div className="relative max-w-[460px] mx-auto">
+          <div className="relative max-w-[310px] sm:max-w-[460px] mx-auto">
             <div
               className={`flex justify-center transition-transform duration-150 ease-out ${
                 zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''
@@ -591,7 +596,7 @@ export const IndiaInteractiveMap: React.FC = () => {
         </div>
 
         {/* Selected / Locked State Panel */}
-        <div ref={detailsPanelRef} id="state-details-panel" className="lg:col-span-5 space-y-4 scroll-mt-20">
+        <div ref={detailsPanelRef} id="state-details-panel" className="lg:col-span-5 min-w-0 space-y-4 scroll-mt-20">
           <div className="bg-[#FAF8F4] border border-[#E5DFD3] rounded-2xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-2 flex-wrap">
               <div>
