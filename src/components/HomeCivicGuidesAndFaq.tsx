@@ -71,10 +71,10 @@ const HOME_FAQS = [
     aHi: 'नक्शे पर अपने राज्य पर टैप करें। राज्य लॉक होते ही नक्शे के ठीक नीचे "सीटें देखें →" का बटन अपने आप उस राज्य के लिए अपडेट हो जाता है — बस उसे दबाएँ।',
   },
   {
-    qEn: 'How do the "Remind Me" and Calendar Download (.ics) buttons work without signing in?',
-    qHi: 'बिना अकाउंट बनाए "रिमाइंडर लगाएँ" और कैलेंडर डाउनलोड कैसे काम करता है?',
-    aEn: 'Clicking "Remind Me" saves seats and election cycles securely inside your own browser storage on this device, while clicking the calendar icon downloads a standard .ics calendar event for Google Calendar, Apple Calendar, or Outlook.',
-    aHi: '"रिमाइंडर लगाएँ" आपके ब्राउज़र की लोकल स्टोरेज में वॉचलिस्ट सेव करता है, और कैलेंडर आइकन पर क्लिक करने से आपके फ़ोन/कंप्यूटर कैलेंडर के लिए .ics रिमाइंडर फाइल डाउनलोड हो जाती है।',
+    qEn: 'How can I follow a constituency or representative without creating an account?',
+    qHi: 'बिना अकाउंट बनाए अपनी सीट या नेता का रिकॉर्ड कैसे सेव रखें?',
+    aEn: 'On any constituency (/seat/...) or representative profile (/neta/...) page, click "Follow Seat Alert". Chunav Plus saves it securely in your browser on this device so you can jump back to it from the Home bar.',
+    aHi: 'किसी भी सीट या नेता प्रोफ़ाइल पेज पर "अलर्ट फॉलो करें" बटन दबाएँ। यह सीधे आपके डिवाइस ब्राउज़र में सेव हो जाता है ताकि अगली बार होम पेज से ही एक क्लिक में खुल सके।',
   },
   {
     qEn: 'Can citizens report an outdated or misspelled constituency entry?',

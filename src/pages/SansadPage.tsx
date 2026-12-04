@@ -362,6 +362,12 @@ export const SansadPage: React.FC = () => {
               <Copy className="w-3.5 h-3.5" />
               {t.copyLink}
             </button>
+            <Link
+              to="/netas?house=MP&cases=true"
+              className="inline-flex items-center gap-2 px-4 min-h-[40px] py-2 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition shadow-sm"
+            >
+              {lang === 'hi' ? 'केस व फॉर्म-26 से फ़िल्टर करें →' : 'Filter by Criminal Cases & Affidavits →'}
+            </Link>
           </div>
         </div>
       </section>

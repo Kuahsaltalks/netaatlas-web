@@ -16,9 +16,9 @@ import { RepresentativeFinder } from '../components/RepresentativeFinder';
 import { IndiaInteractiveMap } from '../components/IndiaInteractiveMap';
 import { LokSabhaHemicycle } from '../components/LokSabhaHemicycle';
 import {
-  CitizenJourneyFlowDiagram,
-  CitizenQuickCheckHub,
+  CitizenVerificationQaSection,
   RecentAndWatchlistStrip,
+  SwarnStyleCheckLauncher,
 } from '../components/HomeFunnelShowcase';
 import { HomeCivicGuidesAndFaq } from '../components/HomeCivicGuidesAndFaq';
 import {
@@ -516,6 +516,28 @@ export const HomePage: React.FC = () => {
               >
                 {lang === 'hi' ? 'बोरनाडी ग्राम पंचायत' : 'Bornadi GP (Pali)'}
               </Link>
+              <Link
+                to="/netas?house=MP&cases=true"
+                className="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-full bg-amber-50 border border-amber-300 hover:border-[#C8501F] text-amber-900 font-semibold transition shadow-2xs"
+              >
+                {lang === 'hi' ? 'केस वाले सांसद (फॉर्म 26)' : 'MPs With Cases (Form 26)'}
+              </Link>
+            </div>
+
+            {/* 3-Second New-Visitor Value Checklist */}
+            <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-[#526176]">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0E7A57] shrink-0" aria-hidden="true" />
+                {lang === 'hi' ? 'विजेता व वोट अंतर' : 'Who won & vote margin'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0E7A57] shrink-0" aria-hidden="true" />
+                {lang === 'hi' ? 'संपत्ति व घोषित कोर्ट केस' : 'Assets & Form 26 court cases'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0E7A57] shrink-0" aria-hidden="true" />
+                {lang === 'hi' ? 'गाँव से सांसद तक चैन' : 'Village → MLA → MP trace'}
+              </span>
             </div>
           </div>
 
@@ -666,138 +688,21 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. RECENTLY VIEWED & SAVED WATCHLIST STRIP */}
+      {/* 2. RECENTLY OPENED & SAVED SEATS STRIP */}
       <RecentAndWatchlistStrip />
 
-      {/* 3. INTERACTIVE REPRESENTATIVE FINDER */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6">
-        <RepresentativeFinder />
-      </section>
-
-      {/* 4. INTERACTIVE INDIA POLITICAL MAP (Positioned directly above Three Civic Tiers) */}
+      {/* 3. INTERACTIVE INDIA POLITICAL ATLAS (Single visual map across entire site) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
         <IndiaInteractiveMap />
       </section>
 
-      {/* 5. THREE CIVIC TIERS CARDS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 className="font-editorial text-3xl text-[#13233A]">{t.whatsNextTitle}</h2>
-          <Link to="/elections" className="text-xs font-bold text-[#C8501F] hover:underline">
-            {lang === 'hi' ? 'पूर्ण चुनाव केंद्र देखें →' : 'View Full Election Hub →'}
-          </Link>
-        </div>
+      {/* 4. WHAT WOULD YOU LIKE TO CHECK? (Swarn-Siddhi Task & Micro-Filter Hub) */}
+      <SwarnStyleCheckLauncher />
 
-        <div className="grid md:grid-cols-3 gap-6">
-          <Link
-            to="/sansad"
-            className="group bg-white border border-[#E5DFD3] rounded-2xl overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col"
-          >
-            <div className="h-44 overflow-hidden bg-[#F2EEE7]">
-              <img
-                src="/images/sansad-banner.jpg"
-                alt={lang === 'hi' ? 'भारतीय संसद भवन' : 'Parliament of India Sansad Bhavan'}
-                className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-              />
-            </div>
-            <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
-                  {lang === 'hi' ? 'राष्ट्रीय संसद' : 'National Parliament'}
-                </div>
-                <h3 className="font-bold text-lg text-[#13233A] mt-1">
-                  {lang === 'hi'
-                    ? `संसद — सभी ${meta?.totalSittingMps ?? 540} वर्तमान सांसद`
-                    : `Sansad — All ${meta?.totalSittingMps ?? 540} Sitting MPs`}
-                </h3>
-                <p className="text-xs text-[#526176] mt-1 leading-relaxed">
-                  {lang === 'hi'
-                    ? '2024 लोक सभा और उप-चुनाव परिणाम, दलवार संख्या, और फॉर्म 26 हलफनामे व घोषित मामले।'
-                    : 'Real 2024 Lok Sabha & bye-election tallies, party composition, and linked Form 26 criminal case records.'}
-                </p>
-              </div>
-              <div className="text-xs font-bold text-[#C8501F] flex items-center gap-1">
-                {lang === 'hi' ? 'संसद निर्देशिका खोलें' : 'Open Sansad Directory'}{' '}
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </div>
-            </div>
-          </Link>
-
-          <Link
-            to="/panchayat"
-            className="group bg-white border border-[#E5DFD3] rounded-2xl overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col"
-          >
-            <div className="h-44 overflow-hidden bg-[#F2EEE7]">
-              <img
-                src="/images/panchayat-chaupal.jpg"
-                alt={lang === 'hi' ? 'ग्राम पंचायत चौपाल' : 'Rural Indian Gram Panchayat chaupal'}
-                className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-              />
-            </div>
-            <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#0E7A57]">
-                  {lang === 'hi' ? 'पंचायती राज व गाँव' : 'Panchayati Raj & Villages'}
-                </div>
-                <h3 className="font-bold text-lg text-[#13233A] mt-1">
-                  {lang === 'hi'
-                    ? '23,450+ सरपंच और ग्राम रिकॉर्ड'
-                    : '23,450+ Sarpanch & Village Records'}
-                </h3>
-                <p className="text-xs text-[#526176] mt-1 leading-relaxed">
-                  {lang === 'hi'
-                    ? '6.77 लाख+ LGD गाँवों व 2.58 लाख पंचायतों को पिनकोड, विधान सभा व राजस्थान और तेलंगाना सरपंच परिणामों से जोड़ें।'
-                    : 'Search 677K+ LGD villages & 258K Panchayats mapped by pincode, Vidhan Sabha, and Rajasthan & Telangana SEC winners.'}
-                </p>
-              </div>
-              <div className="text-xs font-bold text-[#0E7A57] flex items-center gap-1">
-                {lang === 'hi' ? 'सरपंच व ग्राम निर्देशिका देखें' : 'Browse Sarpanch & Village Atlas'}{' '}
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </div>
-            </div>
-          </Link>
-
-          <Link
-            to="/elections"
-            className="group bg-white border border-[#E5DFD3] rounded-2xl overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col"
-          >
-            <div className="h-44 overflow-hidden bg-[#F2EEE7]">
-              <img
-                src="/images/vidhan-sabha.jpg"
-                alt={lang === 'hi' ? 'भारत के राज्य विधान सभा भवन' : 'Indian State Vidhan Sabha Assembly'}
-                className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-              />
-            </div>
-            <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#13233A]">
-                  {lang === 'hi' ? '36 राज्य व केंद्र शासित प्रदेश' : 'All 36 States & UTs'}
-                </div>
-                <h3 className="font-bold text-lg text-[#13233A] mt-1">
-                  {lang === 'hi'
-                    ? `${meta?.assemblyStatesCovered ?? 31} विधान सभा व लोक सभा अभिलेख`
-                    : `${meta?.assemblyStatesCovered ?? 31} Vidhan Sabhas & Lok Sabha Archive`}
-                </h3>
-                <p className="text-xs text-[#526176] mt-1 leading-relaxed">
-                  {lang === 'hi'
-                    ? 'प्रत्येक राज्य की लोक सभा सीटों, ताज़ा विधान सभा विजेताओं (2022–2026) व मत अंतर का विवरण देखें।'
-                    : 'Every state’s parliamentary tally, latest Assembly election results (2022–2026), and seat-level margins.'}
-                </p>
-              </div>
-              <div className="text-xs font-bold text-[#13233A] flex items-center gap-1">
-                {lang === 'hi' ? 'चुनाव परिणाम देखें' : 'Explore Election Results'}{' '}
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </div>
-            </div>
-          </Link>
-        </div>
+      {/* 5. STEP-BY-STEP DROPDOWN FINDER (State -> Level -> Seat) */}
+      <section className="max-w-5xl mx-auto px-4 sm:px-6">
+        <RepresentativeFinder />
       </section>
-
-      {/* 6. VISUAL 5-STEP CITIZEN JOURNEY DIAGRAM & CALENDAR REMINDER HUB */}
-      <CitizenJourneyFlowDiagram />
-
-      {/* 7. QUICK CITIZEN VERIFICATION DIRECTORY & INSTANT Q&A */}
-      <CitizenQuickCheckHub />
 
       {/* 5. REAL VERIFIED HIGHLIGHTS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
@@ -854,57 +759,10 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 6. EXPLORE ALL 36 STATES & UTs */}
-      {statesSummary.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-editorial text-2xl sm:text-3xl text-[#13233A]">
-                {lang === 'hi' ? 'राज्यों व सीट रिकॉर्ड को देखें' : 'Explore States & Seat Records'}
-              </h2>
-              <p className="text-xs text-[#526176] mt-1">
-                {lang === 'hi'
-                  ? 'सभी 36 राज्यों और केंद्र शासित प्रदेशों की सत्यापित लोक सभा, विधान सभा व पंचायत सीटें।'
-                  : 'Verified Lok Sabha, Assembly, and Panchayat records across all 36 States & Union Territories.'}
-              </p>
-            </div>
-            <Link to="/elections" className="text-xs font-bold text-[#C8501F] hover:underline">
-              {lang === 'hi' ? 'सभी 36 राज्य व UT खोलें →' : 'All 36 States & UTs →'}
-            </Link>
-          </div>
+      {/* 7. FIRST-TIME VOTER Q&A & 3 OFFICIAL VERIFICATION CHECKS */}
+      <CitizenVerificationQaSection />
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {statesSummary.slice(0, 8).map((st) => (
-              <Link
-                key={st.stateSlug}
-                to={`/state/${st.stateSlug}`}
-                className="bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-4 space-y-2 transition shadow-2xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-base text-[#13233A] truncate">{st.state}</span>
-                  <span className="text-[11px] font-mono font-bold text-[#0E7A57] shrink-0">
-                    {st.totalRecords} {lang === 'hi' ? 'सीटें' : 'seats'}
-                  </span>
-                </div>
-                <div className="text-xs text-[#526176]">
-                  {st.lsSeats} {lang === 'hi' ? 'लोक सभा' : 'Lok Sabha'}
-                  {st.vsSeats
-                    ? ` · ${st.vsSeats} ${lang === 'hi' ? 'विधान सभा' : 'Assembly'} (${st.latestAssemblyYear})`
-                    : ''}
-                </div>
-                <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between text-[11px] font-semibold">
-                  <span className="text-[#13233A]">
-                    {lang === 'hi' ? 'ECI सत्यापित' : 'ECI Verified'}
-                  </span>
-                  <span className="text-[#C8501F]">{lang === 'hi' ? 'खोलें →' : 'Explore →'}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 10. CIVIC LEARNING GUIDES & VOTER FAQ ACCORDION */}
+      {/* 8. CIVIC LEARNING GUIDES & VOTER FAQ ACCORDION */}
       <HomeCivicGuidesAndFaq />
 
       {/* 11. EDITORIAL TRUST & METHODOLOGY BLOCK */}

@@ -7,7 +7,6 @@ import {
   loadSansad,
   SansadParty,
 } from '../services/dataLoader';
-import { IndiaInteractiveMap } from '../components/IndiaInteractiveMap';
 import { useApp } from '../context/AppContext';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
@@ -531,8 +530,7 @@ export const ElectionsPage: React.FC = () => {
           )}
         </section>
 
-        <IndiaInteractiveMap />
-
+        {/* Historical Lok Sabha Timeline Table */}
         <section className="bg-white border border-[#E5DFD3] rounded-2xl overflow-hidden shadow-xs min-w-0">
           <div className="px-5 py-4 border-b border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#13233A]">{t.historyTitle}</h2>

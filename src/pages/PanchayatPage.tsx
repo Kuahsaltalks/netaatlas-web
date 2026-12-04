@@ -1006,7 +1006,7 @@ export const PanchayatPage: React.FC = () => {
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
-                  to="/seat/local-2026-rajasthan-bornari"
+                  to="/seat/local-2020-rajasthan-bornadi"
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[40px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs sm:text-sm font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 >
                   <Award className="w-4 h-4" />

@@ -122,18 +122,20 @@ export const CivicNextStepsSection: React.FC<CivicNextStepsSectionProps> = ({
   if (cards.length === 0) return null;
 
   return (
-    <section className="bg-white border border-[#E5DFD3] rounded-3xl p-5 sm:p-7 shadow-2xs space-y-5">
-      <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
-          {lang === 'hi' ? 'अगला चरण · गहन जानकारी' : 'NEXT STEP · EXPLORE FURTHER'}
+    <section className="bg-white border border-[#E5DFD3] rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
+            {lang === 'hi' ? 'अगला कदम' : 'CONTINUE YOUR CHECK'}
+          </span>
+          <h2 className="font-editorial text-lg sm:text-xl font-semibold text-[#13233A]">
+            {lang === 'hi' ? headingHi : headingEn}
+          </h2>
         </div>
-        <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A] mt-0.5">
-          {lang === 'hi' ? headingHi : headingEn}
-        </h2>
-        <p className="text-xs sm:text-sm text-[#526176] mt-1">{lang === 'hi' ? subHi : subEn}</p>
+        <p className="text-[11px] text-[#526176] hidden sm:block">{lang === 'hi' ? subHi : subEn}</p>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid sm:grid-cols-3 gap-3">
         {cards.map((card) => {
           const badgeStyle =
             card.accent === 'green'
@@ -152,23 +154,22 @@ export const CivicNextStepsSection: React.FC<CivicNextStepsSectionProps> = ({
             <Link
               key={`${card.to}-${card.titleEn}`}
               to={card.to}
-              className="group bg-[#FAF8F4] hover:bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 transition shadow-2xs hover:shadow-md min-w-0"
+              className="group bg-[#FAF8F4] hover:bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-xl p-3.5 flex items-center justify-between gap-3 transition min-w-0"
             >
-              <div className="space-y-2 min-w-0">
-                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeStyle}`}>
+              <div className="space-y-1 min-w-0">
+                <span className={`inline-block px-2 py-0.5 rounded-full text-[9.5px] font-bold ${badgeStyle}`}>
                   {lang === 'hi' ? card.badgeHi : card.badgeEn}
                 </span>
-                <h3 className="font-bold text-base text-[#13233A] group-hover:text-[#C8501F] transition leading-snug">
+                <h3 className="font-bold text-sm text-[#13233A] group-hover:text-[#C8501F] transition leading-snug truncate">
                   {lang === 'hi' ? card.titleHi : card.titleEn}
                 </h3>
-                <p className="text-xs text-[#526176] leading-relaxed">
+                <p className="text-[11px] text-[#526176] line-clamp-1">
                   {lang === 'hi' ? card.descHi : card.descEn}
                 </p>
               </div>
-              <div className={`pt-2 border-t border-[#E5DFD3] inline-flex items-center justify-between text-xs font-bold ${btnStyle}`}>
-                <span>{lang === 'hi' ? card.ctaHi : card.ctaEn}</span>
-                <ArrowRight className="w-4 h-4 shrink-0 group-hover:translate-x-0.5 transition" aria-hidden="true" />
-              </div>
+              <span className={`shrink-0 inline-flex items-center gap-1 text-xs font-bold ${btnStyle}`}>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition" aria-hidden="true" />
+              </span>
             </Link>
           );
         })}
