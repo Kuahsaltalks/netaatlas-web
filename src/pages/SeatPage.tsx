@@ -301,7 +301,8 @@ export const SeatPage: React.FC = () => {
 
   const isFollowed = alerts.includes(seat.slug);
   const isVacantSeat = Boolean(vacantEntry) || seat.status === 'vacant';
-  const liveUrl = `https://netaatlas-web.vercel.app/seat/${seat.slug}`;
+  const liveOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://chunavplus.com';
+  const liveUrl = `${liveOrigin}/seat/${seat.slug}`;
   const safeAffidavitUrl = seat.affidavit?.affidavitUrl ? safeHttpUrl(seat.affidavit.affidavitUrl) : null;
   const hasNotaRow = seat.candidates.some(
     (c) => c.isNota || c.party === 'NOTA' || c.party === 'OTH / NOTA'
