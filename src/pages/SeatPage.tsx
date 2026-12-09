@@ -25,6 +25,7 @@ import {
   safeHttpUrl,
   VacantSeat,
 } from '../services/dataLoader';
+import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { useApp } from '../context/AppContext';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
@@ -315,6 +316,16 @@ export const SeatPage: React.FC = () => {
   const isVacantSeat = Boolean(vacantEntry) || seat.status === 'vacant';
   const liveUrl = `https://chunavplus.com/seat/${seat.slug}`;
   const safeAffidavitUrl = seat.affidavit?.affidavitUrl ? safeHttpUrl(seat.affidavit.affidavitUrl) : null;
+  // Number candidates 1..n by votes; NOTA comes last with no number (data rule 6).
+  const isNotaRow = (c: { isNota?: boolean; party: string }) =>
+    Boolean(c.isNota) || c.party === 'NOTA' || c.party === 'OTH / NOTA';
+  const rankedCandidates = [
+    ...seat.candidates
+      .filter((c) => !isNotaRow(c))
+      .sort((a, b) => (b.votesNum ?? -1) - (a.votesNum ?? -1))
+      .map((c, i) => ({ ...c, rank: i + 1, displayRank: String(i + 1) })),
+    ...seat.candidates.filter(isNotaRow).map((c) => ({ ...c, rank: 0, displayRank: '' })),
+  ];
   const hasNotaRow = seat.candidates.some(
     (c) => c.isNota || c.party === 'NOTA' || c.party === 'OTH / NOTA'
   );
@@ -551,8 +562,10 @@ export const SeatPage: React.FC = () => {
                   {seat.leaderName}
                 </div>
               )}
+              <div className="pt-1">
+                <PartyBadge code={seat.leaderParty} size={44} />
+              </div>
               <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#526176]">
-                <span>{seat.leaderParty}</span>
                 {winnerProfileId && (
                   <Link
                     to={`/neta/${winnerProfileId}`}
@@ -678,8 +691,8 @@ export const SeatPage: React.FC = () => {
           <div className="border border-[#E5DFD3] rounded-2xl overflow-hidden min-w-0">
             {/* Mobile Stacked Cards (390px friendly, zero horizontal clipping) */}
             <div className="sm:hidden divide-y divide-[#E5DFD3]">
-              {seat.candidates.map((c) => {
-                const followKey = `${seat.slug}-${c.rank}`;
+              {rankedCandidates.map((c) => {
+                const followKey = `${seat.slug}-${c.name}`;
                 const isCandFollowed = alerts.includes(followKey);
                 const clampedShare = c.share !== null ? Math.min(100, Math.max(0, c.share)) : null;
 
@@ -691,7 +704,7 @@ export const SeatPage: React.FC = () => {
                     <div className="flex items-start justify-between gap-2 min-w-0">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                          <span className="font-mono text-[#526176]">#{c.rank}</span>
+                          {c.displayRank && <span className="font-mono text-[#526176]">#{c.displayRank}</span>}
                           {c.isWinner && (
                             <span className="px-2 py-0.5 rounded-full bg-[#0E7A57] text-white text-[10px] font-bold">
                               {t.winnerPill}
@@ -701,9 +714,8 @@ export const SeatPage: React.FC = () => {
                         <div className="font-bold text-sm text-[#13233A] break-words mt-0.5">
                           {c.name}
                         </div>
-                        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#526176] mt-0.5">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.partyColor }} />
-                          <span>{c.party}</span>
+                        <div className="mt-1">
+                          <PartyBadge code={c.party} size={30} />
                         </div>
                       </div>
                       <button
@@ -759,14 +771,14 @@ export const SeatPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5DFD3]">
-                  {seat.candidates.map((c) => {
-                    const followKey = `${seat.slug}-${c.rank}`;
+                  {rankedCandidates.map((c) => {
+                    const followKey = `${seat.slug}-${c.name}`;
                     const isCandFollowed = alerts.includes(followKey);
                     const clampedShare = c.share !== null ? Math.min(100, Math.max(0, c.share)) : null;
 
                     return (
                       <tr key={`${c.rank}-${c.name}`} className={c.isWinner ? 'bg-[#E6F4EE]/35' : ''}>
-                        <td className="px-4 py-3 font-mono text-xs text-[#526176]">{c.rank}</td>
+                        <td className="px-4 py-3 font-mono text-xs text-[#526176]">{c.displayRank}</td>
                         <td className="px-4 py-3 font-bold text-[#13233A]">
                           {c.name}
                           {c.isWinner && (
@@ -776,10 +788,7 @@ export const SeatPage: React.FC = () => {
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.partyColor }} />
-                            {c.party}
-                          </span>
+                          <PartyBadge code={c.party} size={30} />
                         </td>
                         <td className="px-4 py-3 text-right font-mono font-semibold">{c.votes ?? '—'}</td>
                         <td className="px-4 py-3">
@@ -857,9 +866,7 @@ export const SeatPage: React.FC = () => {
                       {ns.level} {ns.year}
                       {ns.constituencyNo > 0 ? ` · #${ns.constituencyNo}` : ''}
                     </span>
-                    <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[#13233A] shrink-0 max-w-[90px] truncate">
-                      {ns.leaderParty}
-                    </span>
+                    <PartyBadge code={ns.leaderParty} size={22} className="shrink-0 max-w-[110px]" />
                   </div>
                   <div className="font-bold text-sm text-[#13233A] group-hover:text-[#C8501F] transition truncate">
                     {ns.title}

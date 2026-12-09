@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { loadSansad, SansadParty } from '../services/dataLoader';
+import { PartySymbol } from './PartyBadge';
 import { useApp } from '../context/AppContext';
 
 const FALLBACK_PARTIES: SansadParty[] = [
@@ -131,7 +132,7 @@ export const LokSabhaHemicycle: React.FC = () => {
             to={`/sansad?party=${encodeURIComponent(p.code)}`}
             className="inline-flex items-center gap-1.5 hover:underline"
           >
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
+            <PartySymbol code={p.code} size={22} />
             <span className="text-[#526176]">{p.code}</span>
             <strong className="text-[#13233A]">{p.seats}</strong>
           </Link>

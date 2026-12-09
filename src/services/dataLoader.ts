@@ -1,3 +1,4 @@
+import { applyPartyRules } from '../data/party';
 export interface MetaSnapshot {
   generatedAt: string;
   checkedLabel: string;
@@ -239,7 +240,7 @@ async function fetchJson<T>(path: string): Promise<T> {
   if (cache[path]) return cache[path] as T;
   const res = await fetch(path);
   if (!res.ok) throw new Error(`Failed to fetch ${path}: ${res.status}`);
-  const data = (await res.json()) as T;
+  const data = applyPartyRules((await res.json()) as T);
   cache[path] = data;
   return data;
 }

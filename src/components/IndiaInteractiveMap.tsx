@@ -18,6 +18,7 @@ import { CulturalMotifArtwork } from './CulturalIcons';
 import { CulturalPointerScene } from './CulturalPointerVisuals';
 import { useApp } from '../context/AppContext';
 import { translations } from '../i18n/translations';
+import { PartySymbol } from './PartyBadge';
 import {
   AssemblyStateSummary,
   loadAssemblyLatest,
@@ -713,7 +714,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                       key={p.party}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[11px] font-bold text-[#13233A]"
                     >
-                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color }} />
+                      <PartySymbol code={p.party} size={22} />
                       {p.party}: {p.seats}
                     </span>
                   ))}

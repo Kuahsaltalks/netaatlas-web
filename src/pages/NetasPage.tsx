@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Search, Users, Landmark, Award, Scale, MapPinned, RefreshCw, ArrowRight } from 'lucide-react';
 import { loadMlas, loadSansad, RealMLA, RealMP } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 interface UnifiedLeaderCard {
@@ -556,13 +557,7 @@ export const NetasPage: React.FC = () => {
                         #{l.constituencyNo} {l.seat}, {l.state}
                       </div>
                     </div>
-                    <span
-                      title={l.party}
-                      className="max-w-[125px] sm:max-w-[165px] truncate px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 text-white"
-                      style={{ backgroundColor: l.color }}
-                    >
-                      {l.party}
-                    </span>
+                    <PartyBadge code={l.party} size={30} showFull={false} className="shrink-0 max-w-[150px]" />
                   </div>
                   <div className="pt-2 border-t border-[#E5DFD3]/70 flex items-center justify-between gap-2 text-[11px] font-bold text-[#C8501F] min-w-0">
                     <span className="truncate">{t.viewCardHint}</span>

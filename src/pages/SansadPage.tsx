@@ -10,6 +10,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { loadSansad, SansadSnapshot } from '../services/dataLoader';
+import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { useApp } from '../context/AppContext';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
@@ -461,7 +462,7 @@ export const SansadPage: React.FC = () => {
                     : 'bg-[#FAF8F4] text-[#13233A] border-[#E5DFD3] hover:border-[#13233A]'
                 }`}
               >
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
+                <PartySymbol code={p.code} size={22} />
                 <span>{p.code}</span>
                 <strong className="opacity-80">{p.seats}</strong>
               </button>
@@ -645,7 +646,7 @@ export const SansadPage: React.FC = () => {
                       title={m.party}
                       className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4EFE6] text-[11px] font-bold text-[#13233A] shrink-0 max-w-[135px] truncate"
                     >
-                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
+                      <PartySymbol code={m.party} size={22} />
                       <span className="truncate">{m.party}</span>
                     </span>
                   </div>
@@ -726,7 +727,7 @@ export const SansadPage: React.FC = () => {
                         title={m.party}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#F4EFE6] text-xs font-bold shrink-0 max-w-[130px] truncate"
                       >
-                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
+                        <PartySymbol code={m.party} size={22} />
                         <span className="truncate">{m.party}</span>
                       </span>
                     </div>
@@ -795,7 +796,7 @@ export const SansadPage: React.FC = () => {
                           </td>
                           <td className="px-4 py-3">
                             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#F4EFE6] text-xs font-bold">
-                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: m.color }} />
+                              <PartySymbol code={m.party} size={22} />
                               {m.party}
                             </span>
                           </td>

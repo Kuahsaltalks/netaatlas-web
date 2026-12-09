@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { loadMlas, loadSansad, RealMLA, RealMP, safeHttpUrl } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 interface NeighborLeader {
@@ -471,9 +472,18 @@ export const NetaProfilePage: React.FC = () => {
                 {targetName}
               </h1>
               <p className="text-sm text-[#526176]">
-                {mp ? `PC #${mp.constituencyNo}` : `AC #${mla!.constituencyNo}`} · {targetSeat}, {targetState} ·{' '}
-                <strong>{mp ? `${mp.partyFull} (${targetParty})` : targetParty}</strong>
+                {mp
+                  ? lang === 'hi'
+                    ? `लोकसभा सीट ${mp.constituencyNo}`
+                    : `Lok Sabha seat ${mp.constituencyNo}`
+                  : lang === 'hi'
+                    ? `विधानसभा सीट ${mla!.constituencyNo}`
+                    : `Assembly seat ${mla!.constituencyNo}`}{' '}
+                · {targetSeat}, {targetState}
               </p>
+              <div className="pt-2">
+                <PartyBadge code={targetParty} size={44} />
+              </div>
             </div>
           </div>
 
@@ -750,12 +760,7 @@ export const NetaProfilePage: React.FC = () => {
                       #{nl.constituencyNo} {nl.seat}
                     </div>
                   </div>
-                  <span
-                    className="px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white shrink-0 max-w-[110px] truncate"
-                    style={{ backgroundColor: nl.color }}
-                  >
-                    {nl.party}
-                  </span>
+                  <PartyBadge code={nl.party} size={22} className="shrink-0 max-w-[130px]" />
                 </div>
                 <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between gap-2 text-[11px] font-bold tabular">
                   <span className="text-[#0E7A57] truncate">{nl.margin || '—'}</span>

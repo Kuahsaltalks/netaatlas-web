@@ -12,6 +12,7 @@ import {
   StateSummaryMeta,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 const QUICK_STATE_SWITCHER = [
@@ -448,12 +449,7 @@ export const StatePage: React.FC = () => {
                             {t.vacantBadge}
                           </span>
                         )}
-                        <span
-                          title={s.leaderParty}
-                          className="px-2 py-0.5 rounded bg-[#F4EFE6] text-[#13233A] max-w-[110px] truncate"
-                        >
-                          {s.leaderParty}
-                        </span>
+                        <PartyBadge code={s.leaderParty} size={22} className="max-w-[130px]" />
                       </div>
                     </div>
 
