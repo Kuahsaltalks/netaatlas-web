@@ -399,7 +399,7 @@ export const SansadPage: React.FC = () => {
           </div>
 
           <div className="space-y-1.5">
-            <div className="relative h-5 text-[10px] font-bold text-[#13233A] tabular">
+            <div className="relative h-5 text-xs font-bold text-[#13233A] tabular">
               <span
                 className="absolute -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded bg-[#F4EFE6] border border-[#E5DFD3]"
                 style={{ left: `${majorityPct}%` }}
@@ -497,7 +497,7 @@ export const SansadPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="text-xs text-[#526176] truncate">{v.state}</div>
-                  <div className="text-[11px] text-[#526176] pt-1 border-t border-[#E5DFD3]">
+                  <div className="text-xs text-[#526176] pt-1 border-t border-[#E5DFD3]">
                     {t.winner2024} <strong>{v.formerMember}</strong> ({v.formerParty})
                   </div>
                 </Link>
@@ -627,7 +627,7 @@ export const SansadPage: React.FC = () => {
                 >
                   <div className="flex items-start justify-between gap-2 min-w-0">
                     <div className="min-w-0">
-                      <div className="text-[11px] font-semibold text-[#526176] tabular truncate">
+                      <div className="text-xs font-semibold text-[#526176] tabular truncate">
                         {m.constituencyNo ? `PC #${m.constituencyNo} · ` : ''}
                         {m.state}
                       </div>
@@ -644,7 +644,7 @@ export const SansadPage: React.FC = () => {
                     </div>
                     <span
                       title={m.party}
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4EFE6] text-[11px] font-bold text-[#13233A] shrink-0 max-w-[135px] truncate"
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4EFE6] text-xs font-bold text-[#13233A] shrink-0 max-w-[135px] truncate"
                     >
                       <PartySymbol code={m.party} size={22} />
                       <span className="truncate">{m.party}</span>
@@ -665,13 +665,13 @@ export const SansadPage: React.FC = () => {
                       >
                         {m.name}
                       </Link>
-                      <div className="text-[11px] text-[#526176] truncate">
+                      <div className="text-xs text-[#526176] truncate">
                         {m.noOfTerms} {m.noOfTerms === 1 ? t.termSingular : t.termPlural} · {m.profession}
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E5DFD3] text-[11px] tabular">
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E5DFD3] text-xs tabular">
                     <div className="min-w-0">
                       <div className="text-[#526176]">{t.marginLabel}</div>
                       <div className="font-bold text-[#0E7A57] truncate">{m.margin || '—'}</div>
@@ -713,7 +713,7 @@ export const SansadPage: React.FC = () => {
                   <div key={m.id} className="p-4 space-y-2.5 min-w-0">
                     <div className="flex items-start justify-between gap-2 min-w-0">
                       <div className="min-w-0 flex-1">
-                        <div className="text-[11px] font-mono text-[#526176] truncate">
+                        <div className="text-xs font-mono text-[#526176] truncate">
                           PC #{m.constituencyNo} · {m.seat}, {m.state}
                         </div>
                         <Link
@@ -765,12 +765,12 @@ export const SansadPage: React.FC = () => {
 
               {/* Desktop & Tablet Table */}
               <div className="hidden sm:block min-w-0">
-                <div className="md:hidden px-4 py-2 bg-[#FAF8F4] border-b border-[#E5DFD3] text-[11px] font-semibold text-[#526176]">
+                <div className="md:hidden px-4 py-2 bg-[#FAF8F4] border-b border-[#E5DFD3] text-xs font-semibold text-[#526176]">
                   {t.scrollHint}
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm tabular">
-                    <thead className="bg-[#F4EFE6] border-b border-[#E5DFD3] text-[11px] uppercase text-[#526176]">
+                    <thead className="bg-[#F4EFE6] border-b border-[#E5DFD3] text-xs uppercase text-[#526176]">
                       <tr>
                         <th className="px-4 py-3 font-bold">{t.colPc}</th>
                         <th className="px-4 py-3 font-bold">{t.colMp}</th>
@@ -792,7 +792,7 @@ export const SansadPage: React.FC = () => {
                           </td>
                           <td className="px-4 py-3">
                             <div className="font-semibold text-xs">{m.seat}</div>
-                            <div className="text-[11px] text-[#526176]">{m.state}</div>
+                            <div className="text-xs text-[#526176]">{m.state}</div>
                           </td>
                           <td className="px-4 py-3">
                             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#F4EFE6] text-xs font-bold">

@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   MessageCircle,
   FileCheck2,
-  Bell,
   Scale,
   ExternalLink,
   AlertCircle,
@@ -68,7 +67,7 @@ const COPY = {
     ageField: 'Age:',
     privacyNote:
       'Private contact info, residential addresses, and dates of birth are omitted per Chunav Plus privacy standards.',
-    affidavitTitle: 'Form 26 Sworn Affidavit — Case Disclosures',
+    affidavitTitle: 'Court cases (as declared by the candidate)',
     affidavitSub:
       'Self-declared at ECI nomination & published via ADR summary. Pending cases do not imply guilt.',
     affidavitPdfBtn: 'Official ADR / Form 26 PDF',
@@ -142,7 +141,7 @@ const COPY = {
     ageField: 'आयु:',
     privacyNote:
       'Chunav Plus गोपनीयता मानकों के अनुसार निजी संपर्क जानकारी, घर का पता और जन्मतिथि प्रदर्शित नहीं की जाती है।',
-    affidavitTitle: 'फॉर्म 26 शपथपत्र — आपराधिक मामलों का विवरण',
+    affidavitTitle: 'अदालती मामले (उम्मीदवार द्वारा घोषित)',
     affidavitSub:
       'ECI नामांकन के समय स्व-घोषित और ADR सारांश से प्रकाशित। लंबित मामलों का अर्थ दोषसिद्धि नहीं है।',
     affidavitPdfBtn: 'आधिकारिक ADR / फॉर्म 26 PDF',
@@ -193,7 +192,7 @@ function getCleanSeatName(seat: string): string {
 
 export const NetaProfilePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const { setWaPayload, toggleAlert, alerts, lang } = useApp();
+  const { setWaPayload, lang } = useApp();
   const t = COPY[lang === 'hi' ? 'hi' : 'en'];
 
   const [mp, setMp] = useState<RealMP | null>(null);
@@ -400,7 +399,6 @@ export const NetaProfilePage: React.FC = () => {
   const targetVoteShare = (mp ? mp.voteShare : mla!.voteShare) || '—';
   const targetMargin = (mp ? mp.margin : mla!.margin) || '—';
   const targetTurnout = (mp ? mp.turnout : mla!.turnout) || '—';
-  const isFollowed = alerts.includes(targetId);
 
   const safeAffidavitUrl = mp?.affidavitUrl ? safeHttpUrl(mp.affidavitUrl) : null;
   const declaredCasesCount = mp?.declaredCases ?? 0;
@@ -489,15 +487,6 @@ export const NetaProfilePage: React.FC = () => {
 
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => toggleAlert(targetId, targetName)}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] py-2 rounded-xl border text-xs font-bold transition ${
-                isFollowed ? 'bg-[#FDF0E9] border-[#C8501F] text-[#C8501F]' : 'border-[#E5DFD3] text-[#13233A]'
-              }`}
-            >
-              <Bell className="w-3.5 h-3.5" />
-              {isFollowed ? t.following : t.followLeader}
-            </button>
-            <button
               onClick={() =>
                 setWaPayload({
                   title: `${targetName} — ${mp ? 'MP' : 'MLA'} (${targetSeat})`,
@@ -516,7 +505,7 @@ export const NetaProfilePage: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular">
           <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">
+            <div className="text-xs font-bold uppercase text-[#526176]">
               {mp ? t.votes2024 : t.votesYear(mla!.year)}
             </div>
             <div className="text-lg font-extrabold text-[#13233A] mt-0.5">{targetVotes}</div>
@@ -525,15 +514,15 @@ export const NetaProfilePage: React.FC = () => {
             </div>
           </div>
           <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.winMargin}</div>
+            <div className="text-xs font-bold uppercase text-[#526176]">{t.winMargin}</div>
             <div className="text-lg font-extrabold text-[#0E7A57] mt-0.5">{targetMargin}</div>
           </div>
           <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.seatTurnout}</div>
+            <div className="text-xs font-bold uppercase text-[#526176]">{t.seatTurnout}</div>
             <div className="text-lg font-extrabold text-[#13233A] mt-0.5">{targetTurnout}</div>
           </div>
           <div className="p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">
+            <div className="text-xs font-bold uppercase text-[#526176]">
               {mp ? t.lsTerms : hasMlaEdu ? t.educationLabel : t.electionYearLabel}
             </div>
             <div className="text-lg font-extrabold text-[#13233A] mt-0.5">
@@ -560,11 +549,10 @@ export const NetaProfilePage: React.FC = () => {
                 {mp.age ? (
                   <>
                     {' '}
-                    • {t.ageField} <strong>{mp.age}</strong>
+                    • {t.ageField} <strong>{lang === 'hi' ? `${mp.age} (2024 में)` : `${mp.age} (in 2024)`}</strong>
                   </>
                 ) : null}
               </p>
-              <p className="text-[11px] text-[#526176]">{t.privacyNote}</p>
             </div>
 
             {/* Form 26 / ADR Sworn Affidavit Case Disclosure */}
@@ -576,7 +564,7 @@ export const NetaProfilePage: React.FC = () => {
                     <h2 className="font-editorial text-xl font-semibold text-[#13233A]">
                       {t.affidavitTitle}
                     </h2>
-                    <p className="text-[11px] text-[#526176]">{t.affidavitSub}</p>
+                    <p className="text-xs text-[#526176]">{t.affidavitSub}</p>
                   </div>
                 </div>
                 {safeAffidavitUrl && (
@@ -593,11 +581,11 @@ export const NetaProfilePage: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-3 text-center tabular">
                 <div className="p-3 rounded-xl bg-white border border-[#E5DFD3]">
-                  <div className="text-[10px] font-bold uppercase text-[#526176]">{t.declaredCasesLabel}</div>
+                  <div className="text-xs font-bold uppercase text-[#526176]">{t.declaredCasesLabel}</div>
                   <div className="text-xl font-extrabold text-[#13233A]">{declaredCasesCount}</div>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E5DFD3]">
-                  <div className="text-[10px] font-bold uppercase text-[#526176]">{t.seriousChargesLabel}</div>
+                  <div className="text-xs font-bold uppercase text-[#526176]">{t.seriousChargesLabel}</div>
                   <div
                     className={`text-xl font-extrabold ${
                       mp.hasSeriousDeclared ? 'text-[#C8501F]' : 'text-[#0E7A57]'
@@ -607,7 +595,7 @@ export const NetaProfilePage: React.FC = () => {
                   </div>
                 </div>
                 <div className="p-3 rounded-xl bg-white border border-[#E5DFD3]">
-                  <div className="text-[10px] font-bold uppercase text-[#526176]">{t.convictionsLabel}</div>
+                  <div className="text-xs font-bold uppercase text-[#526176]">{t.convictionsLabel}</div>
                   <div className="text-xl font-extrabold text-[#13233A]">{mp.convictionsDeclared ?? 0}</div>
                 </div>
               </div>
@@ -627,7 +615,7 @@ export const NetaProfilePage: React.FC = () => {
                           {t.casePrefix(idx + 1)} {c.status}
                         </span>
                         {c.chargesFramed && (
-                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-xs font-bold">
                             {t.chargesFramed}
                           </span>
                         )}
@@ -660,7 +648,7 @@ export const NetaProfilePage: React.FC = () => {
               <FileCheck2 className="w-4 h-4 text-[#0E7A57]" /> {t.mlaRecordHeader(mla!.year)}
             </div>
             <p className="text-[#526176]">
-              {t.constituencyField} <strong>AC #{mla!.constituencyNo} · {mla!.seat}, {mla!.state}</strong>
+              {t.constituencyField} <strong>{lang === 'hi' ? 'विधानसभा सीट' : 'Assembly seat'} {mla!.constituencyNo} · {mla!.seat}, {mla!.state}</strong>
               {hasMlaGender && (
                 <>
                   {' '}
@@ -684,7 +672,7 @@ export const NetaProfilePage: React.FC = () => {
         )}
 
         <div className="pt-2 border-t border-[#E5DFD3] space-y-3 min-w-0">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#A63E14]">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#A63E14]">
             {t.nextActionsLabel}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -750,7 +738,7 @@ export const NetaProfilePage: React.FC = () => {
               >
                 <div className="flex items-start justify-between gap-2 min-w-0">
                   <div className="min-w-0 space-y-1">
-                    <span className="inline-block px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[10px] font-bold text-[#526176]">
+                    <span className="inline-block px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-xs font-bold text-[#526176]">
                       {nl.house === 'MP' ? t.mpHouseLabel : t.mlaHouseLabel(nl.year)}
                     </span>
                     <div className="font-bold text-sm text-[#13233A] group-hover:text-[#C8501F] transition truncate">
@@ -762,7 +750,7 @@ export const NetaProfilePage: React.FC = () => {
                   </div>
                   <PartyBadge code={nl.party} size={22} className="shrink-0 max-w-[130px]" />
                 </div>
-                <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between gap-2 text-[11px] font-bold tabular">
+                <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between gap-2 text-xs font-bold tabular">
                   <span className="text-[#0E7A57] truncate">{nl.margin || '—'}</span>
                   <span className="inline-flex items-center gap-1 text-[#C8501F] shrink-0">
                     {t.inspectProfileCta} <ArrowRight className="w-3 h-3" />

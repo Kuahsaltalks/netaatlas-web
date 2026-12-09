@@ -100,7 +100,7 @@ export const RepresentativeFinder: React.FC = () => {
             <p className="text-xs text-[#526176]">{t.finderSubtitle}</p>
           </div>
         </div>
-        <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#E6F4EE] text-[#0E7A57]">
+        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#E6F4EE] text-[#0E7A57]">
           {seats.length} {lang === 'hi' ? 'सत्यापित सीटें लोड' : 'Verified Seats Loaded'}
         </span>
       </div>

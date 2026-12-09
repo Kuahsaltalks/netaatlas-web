@@ -19,63 +19,63 @@ export const Footer: React.FC = () => {
               <div className="font-editorial font-extrabold text-white tracking-[-0.025em] text-[1.05rem]">
                 Chunav <span className="text-[#F8C49B]">Plus</span>
               </div>
-              <div className="text-[11px] text-[#E5DFD3]/70">{t.brandTagline}</div>
+              <div className="text-xs text-[#E5DFD3]/70">{t.brandTagline}</div>
             </div>
           </div>
           <p className="text-xs leading-relaxed text-[#E5DFD3]/80">{t.footerNote}</p>
         </div>
 
         <div className="space-y-2 text-xs">
-          <div className="text-white font-bold uppercase tracking-wider text-[11px]">{t.footerDirectory}</div>
-          <ul className="space-y-1.5 text-[#E5DFD3]/80">
+          <div className="text-white font-bold uppercase tracking-wider text-xs">{t.footerDirectory}</div>
+          <ul className="text-sm text-[#E5DFD3]/85">
             <li>
-              <Link to="/villages" className="hover:text-white transition">
-                {lang === 'hi' ? '6.77 लाख+ गाँव व 2.58 लाख पंचायतें' : '677K+ Villages & 258K Panchayats'}
+              <Link to="/villages" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+                {lang === 'hi' ? 'गाँव और पंचायत खोज' : 'Village & panchayat search'}
               </Link>
             </li>
             <li>
-              <Link to="/panchayat" className="hover:text-white transition">
-                {lang === 'hi' ? '23,450+ सरपंच परिणाम (RJ & TS)' : '23,450+ Sarpanch Winners (RJ & TS)'}
+              <Link to="/panchayat" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+                {lang === 'hi' ? 'सरपंच नतीजे (राजस्थान, तेलंगाना)' : 'Sarpanch results (Rajasthan, Telangana)'}
               </Link>
             </li>
             <li>
-              <Link to="/sansad" className="hover:text-white transition">
-                {lang === 'hi' ? 'संसद — 540 वर्तमान सांसद' : 'Sansad — 540 Sitting MPs'}
+              <Link to="/sansad" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+                {lang === 'hi' ? 'लोकसभा के मौजूदा सांसद' : 'Sitting Lok Sabha MPs'}
               </Link>
             </li>
             <li>
-              <Link to="/elections" className="hover:text-white transition">
-                {lang === 'hi' ? 'लोक सभा व 31 विधान सभा अभिलेख' : 'Lok Sabha & 31 State Assemblies'}
+              <Link to="/elections" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+                {lang === 'hi' ? 'लोकसभा और विधानसभा नतीजे' : 'Lok Sabha & assembly results'}
               </Link>
             </li>
             <li>
-              <Link to="/netas" className="hover:text-white transition">
-                {lang === 'hi' ? '4,662 सांसद व विधायक प्रोफ़ाइल' : '4,662 MPs & MLAs Directory'}
+              <Link to="/netas" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+                {lang === 'hi' ? 'सांसद और विधायक खोजें' : 'Find your MP or MLA'}
               </Link>
             </li>
           </ul>
         </div>
 
         <div className="space-y-2 text-xs">
-          <div className="text-white font-bold uppercase tracking-wider text-[11px]">{t.footerPopular}</div>
-          <ul className="space-y-1.5 text-[#E5DFD3]/80">
+          <div className="text-white font-bold uppercase tracking-wider text-xs">{t.footerPopular}</div>
+          <ul className="text-sm text-[#E5DFD3]/85">
             <li>
-              <Link to="/seat/ls-2024-uttar-pradesh-varanasi" className="hover:text-white transition">
+              <Link to="/seat/ls-2024-uttar-pradesh-varanasi" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {lang === 'hi' ? 'वाराणसी लोक सभा (मोदी)' : 'Varanasi Lok Sabha (Modi)'}
               </Link>
             </li>
             <li>
-              <Link to="/seat/ls-2024-gujarat-gandhinagar" className="hover:text-white transition">
+              <Link to="/seat/ls-2024-gujarat-gandhinagar" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {lang === 'hi' ? 'गांधीनगर लोक सभा (अमित शाह)' : 'Gandhinagar Lok Sabha (Amit Shah)'}
               </Link>
             </li>
             <li>
-              <Link to="/seat/ls-2024-bye-kerala-wayanad" className="hover:text-white transition">
+              <Link to="/seat/ls-2024-bye-kerala-wayanad" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {lang === 'hi' ? 'वायनाड लोक सभा (प्रियंका गांधी)' : 'Wayanad Lok Sabha (Priyanka Gandhi)'}
               </Link>
             </li>
             <li>
-              <Link to="/seat/ls-2024-maharashtra-nagpur" className="hover:text-white transition">
+              <Link to="/seat/ls-2024-maharashtra-nagpur" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {lang === 'hi' ? 'नागपुर लोक सभा (नितिन गडकरी)' : 'Nagpur Lok Sabha (Nitin Gadkari)'}
               </Link>
             </li>
@@ -83,32 +83,32 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="space-y-2 text-xs">
-          <div className="text-white font-bold uppercase tracking-wider text-[11px]">{t.footerTrust}</div>
-          <ul className="space-y-1.5 text-[#E5DFD3]/80">
+          <div className="text-white font-bold uppercase tracking-wider text-xs">{t.footerTrust}</div>
+          <ul className="text-sm text-[#E5DFD3]/85">
             <li>
-              <Link to="/methodology#sources" className="hover:text-white transition">
+              <Link to="/methodology#sources" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {t.footerSourceLink}
               </Link>
             </li>
             <li>
-              <Link to="/methodology#correction" className="hover:text-white transition">
+              <Link to="/methodology#correction" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {t.footerCorrectionLink}
               </Link>
             </li>
             <li>
-              <Link to="/methodology#disclaimer" className="hover:text-white transition">
+              <Link to="/methodology#disclaimer" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {t.footerDisclaimerLink}
               </Link>
             </li>
           </ul>
-          <div className="pt-2 flex items-center gap-2 text-[11px] text-[#A7F3D0]">
+          <div className="pt-2 flex items-center gap-2 text-xs text-[#A7F3D0]">
             <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>{t.footerVerificationBadge}</span>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#E5DFD3]/65">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#E5DFD3]/65">
         <div>{t.footerCopyright}</div>
         <div>
           {lang === 'hi'

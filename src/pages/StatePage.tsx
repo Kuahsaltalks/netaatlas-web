@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Search, CheckCircle2, ArrowRight, RefreshCw, AlertCircle } from 'lucide-react';
 import {
+  HomeSnapshot,
+  loadHome,
   loadMlas,
   loadSansad,
   loadStateBundle,
@@ -12,6 +14,8 @@ import {
   StateSummaryMeta,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { partyColour, partyShort } from '../data/party';
+import { stateName as stateNameIn } from '../data/stateNamesHi';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
@@ -55,15 +59,28 @@ const COPY = {
     clearFilter: 'Reset filters',
     vacantBadge: 'Vacant',
     winnerLabel: 'Winner:',
-    mpProfile: 'MP Affidavit',
+    mpProfile: 'MP profile',
     mlaProfile: 'MLA Profile',
-    fullTally: 'Full Seat Tally',
+    fullTally: 'Full result',
     funnelGuideEn:
       'Click any constituency below to view full vote counts, runner-up margin & winner affidavit',
     funnelGuideHi:
       'नीचे किसी भी सीट पर क्लिक करें — सभी उम्मीदवारों के वोट, जीत का अंतर और नेता का हलफनामा देखें',
     stateSwitcherTitle: 'Quick State Switcher — Hop Across Major States',
     stateSwitcherSub: 'Compare verified Lok Sabha and Assembly seats across major Indian states.',
+    assemblyTally: (yr: string | null) => `Who holds the assembly today${yr ? ` (election ${yr}, by-elections included)` : ''}`,
+    lsTally: 'Lok Sabha MPs from this state',
+    of: 'of',
+    seatsWord: 'seats',
+    closeTitle: 'Closest fights',
+    wonBy: 'won by',
+    votes: (n: number) => (n === 1 ? 'vote' : 'votes'),
+    findSeat: 'Find your seat',
+    showMore: (n: number) => `Show ${n} more`,
+    showing: (a: number, b: number) => `Showing ${a} of ${b}`,
+    heroSub: 'Who won every Lok Sabha and Assembly seat, and by how many votes.',
+    villagesLink: 'Find your village',
+    sarpanchLink: 'Sarpanch results',
   },
   hi: {
     breadcrumbHome: 'होम',
@@ -95,17 +112,42 @@ const COPY = {
     clearFilter: 'फ़िल्टर हटाएँ',
     vacantBadge: 'रिक्त',
     winnerLabel: 'विजेता:',
-    mpProfile: 'सांसद हलफनामा',
+    mpProfile: 'सांसद प्रोफ़ाइल',
     mlaProfile: 'विधायक प्रोफ़ाइल',
-    fullTally: 'पूरे वोट व नतीजे',
+    fullTally: 'पूरा नतीजा',
     funnelGuideEn:
       'Click any constituency below to view full vote counts, runner-up margin & winner affidavit',
     funnelGuideHi:
       'नीचे किसी भी सीट पर क्लिक करें — सभी उम्मीदवारों के वोट, जीत का अंतर और नेता का हलफनामा देखें',
     stateSwitcherTitle: 'अन्य प्रमुख राज्यों की सीटें तुरंत देखें',
     stateSwitcherSub: 'भारत के प्रमुख राज्यों की लोकसभा व विधानसभा सीटों की तुलना करें।',
+    assemblyTally: (yr: string | null) => `आज विधानसभा में किसकी कितनी सीटें${yr ? ` (चुनाव ${yr}, उपचुनाव समेत)` : ''}`,
+    lsTally: 'इस राज्य के लोकसभा सांसद',
+    of: 'में से',
+    seatsWord: 'सीटें',
+    closeTitle: 'सबसे करीबी मुकाबले',
+    wonBy: 'जीत का अंतर',
+    votes: (_n: number) => 'वोट',
+    findSeat: 'अपनी सीट खोजें',
+    showMore: (n: number) => `${n} और देखें`,
+    showing: (a: number, b: number) => `${b} में से ${a} दिख रही हैं`,
+    heroSub: 'हर लोकसभा और विधानसभा सीट पर कौन जीता, कितने वोट से।',
+    villagesLink: 'अपना गाँव खोजें',
+    sarpanchLink: 'सरपंच नतीजे',
   },
 } as const;
+
+const CivicFunnelHeaderDark: React.FC<{ home: string; name: string }> = ({ home, name }) => (
+  <nav aria-label="breadcrumb" className="text-sm text-slate-300 flex items-center gap-2">
+    <Link to="/" className="inline-flex items-center min-h-[44px] hover:text-white">
+      {home}
+    </Link>
+    <span aria-hidden="true">/</span>
+    <span className="text-amber-300 font-semibold" aria-current="page">
+      {name}
+    </span>
+  </nav>
+);
 
 export const StatePage: React.FC = () => {
   const { slug = 'rajasthan' } = useParams<{ slug: string }>();
@@ -119,6 +161,8 @@ export const StatePage: React.FC = () => {
   const [vacantSlugs, setVacantSlugs] = useState<Set<string>>(new Set());
   const [levelTab, setLevelTab] = useState<'ALL' | 'Lok Sabha' | 'Assembly' | 'Panchayat'>('ALL');
   const [query, setQuery] = useState('');
+  const [shown, setShown] = useState(20);
+  const [stateHome, setStateHome] = useState<HomeSnapshot['states'][number] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -131,9 +175,11 @@ export const StatePage: React.FC = () => {
         loadStateBundle(slug).catch(() => null),
         loadSansad().catch(() => null),
         loadMlas().catch(() => null),
+        loadHome().catch(() => null),
       ])
-        .then(([summaryMap, bundle, sansadRes, mlasRes]) => {
+        .then(([summaryMap, bundle, sansadRes, mlasRes, home]) => {
           if (!isAlive()) return;
+          setStateHome(home?.states.find((x) => x.slug === slug) || null);
           setMeta(summaryMap[slug] || null);
           setSeats(bundle?.seats || []);
           setStateMps(sansadRes ? sansadRes.mps.filter((m) => m.stateSlug === slug) : []);
@@ -160,6 +206,7 @@ export const StatePage: React.FC = () => {
     let alive = true;
     setLevelTab('ALL');
     setQuery('');
+    setShown(20);
     fetchStateData(() => alive);
     return () => {
       alive = false;
@@ -255,12 +302,12 @@ export const StatePage: React.FC = () => {
 
   const stateNextStepCards: FunnelDestinationCard[] = [
     {
-      badgeEn: 'VILLAGE & PINCODE',
-      badgeHi: 'गाँव और पिनकोड',
-      titleEn: `Search Villages & Pincodes in ${stateName}`,
-      titleHi: `${stateName} के गाँव, पंचायत और पिनकोड खोजें`,
-      descEn: `Find your village, Gram Panchayat, or 6-digit pincode in ${stateName} and jump straight to its MLA & MP seat.`,
-      descHi: `${stateName} में अपना गाँव, ग्राम पंचायत या 6-अंकीय पिनकोड डालकर सीधे अपने विधायक व सांसद की सीट देखें।`,
+      badgeEn: 'VILLAGE',
+      badgeHi: 'गाँव',
+      titleEn: `Find your village in ${stateName}`,
+      titleHi: `${stateNameIn(stateName, 'hi')} में अपना गाँव खोजें`,
+      descEn: `Find your village or Gram Panchayat in ${stateName} and see its MLA and MP seat.`,
+      descHi: `अपना गाँव या ग्राम पंचायत खोजें और उसकी विधायक व सांसद सीट देखें।`,
       ctaEn: `Open ${stateName} Village Finder`,
       ctaHi: `${stateName} गाँव खोज खोलें`,
       to: `/villages?state=${slug}`,
@@ -272,9 +319,9 @@ export const StatePage: React.FC = () => {
       titleEn: 'Explore Sarpanch & Gram Panchayat Results',
       titleHi: 'सरपंच और ग्राम पंचायत चुनाव परिणाम देखें',
       descEn:
-        'Browse 23,450+ SEC-verified Sarpanch winners across Rajasthan & Telangana with reservation categories and margins.',
+        'Sarpanch results from Rajasthan and Telangana, with the reserved seat type and the margin.',
       descHi:
-        'राजस्थान व तेलंगाना के 23,450+ सत्यापित सरपंच विजेता, आरक्षण श्रेणी और जीत के अंतर देखें।',
+        'राजस्थान और तेलंगाना के सरपंच नतीजे, आरक्षण और जीत के अंतर के साथ।',
       ctaEn: 'Browse Sarpanch Winners',
       ctaHi: 'सरपंच विजेता देखें',
       to: `/panchayat?state=${slug}`,
@@ -285,7 +332,7 @@ export const StatePage: React.FC = () => {
       badgeHi: 'सांसद व विधायक हलफनामे',
       titleEn: `All MPs & MLAs in ${stateName}`,
       titleHi: `${stateName} के सभी सांसद व विधायक देखें`,
-      descEn: `Inspect sitting Lok Sabha MPs (with Form 26 court case disclosures) and Vidhan Sabha MLAs representing ${stateName}.`,
+      descEn: `Sitting Lok Sabha MPs and MLAs from ${stateName}, with court cases as declared by the candidate.`,
       descHi: `${stateName} के सभी वर्तमान लोकसभा सांसद (फॉर्म-26 मामलों सहित) और विधानसभा विधायकों की प्रोफ़ाइल देखें।`,
       ctaEn: `View ${stateName} Leaders`,
       ctaHi: `${stateName} के नेता देखें`,
@@ -294,116 +341,140 @@ export const StatePage: React.FC = () => {
     },
   ];
 
-  return (
-    <div className="space-y-8 pb-12 min-w-0">
-      <section className="relative bg-[#13233A] text-white overflow-hidden">
-        <div className="absolute inset-0">
-          <img
-            src={slug === 'rajasthan' ? '/images/panchayat-chaupal.jpg' : '/images/vidhan-sabha.jpg'}
-            alt={stateName}
-            className="w-full h-full object-cover object-right opacity-75"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(90deg, rgba(19,35,58,0.97) 0%, rgba(19,35,58,0.88) 55%, rgba(19,35,58,0.35) 100%)',
-            }}
-          />
+  const displayName = stateNameIn(stateName, lang);
+  const num = (n: number) => Number(n).toLocaleString('en-IN');
+  const TallyBar: React.FC<{ title: string; rows: [string, number][]; total: number }> = ({ title, rows, total }) =>
+    total > 0 ? (
+      <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4 sm:p-5 space-y-3">
+        <h2 className="font-bold text-base text-[#13233A]">{title}</h2>
+        <div className="flex h-3.5 rounded-full overflow-hidden bg-[#F1F0EC]" aria-hidden="true">
+          {rows.map(([c, n]) => (
+            <i key={c} style={{ width: `${(n / total) * 100}%`, background: partyColour(c) }} />
+          ))}
         </div>
+        <div className="flex flex-wrap gap-2">
+          {rows.slice(0, 6).map(([c, n]) => (
+            <span key={c} className="inline-flex items-center gap-2 min-h-[44px] pl-1 pr-3 rounded-full border border-[#E5DFD3] bg-[#FAF8F4] text-sm">
+              <PartySymbol code={c} size={30} />
+              <span className="font-semibold text-[#13233A]">{partyShort(c, lang)}</span>
+              <strong className="tabular text-[#13233A]">{n}</strong>
+            </span>
+          ))}
+          {rows.length > 6 && (
+            <span className="inline-flex items-center min-h-[44px] px-3 rounded-full border border-[#E5DFD3] text-sm text-[#526176]">
+              {lang === 'hi' ? 'अन्य' : 'Others'} {rows.slice(6).reduce((x, [, n]) => x + n, 0)}
+            </span>
+          )}
+        </div>
+        <p className="text-sm text-[#526176]">
+          {rows[0] ? (
+            <>
+              <b className="text-[#13233A]">{partyShort(rows[0][0], lang)}</b> {rows[0][1]} {t.of} {total} {t.seatsWord}
+            </>
+          ) : null}
+        </p>
+      </div>
+    ) : null;
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-4">
-          <div className="text-xs text-slate-300 flex items-center gap-2">
-            <Link to="/" className="hover:text-white">
-              {t.breadcrumbHome}
-            </Link>
-            <span>/</span>
-            <span className="text-amber-300 font-semibold">{stateName}</span>
-          </div>
-          <h1 className="font-editorial text-[2rem] sm:text-[2.6rem] font-bold leading-[1.14] tracking-[-0.028em]">
-            {stateName} {t.heroTitleSuffix}
-          </h1>
-          <p className="text-sm sm:text-base text-slate-200 max-w-xl">
-            {t.heroSubtitle(seats.length, stateName)}
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1 text-xs font-semibold">
+  return (
+    <div className="space-y-6 pb-12 min-w-0">
+      <section className="relative bg-[#13233A] text-white overflow-hidden">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-3">
+          <CivicFunnelHeaderDark home={t.breadcrumbHome} name={displayName} />
+          <h1 className="font-editorial text-[2rem] sm:text-[2.6rem] font-bold leading-[1.1] tracking-[-0.028em]">{displayName}</h1>
+          <p className="text-base text-slate-200 max-w-xl">{t.heroSub}</p>
+          <div className="flex flex-wrap gap-2 pt-1 text-sm font-semibold">
             <Link
               to={`/villages?state=${slug}`}
-              className="inline-flex items-center px-3.5 min-h-[40px] py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 transition"
+              className="inline-flex items-center px-4 min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 border border-white/25 transition"
             >
-              {t.villagesCta(stateName)}
+              {t.villagesLink} →
             </Link>
             {(slug === 'rajasthan' || slug === 'telangana') && (
               <Link
                 to={`/panchayat?state=${slug}`}
-                className="inline-flex items-center px-3.5 min-h-[40px] py-1.5 rounded-full bg-[#0E7A57] hover:bg-[#0b6145] text-white transition"
+                className="inline-flex items-center px-4 min-h-[44px] rounded-full bg-[#0E7A57] hover:bg-[#0b6145] text-white transition"
               >
-                {t.sarpanchCta(slug === 'rajasthan' ? '11,432' : '12,018')}
+                {t.sarpanchLink} →
               </Link>
             )}
           </div>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8 min-w-0">
-        <CivicFunnelHeader
-          currentDepth={2}
-          trail={[
-            { labelEn: 'Home', labelHi: 'होम', to: '/' },
-            { labelEn: stateName, labelHi: stateName },
-          ]}
-          guideEn={t.funnelGuideEn}
-          guideHi={t.funnelGuideHi}
-        />
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 tabular">
-          <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.kpiLsSeats}</div>
-            <div className="text-2xl font-extrabold text-[#13233A] mt-1">{meta?.lsSeats ?? stateMps.length}</div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6 min-w-0">
+        {/* 1. Who won comes first: party tally (latest result per seat, made at build time) */}
+        {stateHome && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TallyBar title={t.assemblyTally(stateHome.yr)} rows={stateHome.tally} total={stateHome.vs} />
+            <TallyBar title={t.lsTally} rows={stateHome.lsTally} total={stateHome.ls} />
           </div>
-          <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">
-              {t.kpiAssembly} {meta?.latestAssemblyYear ? `(${meta.latestAssemblyYear})` : ''}
+        )}
+
+        {/* 2. Closest fights */}
+        {stateHome && stateHome.close.length > 0 && (
+          <section className="space-y-3">
+            <h2 className="font-bold text-lg text-[#13233A]">{t.closeTitle}</h2>
+            <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
+              {stateHome.close.map((c) => (
+                <Link
+                  key={c.slug}
+                  to={`/seat/${c.slug}`}
+                  className="snap-start shrink-0 w-[240px] bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-4 space-y-2 transition"
+                >
+                  <div className="text-3xl font-extrabold text-[#A8411A] tabular leading-none">
+                    {num(c.margin)} <span className="text-sm font-semibold text-[#526176]">{t.votes(c.margin)}</span>
+                  </div>
+                  <div className="font-bold text-base text-[#13233A] truncate">{c.seat}</div>
+                  <div className="text-xs text-[#526176]">
+                    {c.level === 'L' ? t.tabLokSabha : t.tabAssembly} · {c.year}
+                  </div>
+                  <div className="flex items-center gap-2 text-sm min-w-0">
+                    <PartySymbol code={c.party} size={30} />
+                    <span className="truncate font-semibold text-[#13233A]">{c.leader}</span>
+                  </div>
+                </Link>
+              ))}
             </div>
-            <div className="text-2xl font-extrabold text-[#13233A] mt-1">{meta?.vsSeats || '—'}</div>
-          </div>
-          <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.kpiSittingMps}</div>
-            <div className="text-2xl font-extrabold text-[#13233A] mt-1">{stateMps.length}</div>
-          </div>
-          <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.kpiVerification}</div>
-            <div className="text-sm font-bold text-[#0E7A57] mt-2 inline-flex items-center gap-1">
-              <CheckCircle2 className="w-4 h-4" /> {t.kpiSnapshotBadge}
+          </section>
+        )}
+
+        {/* 3. Find your seat */}
+        <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4 space-y-3">
+          <h2 className="font-bold text-lg text-[#13233A]">{t.findSeat}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative min-w-[220px] flex-1 max-w-md">
+              <Search className="w-4 h-4 text-[#526176] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setShown(20);
+                }}
+                placeholder={t.searchPlaceholder(displayName)}
+                aria-label={t.findSeat}
+                className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-base focus:outline-none focus:border-[#C8501F]"
+              />
             </div>
-          </div>
-        </div>
-
-        {/* Filter Controls */}
-        <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-            {availableTabs.map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setLevelTab(tab)}
-                className={`px-3 min-h-[40px] py-1.5 rounded-lg transition ${
-                  levelTab === tab ? 'bg-[#13233A] text-white' : 'bg-[#FAF8F4] text-[#526176] hover:text-[#13233A]'
-                }`}
-              >
-                {tabLabel(tab)}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative min-w-[220px] flex-1 max-w-sm">
-            <Search className="w-4 h-4 text-[#526176] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t.searchPlaceholder(stateName)}
-              className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs sm:text-sm focus:outline-none focus:border-[#C8501F]"
-            />
+            <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
+              {availableTabs.map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => {
+                    setLevelTab(tab);
+                    setShown(20);
+                  }}
+                  aria-pressed={levelTab === tab}
+                  className={`px-3 min-h-[44px] rounded-lg transition ${
+                    levelTab === tab ? 'bg-[#13233A] text-white' : 'bg-[#FAF8F4] text-[#526176] hover:text-[#13233A]'
+                  }`}
+                >
+                  {tabLabel(tab)}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -417,14 +488,14 @@ export const StatePage: React.FC = () => {
                 setLevelTab('ALL');
                 setQuery('');
               }}
-              className="inline-flex items-center px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold"
+              className="inline-flex items-center px-4 min-h-[44px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold"
             >
               {t.clearFilter}
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 min-w-0">
-            {filteredSeats.map((s) => {
+            {filteredSeats.slice(0, shown).map((s) => {
               const mpMatch = s.level === 'Lok Sabha' ? mpBySeatSlug.get(s.slug) : undefined;
               const mlaMatch = s.level === 'Assembly' ? mlaBySeatSlug.get(s.slug) : undefined;
               const leaderId = mpMatch?.id || mlaMatch?.id || null;
@@ -438,9 +509,9 @@ export const StatePage: React.FC = () => {
                   style={{ borderLeft: `4px solid ${s.leaderPartyColor}` }}
                 >
                   <div className="space-y-2 min-w-0">
-                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold min-w-0">
                       <span className="text-[#526176] truncate">
-                        {s.level} {s.year} · #{s.constituencyNo}
+                        {s.level === 'Lok Sabha' ? t.tabLokSabha : s.level === 'Assembly' ? t.tabAssembly : t.tabPanchayat} {s.year} · {lang === 'hi' ? 'सीट' : 'seat'} {s.constituencyNo}
                       </span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {isVacant && (
@@ -480,7 +551,7 @@ export const StatePage: React.FC = () => {
                     <div className="pt-2.5 border-t border-[#E5DFD3] flex flex-wrap items-center gap-2 text-xs">
                       <Link
                         to={`/seat/${s.slug}`}
-                        className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1 px-3 min-h-[40px] py-1.5 rounded-xl bg-[#FDF0E9] hover:bg-[#C8501F] text-[#A63E14] hover:text-white border border-[#C8501F]/25 font-bold transition text-center"
+                        className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1 px-3 min-h-[44px] py-1.5 rounded-xl bg-[#FDF0E9] hover:bg-[#C8501F] text-[#A63E14] hover:text-white border border-[#C8501F]/25 font-bold transition text-center"
                       >
                         <span>{t.fullTally}</span>
                         <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -488,7 +559,7 @@ export const StatePage: React.FC = () => {
                       {leaderId && leaderLabel && (
                         <Link
                           to={`/neta/${leaderId}`}
-                          className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1 px-3 min-h-[40px] py-1.5 rounded-xl bg-[#FAF8F4] hover:bg-[#13233A] text-[#13233A] hover:text-white border border-[#E5DFD3] font-bold transition text-center"
+                          className="flex-1 min-w-[130px] inline-flex items-center justify-center gap-1 px-3 min-h-[44px] py-1.5 rounded-xl bg-[#FAF8F4] hover:bg-[#13233A] text-[#13233A] hover:text-white border border-[#E5DFD3] font-bold transition text-center"
                         >
                           <span>{leaderLabel}</span>
                           <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -501,6 +572,18 @@ export const StatePage: React.FC = () => {
             })}
           </div>
         )}
+        {!loading && filteredSeats.length > shown && (
+          <div className="flex flex-col items-center gap-2">
+            <span className="text-sm text-[#526176]">{t.showing(shown, filteredSeats.length)}</span>
+            <button
+              type="button"
+              onClick={() => setShown((n) => n + 20)}
+              className="inline-flex items-center justify-center min-h-[44px] px-6 rounded-xl bg-[#13233A] text-white text-sm font-bold"
+            >
+              {t.showMore(Math.min(20, filteredSeats.length - shown))}
+            </button>
+          </div>
+        )}
 
         {/* Quick 6-State Switcher Strip */}
         <section className="bg-white border border-[#E5DFD3] rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs">
@@ -511,7 +594,7 @@ export const StatePage: React.FC = () => {
             </div>
             <Link
               to="/elections"
-              className="text-xs font-bold text-[#C8501F] hover:underline inline-flex items-center gap-1 min-h-[40px]"
+              className="text-xs font-bold text-[#C8501F] hover:underline inline-flex items-center gap-1 min-h-[44px]"
             >
               {t.exploreElections} <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -524,7 +607,7 @@ export const StatePage: React.FC = () => {
                   key={st.slug}
                   to={`/state/${st.slug}`}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex items-center px-3.5 min-h-[40px] py-1.5 rounded-xl border text-xs font-bold transition ${
+                  className={`inline-flex items-center px-3.5 min-h-[44px] py-1.5 rounded-xl border text-xs font-bold transition ${
                     active
                       ? 'bg-[#13233A] text-white border-[#13233A]'
                       : 'bg-[#FAF8F4] text-[#13233A] border-[#E5DFD3] hover:border-[#C8501F] hover:text-[#C8501F]'

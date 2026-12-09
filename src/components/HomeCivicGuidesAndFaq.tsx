@@ -96,7 +96,7 @@ export const HomeCivicGuidesAndFaq: React.FC = () => {
       <div className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#0E7A57] flex items-center gap-1.5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#0E7A57] flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
               {lang === 'hi' ? 'मतदाता ज्ञान केंद्र' : 'PLAIN-LANGUAGE CIVIC GUIDES'}
             </div>
@@ -119,7 +119,7 @@ export const HomeCivicGuidesAndFaq: React.FC = () => {
               className="group bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-5 flex flex-col justify-between gap-4 transition shadow-2xs hover:shadow-md"
             >
               <div className="space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F]">
                   {lang === 'hi' ? guide.tagHi : guide.tagEn}
                 </div>
                 <h3 className="font-bold text-base text-[#13233A] group-hover:text-[#C8501F] transition leading-snug">
@@ -142,7 +142,7 @@ export const HomeCivicGuidesAndFaq: React.FC = () => {
       <div className="bg-white border border-[#E5DFD3] rounded-3xl p-5 sm:p-8 shadow-2xs space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F] flex items-center gap-1.5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F] flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
               {lang === 'hi' ? 'अक्सर पूछे जाने वाले सवाल' : 'FREQUENTLY ASKED QUESTIONS'}
             </div>

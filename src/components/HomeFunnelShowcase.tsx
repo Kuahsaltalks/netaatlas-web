@@ -67,7 +67,7 @@ export const RecentAndWatchlistStrip: React.FC = () => {
     >
       <div className="bg-white border border-[#E5DFD3] rounded-2xl p-3.5 sm:p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#13233A] shrink-0">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#13233A] shrink-0">
             <History className="w-3.5 h-3.5 text-[#C8501F]" aria-hidden="true" />
             {hasRecents
               ? lang === 'hi'
@@ -88,7 +88,7 @@ export const RecentAndWatchlistStrip: React.FC = () => {
                 <span className="truncate max-w-[180px]">
                   {lang === 'hi' ? item.labelHi : item.labelEn}
                 </span>
-                <span className="text-[10px] font-bold text-[#0E7A57]">
+                <span className="text-xs font-bold text-[#0E7A57]">
                   {lang === 'hi' ? item.badgeHi : item.badgeEn}
                 </span>
               </Link>
@@ -101,7 +101,7 @@ export const RecentAndWatchlistStrip: React.FC = () => {
                   clearRecentRoutes();
                   setRecents([]);
                 }}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold text-[#526176] hover:text-[#C8501F] transition"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold text-[#526176] hover:text-[#C8501F] transition"
                 title={lang === 'hi' ? 'हाल का इतिहास साफ़ करें' : 'Clear recent history'}
               >
                 <Trash2 className="w-3 h-3" aria-hidden="true" />
@@ -271,7 +271,7 @@ export const SwarnStyleCheckLauncher: React.FC = () => {
     <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F] flex items-center gap-1.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             {lang === 'hi' ? 'एक क्लिक में काम शुरू करें' : 'WHAT WOULD YOU LIKE TO CHECK?'}
           </div>
@@ -324,7 +324,7 @@ export const SwarnStyleCheckLauncher: React.FC = () => {
       <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4 sm:p-5 grid md:grid-cols-3 gap-5 shadow-2xs">
         {MICRO_CHECK_GROUPS.map((group) => (
           <div key={group.groupEn} className="space-y-2">
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#13233A]">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#13233A]">
               {lang === 'hi' ? group.groupHi : group.groupEn}
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -332,7 +332,7 @@ export const SwarnStyleCheckLauncher: React.FC = () => {
                 <Link
                   key={pill.to}
                   to={pill.to}
-                  className="px-2.5 py-1 rounded-full bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-[11px] font-semibold text-[#13233A] transition"
+                  className="px-2.5 py-1 rounded-full bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-semibold text-[#13233A] transition"
                 >
                   {lang === 'hi' ? pill.hi : pill.en}
                 </Link>
@@ -420,7 +420,7 @@ export const CitizenVerificationQaSection: React.FC = () => {
       <div className="bg-[#FAF8F4] border border-[#E5DFD3] rounded-3xl p-5 sm:p-7 grid lg:grid-cols-12 gap-6 items-stretch">
         <div className="lg:col-span-5 min-w-0 space-y-3 flex flex-col justify-between">
           <div className="space-y-2.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#0E7A57] flex items-center gap-1.5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#0E7A57] flex items-center gap-1.5">
               <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
               {lang === 'hi' ? 'नए विज़िटर्स के आम सवाल' : 'FIRST TIME HERE? TAP A QUESTION'}
             </div>
@@ -454,7 +454,7 @@ export const CitizenVerificationQaSection: React.FC = () => {
 
         <div className="lg:col-span-7 min-w-0 flex flex-col justify-between gap-4">
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-5 sm:p-6 space-y-3.5 shadow-2xs">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F]">
               {lang === 'hi' ? 'स्पष्ट उत्तर' : 'Direct Verified Answer'}
             </div>
             <h3 className="font-bold text-base sm:text-lg text-[#13233A]">
@@ -482,7 +482,7 @@ export const CitizenVerificationQaSection: React.FC = () => {
 
           {/* Compact Swarn-Siddhi style "3 Checks Before Showing Any Number" Box */}
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4 sm:p-5 space-y-2.5">
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0E7A57] flex items-center gap-1.5">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[#0E7A57] flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
               {lang === 'hi'
                 ? 'हर रिकॉर्ड दिखाने से पहले 3 सरकारी जाँच'
@@ -491,10 +491,10 @@ export const CitizenVerificationQaSection: React.FC = () => {
             <div className="grid sm:grid-cols-3 gap-2.5">
               {checks.map((c) => (
                 <div key={c.num} className="rounded-xl bg-[#FAF8F4] border border-[#E5DFD3]/80 p-2.5 flex items-start gap-2">
-                  <span className="w-5 h-5 rounded-full bg-[#13233A] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-5 h-5 rounded-full bg-[#13233A] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                     {c.num}
                   </span>
-                  <span className="text-[11px] text-[#13233A] font-medium leading-snug">
+                  <span className="text-xs text-[#13233A] font-medium leading-snug">
                     {lang === 'hi' ? c.hi : c.en}
                   </span>
                 </div>

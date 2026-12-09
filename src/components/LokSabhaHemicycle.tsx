@@ -88,14 +88,14 @@ export const LokSabhaHemicycle: React.FC = () => {
     <div className="bg-white border border-[#E5DFD3] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#526176]">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#526176]">
             {lang === 'hi' ? 'भारतीय संसद' : 'Parliament of India'}
           </div>
           <h3 className="font-editorial text-2xl font-semibold text-[#13233A]">
             {lang === 'hi' ? 'लोक सभा (18वीं)' : 'Lok Sabha'}
           </h3>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-[11px] font-bold">
+        <span className="px-2.5 py-1 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-xs font-bold">
           {lang === 'hi' ? '272 बहुमत' : '272 Majority'}
         </span>
       </div>
@@ -119,7 +119,7 @@ export const LokSabhaHemicycle: React.FC = () => {
         </svg>
         <div className="absolute bottom-2 text-center pointer-events-none select-none">
           <div className="text-3xl font-extrabold text-[#13233A] tabular leading-none">{totalSitting}</div>
-          <div className="text-[11px] text-[#526176] font-medium mt-1">
+          <div className="text-xs text-[#526176] font-medium mt-1">
             {lang === 'hi' ? `सांसद दर्ज · ${vacantCount} रिक्त` : `MPs recorded · ${vacantCount} vacant`}
           </div>
         </div>

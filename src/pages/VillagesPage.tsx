@@ -71,7 +71,7 @@ const COPY = {
       'Search across villages, Gram Panchayats, urban wards, constituencies, and elected representatives — all connected from your local Panchayat up to Parliament.',
     statsBanner: '677,777+ Villages · 258,715 Gram Panchayats · 5,050 Municipalities',
     allStatesOption: 'All India (36 States & UTs)',
-    searchPlaceholder: 'Type village, Gram Panchayat, constituency, leader, or 6-digit Pincode (e.g. 306103, Bornadi)...',
+    searchPlaceholder: 'Type a village, Gram Panchayat, seat or leader (e.g. Bornadi)',
     searchInputLabel: 'Search village, Gram Panchayat, pincode, constituency, or representative',
     searchBtn: 'Search',
     clearBtn: 'Clear',
@@ -191,7 +191,7 @@ const COPY = {
       'हर गाँव, ग्राम पंचायत और शहरी निकाय की जानकारी खोजें — सीधे आपकी विधानसभा (MLA) और लोकसभा (MP) सीट से जुड़ी हुई।',
     statsBanner: '6,77,777+ गाँव · 2,58,715 ग्राम पंचायतें · 5,050 नगर निकाय',
     allStatesOption: 'सम्पूर्ण भारत (36 राज्य व केंद्र शासित प्रदेश)',
-    searchPlaceholder: 'गाँव, ग्राम पंचायत, सीट, नेता या 6-अंकीय पिनकोड लिखें (जैसे 306103, Bornadi)...',
+    searchPlaceholder: 'गाँव, ग्राम पंचायत, सीट या नेता का नाम लिखें (जैसे Bornadi)',
     searchInputLabel: 'गाँव, ग्राम पंचायत, पिनकोड, सीट या जनप्रतिनिधि खोजें',
     searchBtn: 'खोजें',
     clearBtn: 'साफ़ करें',
@@ -922,13 +922,13 @@ export const VillagesPage: React.FC = () => {
           {/* Top metadata row: Place type + LGD Code + Pincode */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
-              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${badge.cls}`}
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-bold ${badge.cls}`}
             >
               {badge.icon}
               {badge.label}
             </span>
 
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono tabular">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F4EFE6] text-[#526176]">
                 <Hash className="w-3 h-3" />
                 {c.lgdPrefix} {place.lgd_code}
@@ -973,7 +973,7 @@ export const VillagesPage: React.FC = () => {
             className="group min-w-0 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] hover:border-[#C8501F] hover:bg-[#FDF0E9]/60 px-3 py-2 transition flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
           >
             <div className="min-w-0">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#A63E14] truncate">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#A63E14] truncate">
                 {c.mlaSeatLabel}
                 {!place.ac_slug && acName ? ` · ${c.stateHubFallback}` : ''}
               </div>
@@ -987,7 +987,7 @@ export const VillagesPage: React.FC = () => {
             className="group min-w-0 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] hover:border-[#0E7A57] hover:bg-[#E6F4EE]/60 px-3 py-2 transition flex items-center justify-between gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
           >
             <div className="min-w-0">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#0E7A57] truncate">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#0E7A57] truncate">
                 {c.mpSeatLabel}
                 {!place.pc_slug && pcName ? ` · ${c.stateHubFallback}` : ''}
               </div>
@@ -1032,16 +1032,16 @@ export const VillagesPage: React.FC = () => {
       >
         <div className="space-y-2.5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-[11px] font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-xs font-bold">
               {cleanLabel(row.category) || c.generalCategory}
             </span>
             <div className="flex items-center gap-1.5">
               {row.unopposed === 1 && (
-                <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-xs font-bold">
                   {c.unopposedBadge}
                 </span>
               )}
-              <span className="text-[11px] font-mono text-[#526176]">{row.year}</span>
+              <span className="text-xs font-mono text-[#526176]">{row.year}</span>
             </div>
           </div>
 
@@ -1057,7 +1057,7 @@ export const VillagesPage: React.FC = () => {
           <div className="rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] p-3 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-[#13233A] break-words">{row.winner_name}</span>
-              <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[10px] font-bold text-[#526176] shrink-0">
+              <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-xs font-bold text-[#526176] shrink-0">
                 {row.party || 'IND'}
               </span>
             </div>
@@ -1093,14 +1093,14 @@ export const VillagesPage: React.FC = () => {
               </div>
             ) : (
               row.unopposed !== 1 && (
-                <div className="text-[11px] text-[#526176]">{c.noTalliesNote}</div>
+                <div className="text-xs text-[#526176]">{c.noTalliesNote}</div>
               )
             )}
           </div>
         </div>
 
         <div className="pt-2.5 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-[11px] text-[#526176]">{row.source_name}</span>
+          <span className="text-xs text-[#526176]">{row.source_name}</span>
           {verifiedPdfUrl ? (
             <a
               href={verifiedPdfUrl}
@@ -1133,7 +1133,7 @@ export const VillagesPage: React.FC = () => {
         style={{ borderLeft: `4px solid ${leader.party_color || '#13233A'}` }}
       >
         <div className="space-y-2 min-w-0">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+          <div className="flex items-center justify-between gap-2 text-xs font-bold">
             <span className="text-[#526176]">
               {translateHouse(leader.house)} {leader.year}
             </span>
@@ -1208,7 +1208,7 @@ export const VillagesPage: React.FC = () => {
       style={{ borderLeft: `4px solid ${seat.color || '#13233A'}` }}
     >
       <div className="space-y-2 min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
           <span className="px-2.5 py-0.5 rounded-full bg-[#FDF0E9] text-[#A63E14]">
             {translateLevel(seat.level)} · {seat.year}
           </span>
@@ -1225,7 +1225,7 @@ export const VillagesPage: React.FC = () => {
         <div className="rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] p-3 space-y-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#13233A] break-words">{seat.leader}</span>
-            <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[10px] font-bold text-[#526176] shrink-0">
+            <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-xs font-bold text-[#526176] shrink-0">
               {seat.party}
             </span>
           </div>
@@ -1374,13 +1374,13 @@ export const VillagesPage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-bold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {c.verifiedBadge}
               </span>
               {healthChecked && (
                 <span
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold tabular ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold tabular ${
                     isLiveApi
                       ? 'bg-white/10 border-white/20 text-amber-200'
                       : 'bg-amber-500/20 border-amber-400/30 text-amber-200'
@@ -1406,9 +1406,11 @@ export const VillagesPage: React.FC = () => {
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
               {c.heroSub}
             </p>
+            {/* Village counts come from the live database only (handoff C11: no hand-typed 677K). */}
+            {isLiveApi && health && (
             <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 backdrop-blur border border-white/15 text-xs sm:text-sm font-semibold text-white tabular">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>{c.statsBanner}</span>
+              <span>{health.placesCount.toLocaleString('en-IN')} {lang === 'hi' ? 'स्थान' : 'places'}</span>
               {isLiveApi && health && (
                 <span className="text-amber-200 text-xs">
                   · {health.localResultsCount.toLocaleString('en-IN')} {c.sarpanchUnit} ·{' '}
@@ -1416,6 +1418,7 @@ export const VillagesPage: React.FC = () => {
                 </span>
               )}
             </div>
+            )}
           </div>
 
           {/* Search Form */}
@@ -1572,7 +1575,7 @@ export const VillagesPage: React.FC = () => {
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5DFD3] pb-4">
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#A63E14]">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#A63E14]">
                   {apiOffline ? c.staticSearchEyebrow : c.searchEyebrow}
                 </div>
                 <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A]">
@@ -1830,7 +1833,7 @@ export const VillagesPage: React.FC = () => {
         <section className="bg-white border border-[#E5DFD3] rounded-3xl p-5 sm:p-7 shadow-xs space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-1 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0E7A57]">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0E7A57]">
                 <MapPin className="w-3.5 h-3.5" />
                 <span>{apiOffline ? c.staticBrowseEyebrow : c.browseEyebrow}</span>
               </div>

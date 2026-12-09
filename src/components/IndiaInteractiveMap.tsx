@@ -231,7 +231,7 @@ export const IndiaInteractiveMap: React.FC = () => {
     <div className="bg-white border border-[#E5DFD3] rounded-3xl p-4 sm:p-7 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#C8501F]">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F]">
             {t.browseMapEyebrow}
           </div>
           <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A]">
@@ -253,7 +253,7 @@ export const IndiaInteractiveMap: React.FC = () => {
           <div
             role="group"
             aria-label={lang === 'hi' ? 'मानचित्र रंग मोड' : 'Map coloring mode'}
-            className="flex bg-[#F2EEE7] p-0.5 sm:p-1 rounded-xl border border-[#E5DFD3] text-[11px] sm:text-xs font-semibold shrink-0"
+            className="flex bg-[#F2EEE7] p-0.5 sm:p-1 rounded-xl border border-[#E5DFD3] text-xs sm:text-xs font-semibold shrink-0"
           >
             <button
               type="button"
@@ -319,12 +319,12 @@ export const IndiaInteractiveMap: React.FC = () => {
           {/* Floating Status Pill Top-Left */}
           <div className="flex items-center justify-between gap-2 mb-1 relative z-10 pointer-events-none">
             {lockedSlug ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#13233A] text-white text-[11px] font-bold shadow-xs">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#13233A] text-white text-xs font-bold shadow-xs">
                 <Lock className="w-3 h-3 text-[#F8C49B]" aria-hidden="true" />
                 {lang === 'hi' ? `${selectedName} लॉक है` : `Locked: ${selectedName}`}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#E5DFD3] text-[#526176] text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 border border-[#E5DFD3] text-[#526176] text-xs font-semibold">
                 <Sparkles className="w-3 h-3 text-[#C8501F]" aria-hidden="true" />
                 <span className="hidden lg:inline">
                   {lang === 'hi' ? 'होवर: संस्कृति चित्र · क्लिक: लॉक' : 'Hover: Cultural Picture Cards · Click: Lock'}
@@ -457,7 +457,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div
-                        className="text-[10px] font-extrabold uppercase tracking-wider truncate"
+                        className="text-xs font-extrabold uppercase tracking-wider truncate"
                         style={{ color: hoveredCulture.accent }}
                       >
                         {lang === 'hi' ? hoveredCulture.famousForHi : hoveredCulture.famousForEn}
@@ -482,14 +482,14 @@ export const IndiaInteractiveMap: React.FC = () => {
                             accent={hoveredCulture.accent}
                           />
                         </div>
-                        <div className="px-1 py-1 text-[9.5px] sm:text-[10px] font-bold text-[#13233A] leading-tight text-center min-h-[28px] flex items-center justify-center">
+                        <div className="px-1 py-1 text-xs sm:text-xs font-bold text-[#13233A] leading-tight text-center min-h-[28px] flex items-center justify-center">
                           <span>{item}</span>
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  <div className="text-[10px] text-[#526176] pt-1 border-t border-[#E5DFD3]/70 flex items-center justify-between gap-2">
+                  <div className="text-xs text-[#526176] pt-1 border-t border-[#E5DFD3]/70 flex items-center justify-between gap-2">
                     <span className="truncate font-medium">
                       {lockedSlug === hoveredCulture.slug
                         ? lang === 'hi'
@@ -512,7 +512,7 @@ export const IndiaInteractiveMap: React.FC = () => {
           {/* Mobile Direct Action Dock: visible right below the map SVG without hunting down the page */}
           <div className="lg:hidden mt-3 rounded-2xl bg-[#13233A] text-white p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#F8C49B] flex items-center gap-1.5">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#F8C49B] flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-[#0E7A57] animate-pulse shrink-0" />
                 {lockedSlug
                   ? lang === 'hi'
@@ -523,7 +523,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                     : 'Active State'}
               </div>
               <div className="font-bold text-base truncate">{selectedName}</div>
-              <div className="text-[11px] text-slate-300 tabular">
+              <div className="text-xs text-slate-300 tabular">
                 {selectedMeta
                   ? `${selectedMeta.lsSeats} ${lang === 'hi' ? 'लोक सभा' : 'Lok Sabha'}${selectedMeta.vsSeats ? ` · ${selectedMeta.vsSeats} ${lang === 'hi' ? 'विधान सभा' : 'Assembly'}` : ''}`
                   : lang === 'hi'
@@ -535,7 +535,7 @@ export const IndiaInteractiveMap: React.FC = () => {
               <button
                 type="button"
                 onClick={() => detailsPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition"
               >
                 <span>{lang === 'hi' ? 'विवरण' : 'Summary'}</span>
                 <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -550,7 +550,7 @@ export const IndiaInteractiveMap: React.FC = () => {
           </div>
 
           {mode === 'coverage' ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#526176] pt-3 mt-2 border-t border-[#E5DFD3]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#526176] pt-3 mt-2 border-t border-[#E5DFD3]">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#C8501F]" />{' '}
@@ -576,7 +576,7 @@ export const IndiaInteractiveMap: React.FC = () => {
               </span>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-[#526176] pt-3 mt-2 border-t border-[#E5DFD3]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#526176] pt-3 mt-2 border-t border-[#E5DFD3]">
               {[
                 { label: 'BJP', color: '#EA6A1A' },
                 { label: 'INC', color: '#2563EB' },
@@ -601,7 +601,7 @@ export const IndiaInteractiveMap: React.FC = () => {
           <div className="bg-[#FAF8F4] border border-[#E5DFD3] rounded-2xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-2 flex-wrap">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0E7A57]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0E7A57]">
                   <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                   {lang === 'hi' ? 'ECI सत्यापित डेटा' : 'ECI Verified Snapshot'}
                 </div>
@@ -619,7 +619,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLockedSlug(null)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-full bg-[#13233A] hover:bg-[#1E3557] text-white text-[11px] font-bold transition shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[34px] rounded-full bg-[#13233A] hover:bg-[#1E3557] text-white text-xs font-bold transition shadow-2xs"
                   title={lang === 'hi' ? 'लॉक हटाकर होवर-प्रीव्यू चालू करें' : 'Unlock to re-enable hover preview'}
                 >
                   <Lock className="w-3 h-3 text-[#F8C49B]" aria-hidden="true" />
@@ -630,7 +630,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLockedSlug(panelSlug)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-full bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-[#526176] hover:text-[#13233A] text-[11px] font-semibold transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[34px] rounded-full bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-[#526176] hover:text-[#13233A] text-xs font-semibold transition"
                 >
                   <Unlock className="w-3 h-3 text-[#C8501F]" aria-hidden="true" />
                   <span>{lang === 'hi' ? 'इसे लॉक करें' : 'Lock State'}</span>
@@ -649,12 +649,12 @@ export const IndiaInteractiveMap: React.FC = () => {
                   />
                   <div className="min-w-0">
                     <div
-                      className="text-[10px] font-extrabold uppercase tracking-wider"
+                      className="text-xs font-extrabold uppercase tracking-wider"
                       style={{ color: panelCulture.accent }}
                     >
                       {lang === 'hi' ? panelCulture.famousForHi : panelCulture.famousForEn}
                     </div>
-                    <div className="text-[11px] text-[#526176] leading-snug">
+                    <div className="text-xs text-[#526176] leading-snug">
                       {lang === 'hi' ? panelCulture.taglineHi : panelCulture.taglineEn}
                     </div>
                   </div>
@@ -669,7 +669,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                       <div className="h-9 w-full overflow-hidden border-b border-[#E5DFD3]/70">
                         <CulturalPointerScene visual={panelCulture.visuals[idx]} accent={panelCulture.accent} />
                       </div>
-                      <div className="px-1 py-1 text-[9.5px] font-bold text-[#13233A] leading-tight text-center min-h-[24px] flex items-center justify-center">
+                      <div className="px-1 py-1 text-xs font-bold text-[#13233A] leading-tight text-center min-h-[24px] flex items-center justify-center">
                         <span>{item}</span>
                       </div>
                     </div>
@@ -681,7 +681,7 @@ export const IndiaInteractiveMap: React.FC = () => {
             <div className="grid grid-cols-3 gap-2.5 text-center">
               <div className="bg-white border border-[#E5DFD3] rounded-xl p-2.5">
                 <div className="text-lg font-extrabold text-[#13233A] tabular">{selectedMeta?.lsSeats ?? '—'}</div>
-                <div className="text-[11px] text-[#526176] font-medium">
+                <div className="text-xs text-[#526176] font-medium">
                   {lang === 'hi' ? 'लोक सभा' : 'Lok Sabha'}
                 </div>
               </div>
@@ -689,7 +689,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                 <div className="text-lg font-extrabold text-[#13233A] tabular">
                   {selectedMeta?.vsSeats ? selectedMeta.vsSeats : '—'}
                 </div>
-                <div className="text-[11px] text-[#526176] font-medium">
+                <div className="text-xs text-[#526176] font-medium">
                   {lang === 'hi' ? 'विधान सभा' : 'Assembly'}
                 </div>
               </div>
@@ -697,7 +697,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                 <div className="text-lg font-extrabold text-[#C8501F] tabular">
                   {selectedMeta?.totalRecords ?? '—'}
                 </div>
-                <div className="text-[11px] text-[#526176] font-medium">
+                <div className="text-xs text-[#526176] font-medium">
                   {lang === 'hi' ? 'दर्ज सीटें' : 'Seats Indexed'}
                 </div>
               </div>
@@ -705,14 +705,14 @@ export const IndiaInteractiveMap: React.FC = () => {
 
             {selectedAssembly && (
               <div className="bg-white border border-[#E5DFD3] rounded-xl p-3 space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#526176]">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#526176]">
                   {lang === 'hi' ? 'ताज़ा विधान सभा सारांश' : 'Latest Assembly Summary'}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedAssembly.parties.slice(0, 5).map((p) => (
                     <span
                       key={p.party}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[11px] font-bold text-[#13233A]"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-xs font-bold text-[#13233A]"
                     >
                       <PartySymbol code={p.party} size={22} />
                       {p.party}: {p.seats}
@@ -740,7 +740,7 @@ export const IndiaInteractiveMap: React.FC = () => {
           </div>
 
           {/* Quick pills including Himachal, Uttarakhand, MP, and small UTs */}
-          <div className="flex flex-wrap gap-1.5 items-center text-[11px]">
+          <div className="flex flex-wrap gap-1.5 items-center text-xs">
             <Info className="w-3.5 h-3.5 text-[#526176] shrink-0" aria-hidden="true" />
             {FEATURED_UT_AND_STATE_PILLS.map((st) => (
               <button

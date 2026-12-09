@@ -73,7 +73,30 @@ const stateList = Object.values(statesSummary)
     const years = {};
     for (const r of asm) if (!isBye(r)) years[r.year] = (years[r.year] || 0) + 1;
     const yr = Object.entries(years).sort((a, b) => b[1] - a[1] || Number(b[0]) - Number(a[0]))[0]?.[0] || null;
-    return { name: st.state, slug: st.stateSlug, ls: ls || st.lsSeats || 0, vs: asm.length, yr, top, oth };
+    // Full tallies and the state's closest fights, for the state page (C8, C11).
+    const lsCounts = {};
+    for (const r of rows.filter((x) => x.level === 'Lok Sabha')) {
+      const p = partyOf(r.party);
+      lsCounts[p] = (lsCounts[p] || 0) + 1;
+    }
+    const closeHere = rows
+      .map((r) => ({ r, m: marginNum(r.margin) }))
+      .filter((x) => x.m !== null && x.m > 0)
+      .sort((a, b) => a.m - b.m)
+      .slice(0, 6)
+      .map(({ r, m }) => ({ seat: r.title, level: r.level === 'Lok Sabha' ? 'L' : 'A', year: Number(r.year), leader: r.leader, party: partyOf(r.party), margin: m, slug: r.slug }));
+    return {
+      name: st.state,
+      slug: st.stateSlug,
+      ls: ls || st.lsSeats || 0,
+      vs: asm.length,
+      yr,
+      top,
+      oth,
+      tally: sorted,
+      lsTally: Object.entries(lsCounts).sort((a, b) => b[1] - a[1]),
+      close: closeHere,
+    };
   })
   .sort((a, b) => a.name.localeCompare(b.name));
 

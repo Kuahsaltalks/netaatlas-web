@@ -649,7 +649,7 @@ export const PanchayatPage: React.FC = () => {
           {/* Category + Year + Unopposed */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
-              className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${getCategoryStyle(
+              className={`px-2.5 py-0.5 rounded-full border text-xs font-bold ${getCategoryStyle(
                 row.category
               )}`}
             >
@@ -657,12 +657,12 @@ export const PanchayatPage: React.FC = () => {
             </span>
             <div className="flex items-center gap-1.5">
               {row.unopposed === 1 && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-xs font-bold">
                   <CheckCircle2 className="w-3 h-3" />
                   {c.unopposedBadge}
                 </span>
               )}
-              <span className="text-[11px] font-mono text-[#526176]">{row.year}</span>
+              <span className="text-xs font-mono text-[#526176]">{row.year}</span>
             </div>
           </div>
 
@@ -680,14 +680,14 @@ export const PanchayatPage: React.FC = () => {
           <div className="rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] p-3.5 space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#526176]">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#526176]">
                   {c.winnerLabel}
                 </div>
                 <div className="text-sm font-extrabold text-[#13233A] break-words">
                   {row.winner_name}
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[10px] font-bold text-[#526176] shrink-0">
+              <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-xs font-bold text-[#526176] shrink-0">
                 {row.party || 'IND'}
               </span>
             </div>
@@ -757,7 +757,7 @@ export const PanchayatPage: React.FC = () => {
             </Link>
           )}
           <div className="pt-2.5 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-[11px] text-[#526176] truncate max-w-[60%]">{row.source_name}</span>
+            <span className="text-xs text-[#526176] truncate max-w-[60%]">{row.source_name}</span>
             {verifiedPdfUrl ? (
               <a
                 href={verifiedPdfUrl}
@@ -803,7 +803,7 @@ export const PanchayatPage: React.FC = () => {
         <div className="space-y-2.5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
-              className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${getCategoryStyle(
+              className={`px-2.5 py-0.5 rounded-full border text-xs font-bold ${getCategoryStyle(
                 s.category
               )}`}
             >
@@ -811,12 +811,12 @@ export const PanchayatPage: React.FC = () => {
             </span>
             <div className="flex items-center gap-1.5">
               {isUnopposed && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F4EE] text-[#0E7A57] text-xs font-bold">
                   <CheckCircle2 className="w-3 h-3" />
                   {c.unopposedBadge}
                 </span>
               )}
-              <span className="text-[11px] font-mono text-[#526176]">
+              <span className="text-xs font-mono text-[#526176]">
                 {localizeStateName(s.state, lang)}
                 {s.year ? ` · ${s.year}` : ''}
               </span>
@@ -836,7 +836,7 @@ export const PanchayatPage: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-extrabold text-[#13233A] break-words">{s.winner}</span>
               {s.party && (
-                <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-[10px] font-bold text-[#526176] shrink-0">
+                <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-xs font-bold text-[#526176] shrink-0">
                   {s.party}
                 </span>
               )}
@@ -886,7 +886,7 @@ export const PanchayatPage: React.FC = () => {
             </Link>
           )}
           <div className="pt-2 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-[11px] text-[#526176]">
+            <span className="text-xs text-[#526176]">
               {stateSlug === 'rajasthan' ? c.secRjLabel : c.secTsLabel}
             </span>
             {verifiedPdfUrl ? (
@@ -990,7 +990,7 @@ export const PanchayatPage: React.FC = () => {
               <span>/</span>
               <span className="text-amber-300 font-semibold">{c.breadcrumbCurrent}</span>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold">
               <ShieldCheck className="w-3.5 h-3.5" />
               {localizeGeneratedAt(highlights?.generatedAt, lang, c.heroBadge)}
             </span>
@@ -1035,7 +1035,7 @@ export const PanchayatPage: React.FC = () => {
                 }`}
               >
                 <div
-                  className={`text-[11px] font-bold uppercase tracking-wider ${
+                  className={`text-xs font-bold uppercase tracking-wider ${
                     activeState === 'rajasthan' ? 'text-[#C8501F]' : 'text-[#F5A56D]'
                   }`}
                 >
@@ -1052,7 +1052,7 @@ export const PanchayatPage: React.FC = () => {
                   {c.rjStatLabel}
                 </div>
                 <div
-                  className={`text-[11px] mt-1 ${
+                  className={`text-xs mt-1 ${
                     activeState === 'rajasthan' ? 'text-[#526176]' : 'text-slate-300'
                   }`}
                 >
@@ -1071,7 +1071,7 @@ export const PanchayatPage: React.FC = () => {
                 }`}
               >
                 <div
-                  className={`text-[11px] font-bold uppercase tracking-wider ${
+                  className={`text-xs font-bold uppercase tracking-wider ${
                     activeState === 'telangana' ? 'text-[#0E7A57]' : 'text-emerald-300'
                   }`}
                 >
@@ -1088,7 +1088,7 @@ export const PanchayatPage: React.FC = () => {
                   {c.tsStatLabel}
                 </div>
                 <div
-                  className={`text-[11px] mt-1 ${
+                  className={`text-xs mt-1 ${
                     activeState === 'telangana' ? 'text-[#526176]' : 'text-slate-300'
                   }`}
                 >
@@ -1181,7 +1181,7 @@ export const PanchayatPage: React.FC = () => {
               <div className="lg:col-span-7 bg-white border border-[#E5DFD3] rounded-2xl p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-bold text-sm text-[#13233A]">{c.topDistrictsHeading}</h2>
-                  <span className="text-[11px] font-mono text-[#526176] tabular">
+                  <span className="text-xs font-mono text-[#526176] tabular">
                     {stateHighlights.districtsCount.toLocaleString('en-IN')} {c.districtsUnit}
                     {typeof stateHighlights.unopposedCount === 'number' &&
                     stateHighlights.unopposedCount > 0
@@ -1210,7 +1210,7 @@ export const PanchayatPage: React.FC = () => {
                       >
                         <span>{d.district}</span>
                         <span
-                          className={`text-[10px] font-bold ${
+                          className={`text-xs font-bold ${
                             selected ? 'text-amber-300' : 'text-[#526176]'
                           }`}
                         >
@@ -1232,7 +1232,7 @@ export const PanchayatPage: React.FC = () => {
                         setCategory('');
                         setPage(1);
                       }}
-                      className="text-[11px] font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded px-1"
+                      className="text-xs font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded px-1"
                     >
                       {c.allCategories}
                     </button>
@@ -1257,7 +1257,7 @@ export const PanchayatPage: React.FC = () => {
                             : 'border-[#E5DFD3] bg-[#FAF8F4] hover:border-[#13233A]/40'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-[#13233A]">
+                        <div className="flex items-center justify-between gap-1 text-xs font-bold text-[#13233A]">
                           <span className="truncate">{cat.category}</span>
                           <span>{cat.count.toLocaleString('en-IN')}</span>
                         </div>
@@ -1280,7 +1280,7 @@ export const PanchayatPage: React.FC = () => {
         <section id="directory" className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#A63E14]">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#A63E14]">
                 {activeState === 'rajasthan' ? c.secRjLabel : c.secTsLabel}
               </div>
               <h2 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#13233A]">
@@ -1371,7 +1371,7 @@ export const PanchayatPage: React.FC = () => {
                 )}
               </div>
               {!apiOffline && searchText.trim().length === 1 && (
-                <div className="text-[11px] text-[#526176]">{c.typeTwoCharsHint}</div>
+                <div className="text-xs text-[#526176]">{c.typeTwoCharsHint}</div>
               )}
             </label>
           </div>
@@ -1577,7 +1577,7 @@ export const PanchayatPage: React.FC = () => {
         {/* 4. SARPANCH & LOCAL POLL CIVIC GUIDES */}
         <section id="guides" className="space-y-6 pt-4 border-t border-[#E5DFD3]">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#A63E14]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A63E14]">
               <BookOpen className="w-3.5 h-3.5" />
               <span>{c.guidesEyebrow}</span>
             </div>
@@ -1682,7 +1682,7 @@ export const PanchayatPage: React.FC = () => {
                     <span className="font-bold text-sm text-white break-words">{portal.name}</span>
                     <ExternalLink className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                   </div>
-                  <span className="text-[11px] text-slate-300">{portal.desc}</span>
+                  <span className="text-xs text-slate-300">{portal.desc}</span>
                 </a>
               ))}
             </div>

@@ -134,8 +134,38 @@ export function applyPartyRules<T>(data: T): T {
       r.code = code;
       r.color = partyColour(code, r.color);
     }
+    // Neat names and words (C10): "DR. X" -> "Dr. X", "SOCIAL WORKER" -> "Social worker".
+    for (const k of ['name', 'leaderName', 'leader', 'winner_name', 'runner_up_name', 'formerMember']) {
+      if (typeof r[k] === 'string' && !(k === 'name' && r.isNota)) r[k] = neatName(r[k] as string);
+    }
+    for (const k of ['profession', 'qualification', 'education']) {
+      if (typeof r[k] === 'string') r[k] = neatText(r[k] as string);
+    }
     for (const v of Object.values(r)) if (v && typeof v === 'object') walk(v);
   };
   walk(data);
   return data;
+}
+
+/** "DR. NEELKANTH TIWARI" / "DR. Neelkanth" -> "Dr. Neelkanth"; single-letter initials stay as they are (handoff C10). */
+export function neatName(name: string): string {
+  return String(name ?? '')
+    .split(/(\s+)/)
+    .map((w) => {
+      const letters = w.replace(/[^A-Za-z]/g, '');
+      if (letters.length >= 2 && letters === letters.toUpperCase()) {
+        return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+      }
+      return w;
+    })
+    .join('');
+}
+
+/** "SOCIAL WORKER" -> "Social worker" (only when the whole text is in capitals). */
+export function neatText(text: string): string {
+  const t = String(text ?? '');
+  const letters = t.replace(/[^A-Za-z]/g, '');
+  if (letters.length < 2 || letters !== letters.toUpperCase()) return t;
+  const lower = t.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
 }

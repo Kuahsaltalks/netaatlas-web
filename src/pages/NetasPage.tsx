@@ -284,7 +284,7 @@ export const NetasPage: React.FC = () => {
       badgeHi: 'गाँव व पिनकोड खोज',
       titleEn: 'Map Your Village to Your MLA & MP',
       titleHi: 'अपने गाँव से विधायक व सांसद जानें',
-      descEn: 'Search 677,777+ LGD villages, Gram Panchayats, and 6-digit pincodes across India.',
+      descEn: 'Find your village or Gram Panchayat and see its seats.',
       descHi: 'अपने गाँव, ग्राम पंचायत या 6-अंकीय पिनकोड से सीधे अपनी सीट खोजें।',
       ctaEn: 'Search Villages & Pincodes',
       ctaHi: 'गाँव व पिनकोड खोजें',
@@ -530,7 +530,7 @@ export const NetasPage: React.FC = () => {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                          className={`px-2 py-0.5 rounded text-xs font-bold shrink-0 ${
                             l.house === 'MP'
                               ? 'bg-[#FDF0E9] text-[#C8501F]'
                               : 'bg-[#EEF2FF] text-[#1E3A8A]'
@@ -540,7 +540,7 @@ export const NetasPage: React.FC = () => {
                         </span>
                         {typeof l.declaredCases === 'number' && l.declaredCases > 0 && (
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                            className={`px-2 py-0.5 rounded text-xs font-bold shrink-0 ${
                               l.hasSeriousDeclared
                                 ? 'bg-amber-100 text-amber-900'
                                 : 'bg-slate-100 text-slate-700'
@@ -559,7 +559,7 @@ export const NetasPage: React.FC = () => {
                     </div>
                     <PartyBadge code={l.party} size={30} showFull={false} className="shrink-0 max-w-[150px]" />
                   </div>
-                  <div className="pt-2 border-t border-[#E5DFD3]/70 flex items-center justify-between gap-2 text-[11px] font-bold text-[#C8501F] min-w-0">
+                  <div className="pt-2 border-t border-[#E5DFD3]/70 flex items-center justify-between gap-2 text-xs font-bold text-[#C8501F] min-w-0">
                     <span className="truncate">{t.viewCardHint}</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition" aria-hidden="true" />
                   </div>

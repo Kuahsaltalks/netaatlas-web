@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  Bell,
-  BellRing,
   MessageCircle,
   Copy,
   CheckCircle2,
@@ -27,11 +25,12 @@ import {
 } from '../services/dataLoader';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { useApp } from '../context/AppContext';
+import { stateName } from '../data/stateNamesHi';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 const COPY = {
   en: {
-    loading: 'Loading verified official constituency record...',
+    loading: 'Loading the result…',
     errorTitle: 'Unable to load seat record',
     errorSub: 'A network or snapshot error occurred while fetching this constituency.',
     retry: 'Retry',
@@ -45,14 +44,16 @@ const COPY = {
     vacantBannerTitle: 'Currently Vacant in 18th Lok Sabha (sansad.in)',
     vacantBannerBody: (member: string, party: string) =>
       `This Lok Sabha constituency is currently vacant pending a by-election. The 2024 ECI Form-20 result below reflects the original election won by ${member} (${party}).`,
-    seatNoBadge: (no: number) => `Seat #${no}`,
+    seatNoBadge: (no: number) => `Seat ${no}`,
     stateLabel: 'State:',
     categoryLabel: 'Category:',
     followingSeat: 'Following Seat',
     followSeat: 'Follow Seat Alerts',
     shareWa: 'Share on WhatsApp',
-    winner2024Vacant: '2024 Winner (Seat Now Vacant)',
-    declaredWinnerLabel: 'Declared Winner',
+    winner2024Vacant: 'Won in 2024 (seat now vacant)',
+    declaredWinnerLabel: 'Won',
+    wonBadge: 'Won',
+    sourceLabel: 'Source',
     viewMpProfile: 'View MP Profile →',
     viewMlaProfile: 'View MLA Profile →',
     marginLabel: 'Margin',
@@ -64,15 +65,15 @@ const COPY = {
     turnoutLabel: 'Turnout',
     totalCandidatesLabel: 'Total Candidates',
     contestedPlusNota: 'Contested (+ NOTA in table)',
-    affidavitTitle: 'Form 26 Sworn Affidavit Disclosure (2024 Winner)',
+    affidavitTitle: 'Court cases (as declared by the candidate)',
     declaredCases: 'Declared cases:',
     seriousCharges: 'Serious charges:',
     seriousYes: 'Yes (declared)',
     seriousNone: 'None',
     convictions: 'Convictions:',
-    viewAffidavitPdf: 'View Official ADR / Form 26 PDF →',
-    candidatesTitle: 'Candidates & Vote Share',
-    candidatesSubtitle: 'Missing/unopposed figures remain blank (—)',
+    viewAffidavitPdf: 'See the original document →',
+    candidatesTitle: 'Full result',
+    candidatesSubtitle: 'Missing figures are shown as —',
     candidatesNotaHint: (count: number) => `${count} contested + NOTA / aggregate row`,
     colRank: '#',
     colCandidate: 'Candidate',
@@ -83,25 +84,24 @@ const COPY = {
     winnerPill: 'Winner',
     followCandidateTitle: (name: string) => `Follow ${name}`,
     unfollowCandidateTitle: (name: string) => `Unfollow ${name}`,
-    validationStatus: 'Validation status:',
-    sumVerified: 'Sum-check verified',
+    validationStatus: 'Vote-total check:',
+    sumVerified: 'adds up',
     heldForReview: 'Held for review',
-    reportCorrection: 'Report a correction with official record →',
+    reportCorrection: 'Report a correction →',
     funnelGuideEn:
       'Compare every candidate’s vote count & margin below, then open the winner’s Form 26 profile or explore neighboring constituencies.',
     funnelGuideHi:
       'नीचे सभी उम्मीदवारों के वोट व जीत का अंतर देखें — फिर विजेता का फॉर्म-26 हलफनामा, अपने क्षेत्र के गाँव या आस-पास की सीटें देखें।',
-    nextInspectCta: (winner: string) =>
-      `Next: Inspect ${winner}'s Form 26 Profile, Terms & Cases`,
+    nextInspectCta: (winner: string) => `See ${winner}'s profile and declared cases`,
     browseVillagesBtn: (title: string) => `Browse Villages & GPs around ${title}`,
     allStateConstituenciesBtn: (state: string) => `All ${state} Constituencies`,
-    deepDiveEyebrow: 'NEXT STEP · GO DEEPER',
-    neighborsTitle: (state: string) => `4 Neighboring Constituencies in ${state} — Keep Exploring`,
+    deepDiveEyebrow: 'Next',
+    neighborsTitle: (state: string) => `Nearby seats in ${state}`,
     neighborsSub: 'Tap any nearby constituency to compare its margin, winner, and candidate tally.',
-    viewSeatCta: 'View Seat Tally',
+    viewSeatCta: 'Full result',
   },
   hi: {
-    loading: 'सत्यापित आधिकारिक निर्वाचन क्षेत्र रिकॉर्ड लोड हो रहा है...',
+    loading: 'नतीजा लोड हो रहा है…',
     errorTitle: 'सीट रिकॉर्ड लोड नहीं हो सका',
     errorSub: 'इस निर्वाचन क्षेत्र का डेटा लाते समय नेटवर्क या स्नैपशॉट त्रुटि हुई।',
     retry: 'पुनः प्रयास करें',
@@ -115,14 +115,16 @@ const COPY = {
     vacantBannerTitle: '18वीं लोकसभा में वर्तमान में रिक्त (sansad.in)',
     vacantBannerBody: (member: string, party: string) =>
       `यह लोकसभा सीट वर्तमान में उपचुनाव लंबित होने के कारण रिक्त है। नीचे दिया गया 2024 ECI फॉर्म-20 परिणाम मूल चुनाव (${member}, ${party}) को दर्शाता है।`,
-    seatNoBadge: (no: number) => `सीट #${no}`,
+    seatNoBadge: (no: number) => `सीट ${no}`,
     stateLabel: 'राज्य:',
     categoryLabel: 'श्रेणी:',
     followingSeat: 'सीट फ़ॉलो कर रहे हैं',
     followSeat: 'सीट अलर्ट फ़ॉलो करें',
     shareWa: 'व्हाट्सएप पर साझा करें',
     winner2024Vacant: '2024 विजेता (सीट अब रिक्त)',
-    declaredWinnerLabel: 'घोषित विजेता',
+    declaredWinnerLabel: 'जीते',
+    wonBadge: 'जीते',
+    sourceLabel: 'स्रोत',
     viewMpProfile: 'सांसद प्रोफ़ाइल देखें →',
     viewMlaProfile: 'विधायक प्रोफ़ाइल देखें →',
     marginLabel: 'जीत अंतर',
@@ -134,14 +136,14 @@ const COPY = {
     turnoutLabel: 'मतदान %',
     totalCandidatesLabel: 'कुल उम्मीदवार',
     contestedPlusNota: 'चुनाव लड़े (+ तालिका में NOTA)',
-    affidavitTitle: 'फॉर्म 26 शपथपत्र विवरण (2024 विजेता)',
+    affidavitTitle: 'अदालती मामले (उम्मीदवार द्वारा घोषित)',
     declaredCases: 'घोषित मामले:',
     seriousCharges: 'गंभीर आरोप:',
     seriousYes: 'हाँ (घोषित)',
     seriousNone: 'कोई नहीं',
     convictions: 'दोषसिद्धि:',
-    viewAffidavitPdf: 'आधिकारिक ADR / फॉर्म 26 PDF देखें →',
-    candidatesTitle: 'उम्मीदवार और मत हिस्सेदारी',
+    viewAffidavitPdf: 'मूल दस्तावेज़ देखें →',
+    candidatesTitle: 'पूरा नतीजा',
     candidatesSubtitle: 'अपुष्ट / निर्विरोध आंकड़े रिक्त (—) रहते हैं',
     candidatesNotaHint: (count: number) => `${count} उम्मीदवार + NOTA / अन्य पंक्ति`,
     colRank: '#',
@@ -153,24 +155,41 @@ const COPY = {
     winnerPill: 'विजेता',
     followCandidateTitle: (name: string) => `${name} को फ़ॉलो करें`,
     unfollowCandidateTitle: (name: string) => `${name} को अनफ़ॉलो करें`,
-    validationStatus: 'सत्यापन स्थिति:',
-    sumVerified: 'योग-जाँच सत्यापित',
+    validationStatus: 'वोटों के जोड़ की जाँच:',
+    sumVerified: 'जोड़ सही है',
     heldForReview: 'समीक्षा के लिए रोका गया',
-    reportCorrection: 'आधिकारिक रिकॉर्ड के साथ सुधार रिपोर्ट करें →',
+    reportCorrection: 'सुधार बताएँ →',
     funnelGuideEn:
       'Compare every candidate’s vote count & margin below, then open the winner’s Form 26 profile or explore neighboring constituencies.',
     funnelGuideHi:
       'नीचे सभी उम्मीदवारों के वोट व जीत का अंतर देखें — फिर विजेता का फॉर्म-26 हलफनामा, अपने क्षेत्र के गाँव या आस-पास की सीटें देखें।',
-    nextInspectCta: (winner: string) =>
-      `आगे देखें: ${winner} का फॉर्म-26 प्रोफ़ाइल, कार्यकाल व मामले`,
+    nextInspectCta: (winner: string) => `${winner} की प्रोफ़ाइल और घोषित मामले देखें`,
     browseVillagesBtn: (title: string) => `${title} के आस-पास के गाँव व पंचायतें देखें`,
     allStateConstituenciesBtn: (state: string) => `${state} की सभी सीटें`,
-    deepDiveEyebrow: 'अगला कदम · और गहराई से जानें',
-    neighborsTitle: (state: string) => `${state} की 4 आस-पास की सीटें — और देखें`,
+    deepDiveEyebrow: 'आगे',
+    neighborsTitle: (state: string) => `${state} की आस-पास की सीटें`,
     neighborsSub: 'पास के निर्वाचन क्षेत्र के विजेता, जीत का अंतर और सभी उम्मीदवारों के वोट देखने के लिए क्लिक करें।',
-    viewSeatCta: 'सीट व वोट देखें',
+    viewSeatCta: 'पूरा नतीजा',
   },
 } as const;
+
+function levelName(level: string, lang: string): string {
+  if (lang !== 'hi') return level;
+  return level === 'Lok Sabha' ? 'लोकसभा' : level === 'Assembly' ? 'विधानसभा' : level === 'Panchayat' ? 'पंचायत' : level;
+}
+
+function seatNumberLabel(level: string, no: number, lang: string): string {
+  if (lang === 'hi') return `${levelName(level, 'hi')} सीट ${no}`;
+  return `${level === 'Assembly' ? 'Assembly' : level} seat ${no}`;
+}
+
+/** "GEN" -> "Open seat"; "SC"/"ST" -> "Reserved: SC" (handoff C4). */
+function seatTypeLabel(type: string, lang: string): string {
+  const t = String(type || '').toUpperCase();
+  if (t === 'GEN' || t === 'GENERAL') return lang === 'hi' ? 'सामान्य सीट' : 'Open seat';
+  if (t === 'SC' || t === 'ST') return lang === 'hi' ? `आरक्षित: ${t}` : `Reserved: ${t}`;
+  return type;
+}
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -188,7 +207,7 @@ function getCleanSeatName(title: string): string {
 
 export const SeatPage: React.FC = () => {
   const { slug = 'local-2020-rajasthan-bornadi' } = useParams<{ slug: string }>();
-  const { setWaPayload, alerts, toggleAlert, showToast, lang } = useApp();
+  const { setWaPayload, showToast, lang } = useApp();
   const t = COPY[lang === 'hi' ? 'hi' : 'en'];
 
   const [seat, setSeat] = useState<RealSeatRecord | null>(null);
@@ -312,7 +331,6 @@ export const SeatPage: React.FC = () => {
     );
   }
 
-  const isFollowed = alerts.includes(seat.slug);
   const isVacantSeat = Boolean(vacantEntry) || seat.status === 'vacant';
   const liveUrl = `https://chunavplus.com/seat/${seat.slug}`;
   const safeAffidavitUrl = seat.affidavit?.affidavitUrl ? safeHttpUrl(seat.affidavit.affidavitUrl) : null;
@@ -400,29 +418,13 @@ export const SeatPage: React.FC = () => {
           <ArrowLeft className="w-3.5 h-3.5" />
           {t.allStateSeats(seat.state)}
         </Link>
-        <div className="flex items-center gap-2 min-w-0 max-w-full">
-          <span
-            title={liveUrl}
-            className="text-[11px] font-mono px-3 py-2 rounded-lg bg-white border border-[#E5DFD3] text-[#526176] truncate max-w-[230px] sm:max-w-md"
-          >
-            {liveUrl}
-          </span>
-          <button
-            onClick={handleCopyPermalink}
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg bg-white border border-[#E5DFD3] text-[#526176] hover:text-[#13233A] shrink-0"
-            title={t.copyPermalinkTitle}
-            aria-label={t.copyPermalinkTitle}
-          >
-            <Copy className="w-4 h-4" />
-          </button>
-        </div>
       </div>
 
       <CivicFunnelHeader
         currentDepth={3}
         trail={[
           { labelEn: 'Home', labelHi: 'होम', to: '/' },
-          { labelEn: seat.state, labelHi: seat.state, to: `/state/${seat.stateSlug}` },
+          { labelEn: seat.state, labelHi: stateName(seat.state, 'hi'), to: `/state/${seat.stateSlug}` },
           { labelEn: seat.title, labelHi: seat.title },
         ]}
         guideEn={t.funnelGuideEn}
@@ -441,15 +443,15 @@ export const SeatPage: React.FC = () => {
               ) : (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0E7A57] text-white text-xs font-bold">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  {seat.statusLabel}
+                  {seat.status === 'unopposed' ? t.electedUnopposed : t.wonBadge}
                 </span>
               )}
               <span className="px-2.5 py-1 rounded-full bg-[#F4EFE6] text-xs font-semibold text-[#526176]">
-                {seat.level} {seat.year}
+                {levelName(seat.level, lang)} {seat.year}
               </span>
               {seat.constituencyNo > 0 && (
                 <span className="px-2.5 py-1 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-xs font-mono text-[#526176]">
-                  {t.seatNoBadge(seat.constituencyNo)}
+                  {seatNumberLabel(seat.level, seat.constituencyNo, lang)}
                 </span>
               )}
             </div>
@@ -460,41 +462,41 @@ export const SeatPage: React.FC = () => {
             <p className="text-sm text-[#526176]">
               {t.stateLabel}{' '}
               <Link to={`/state/${seat.stateSlug}`} className="font-bold text-[#C8501F] hover:underline">
-                {seat.state}
-              </Link>{' '}
-              • {t.categoryLabel} <strong className="text-[#13233A]">{seat.seatType}</strong>
+                {stateName(seat.state, lang)}
+              </Link>
+              {seat.seatType ? (
+                <>
+                  {' '}
+                  • <strong className="text-[#13233A]">{seatTypeLabel(seat.seatType, lang)}</strong>
+                </>
+              ) : null}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <button
-              onClick={() => toggleAlert(seat.slug, seat.title)}
-              className={`inline-flex items-center gap-1.5 px-4 min-h-[42px] py-2.5 rounded-xl border text-xs font-bold transition ${
-                isFollowed
-                  ? 'bg-[#FDF0E9] border-[#C8501F] text-[#C8501F]'
-                  : 'bg-[#FAF8F4] border-[#E5DFD3] text-[#13233A] hover:border-[#13233A]'
-              }`}
-            >
-              {isFollowed ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
-              {isFollowed ? t.followingSeat : t.followSeat}
-            </button>
-
-            <button
               onClick={() =>
                 setWaPayload({
                   title: `${seat.title} (${seat.state}) — ${seat.level} ${seat.year}`,
                   url: liveUrl,
-                  summary: `${isVacantSeat ? t.vacantBadge : seat.statusLabel}\n${
-                    isVacantSeat ? t.winner2024Vacant : t.declaredWinnerLabel
-                  }: ${seat.leaderName} (${seat.leaderParty})\nMargin: ${seat.margin}\nSource: ${
-                    seat.sourceName
-                  } (${seat.checkedAt})`,
+                  summary: `${isVacantSeat ? t.winner2024Vacant : t.declaredWinnerLabel}: ${seat.leaderName} (${
+                    seat.leaderParty
+                  })\n${t.marginLabel}: ${seat.margin}\n${t.sourceLabel}: ${seat.sourceName} (${seat.checkedAt})`,
                 })
               }
-              className="inline-flex items-center gap-1.5 px-4 min-h-[42px] py-2.5 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs font-bold transition shadow-xs"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs font-bold transition shadow-xs"
             >
               <MessageCircle className="w-4 h-4" />
               {t.shareWa}
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyPermalink}
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl bg-white border border-[#E5DFD3] text-[#526176] hover:text-[#13233A]"
+              title={t.copyPermalinkTitle}
+              aria-label={t.copyPermalinkTitle}
+            >
+              <Copy className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -598,7 +600,7 @@ export const SeatPage: React.FC = () => {
 
         {/* Prominent Level 4 + Local Deep-Dive Action Panel */}
         <div className="rounded-2xl bg-[#FDF0E9]/70 border border-[#C8501F]/30 p-4 space-y-3 min-w-0">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#A63E14]">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#A63E14]">
             {t.deepDiveEyebrow}
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -631,22 +633,22 @@ export const SeatPage: React.FC = () => {
         {/* Turnout KPI Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular">
           <div className="p-3.5 rounded-xl border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.electorsLabel}</div>
+            <div className="text-xs font-bold uppercase text-[#526176]">{t.electorsLabel}</div>
             <div className="text-lg font-extrabold text-[#13233A] mt-0.5">{seat.electors}</div>
           </div>
           <div className="p-3.5 rounded-xl border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.validVotesLabel}</div>
+            <div className="text-xs font-bold uppercase text-[#526176]">{t.validVotesLabel}</div>
             <div className="text-lg font-extrabold text-[#13233A] mt-0.5">{seat.totalVotes}</div>
           </div>
           <div className="p-3.5 rounded-xl border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.turnoutLabel}</div>
+            <div className="text-xs font-bold uppercase text-[#526176]">{t.turnoutLabel}</div>
             <div className="text-lg font-extrabold text-[#13233A] mt-0.5">{seat.turnout}</div>
           </div>
           <div className="p-3.5 rounded-xl border border-[#E5DFD3]">
-            <div className="text-[11px] font-bold uppercase text-[#526176]">{t.totalCandidatesLabel}</div>
+            <div className="text-xs font-bold uppercase text-[#526176]">{t.totalCandidatesLabel}</div>
             <div className="text-lg font-extrabold text-[#526176] mt-0.5">{seat.totalCandidates ?? '—'}</div>
             {hasNotaRow && (
-              <div className="text-[11px] text-[#526176]">{t.contestedPlusNota}</div>
+              <div className="text-xs text-[#526176]">{t.contestedPlusNota}</div>
             )}
           </div>
         </div>
@@ -692,8 +694,6 @@ export const SeatPage: React.FC = () => {
             {/* Mobile Stacked Cards (390px friendly, zero horizontal clipping) */}
             <div className="sm:hidden divide-y divide-[#E5DFD3]">
               {rankedCandidates.map((c) => {
-                const followKey = `${seat.slug}-${c.name}`;
-                const isCandFollowed = alerts.includes(followKey);
                 const clampedShare = c.share !== null ? Math.min(100, Math.max(0, c.share)) : null;
 
                 return (
@@ -706,7 +706,7 @@ export const SeatPage: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-1.5 text-xs">
                           {c.displayRank && <span className="font-mono text-[#526176]">#{c.displayRank}</span>}
                           {c.isWinner && (
-                            <span className="px-2 py-0.5 rounded-full bg-[#0E7A57] text-white text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-[#0E7A57] text-white text-xs font-bold">
                               {t.winnerPill}
                             </span>
                           )}
@@ -718,19 +718,6 @@ export const SeatPage: React.FC = () => {
                           <PartyBadge code={c.party} size={30} />
                         </div>
                       </div>
-                      <button
-                        onClick={() => toggleAlert(followKey, c.name)}
-                        aria-pressed={isCandFollowed}
-                        aria-label={isCandFollowed ? t.unfollowCandidateTitle(c.name) : t.followCandidateTitle(c.name)}
-                        title={isCandFollowed ? t.unfollowCandidateTitle(c.name) : t.followCandidateTitle(c.name)}
-                        className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border transition shrink-0 ${
-                          isCandFollowed
-                            ? 'bg-[#FDF0E9] border-[#C8501F] text-[#C8501F]'
-                            : 'bg-white border-[#E5DFD3] text-[#526176] hover:bg-[#FAF8F4]'
-                        }`}
-                      >
-                        {isCandFollowed ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
-                      </button>
                     </div>
 
                     <div className="flex items-center justify-between gap-3 pt-1 text-xs tabular">
@@ -760,20 +747,17 @@ export const SeatPage: React.FC = () => {
             {/* Desktop Table */}
             <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left text-sm tabular">
-                <thead className="bg-[#F4EFE6] border-b border-[#E5DFD3] text-[11px] uppercase text-[#526176]">
+                <thead className="bg-[#F4EFE6] border-b border-[#E5DFD3] text-xs uppercase text-[#526176]">
                   <tr>
                     <th className="px-4 py-3 font-bold">{t.colRank}</th>
                     <th className="px-4 py-3 font-bold">{t.colCandidate}</th>
                     <th className="px-4 py-3 font-bold">{t.colParty}</th>
                     <th className="px-4 py-3 font-bold text-right">{t.colVotes}</th>
                     <th className="px-4 py-3 font-bold">{t.colShare}</th>
-                    <th className="px-4 py-3 font-bold text-right">{t.colFollow}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5DFD3]">
                   {rankedCandidates.map((c) => {
-                    const followKey = `${seat.slug}-${c.name}`;
-                    const isCandFollowed = alerts.includes(followKey);
                     const clampedShare = c.share !== null ? Math.min(100, Math.max(0, c.share)) : null;
 
                     return (
@@ -782,7 +766,7 @@ export const SeatPage: React.FC = () => {
                         <td className="px-4 py-3 font-bold text-[#13233A]">
                           {c.name}
                           {c.isWinner && (
-                            <span className="ml-2 px-2 py-0.5 rounded-full bg-[#0E7A57] text-white text-[10px] font-bold">
+                            <span className="ml-2 px-2 py-0.5 rounded-full bg-[#0E7A57] text-white text-xs font-bold">
                               {t.winnerPill}
                             </span>
                           )}
@@ -805,21 +789,6 @@ export const SeatPage: React.FC = () => {
                           ) : (
                             <span className="text-xs text-[#526176]">—</span>
                           )}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            onClick={() => toggleAlert(followKey, c.name)}
-                            aria-pressed={isCandFollowed}
-                            aria-label={isCandFollowed ? t.unfollowCandidateTitle(c.name) : t.followCandidateTitle(c.name)}
-                            title={isCandFollowed ? t.unfollowCandidateTitle(c.name) : t.followCandidateTitle(c.name)}
-                            className={`min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-lg border transition ${
-                              isCandFollowed
-                                ? 'bg-[#FDF0E9] border-[#C8501F] text-[#C8501F]'
-                                : 'bg-white border-[#E5DFD3] text-[#526176] hover:bg-[#FAF8F4]'
-                            }`}
-                          >
-                            {isCandFollowed ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
-                          </button>
                         </td>
                       </tr>
                     );
@@ -861,7 +830,7 @@ export const SeatPage: React.FC = () => {
                 style={{ borderLeft: `4px solid ${ns.leaderPartyColor}` }}
               >
                 <div className="space-y-1.5 min-w-0">
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-[#526176]">
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#526176]">
                     <span className="truncate">
                       {ns.level} {ns.year}
                       {ns.constituencyNo > 0 ? ` · #${ns.constituencyNo}` : ''}
@@ -873,7 +842,7 @@ export const SeatPage: React.FC = () => {
                   </div>
                   <div className="text-xs text-[#526176] truncate">{ns.leaderName}</div>
                 </div>
-                <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between gap-2 text-[11px] font-bold tabular">
+                <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between gap-2 text-xs font-bold tabular">
                   <span className="text-[#0E7A57] truncate">{ns.margin}</span>
                   <span className="inline-flex items-center gap-1 text-[#C8501F] shrink-0">
                     {t.viewSeatCta} <ArrowRight className="w-3 h-3" />

@@ -291,7 +291,18 @@ export interface HomeSnapshot {
   close: { seat: string; state: string; level: 'L' | 'A'; year: number; leader: string; party: string; margin: number; slug: string }[];
   under500: number;
   under1000: number;
-  states: { name: string; slug: string; ls: number; vs: number; yr: string | null; top: [string, number][]; oth: number }[];
+  states: {
+    name: string;
+    slug: string;
+    ls: number;
+    vs: number;
+    yr: string | null;
+    top: [string, number][];
+    oth: number;
+    tally: [string, number][];
+    lsTally: [string, number][];
+    close: { seat: string; level: 'L' | 'A'; year: number; leader: string; party: string; margin: number; slug: string }[];
+  }[];
   local: {
     rajasthan: { n: number; districts: number; unopposed: number; top: [string, number][] };
     telangana: { n: number; districts: number; unopposed: number; top: [string, number][] };

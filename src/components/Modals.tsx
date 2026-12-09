@@ -14,6 +14,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { STATE_NAMES_HI, normHi } from '../data/stateNamesHi';
 import {
   loadMlas,
   loadSansad,
@@ -32,6 +33,52 @@ const FEATURED_DEFAULT_SLUGS = [
   'ls-2024-bye-kerala-wayanad',
   'ls-2024-maharashtra-nagpur',
 ];
+
+
+// Other common names people type (handoff C1).
+const SEARCH_ALIASES: Record<string, string> = {
+  banaras: 'varanasi',
+  benares: 'varanasi',
+  kashi: 'varanasi',
+  allahabad: 'prayagraj',
+  gurgaon: 'gurugram',
+  bombay: 'mumbai',
+  bangalore: 'bengaluru',
+  calcutta: 'kolkata',
+  madras: 'chennai',
+  poona: 'pune',
+};
+
+function editDistance(a: string, b: string): number {
+  const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j];
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return dp[b.length];
+}
+
+/** Closest seat names by spelling, so a search never ends at a bare "nothing found". */
+function closestTitles(query: string, seats: SeatIndexEntry[]): string[] {
+  const q = query.trim().toLowerCase();
+  if (q.length < 3 || /[^a-z\s.-]/.test(q)) return [];
+  const seen = new Set<string>();
+  const scored: [number, string][] = [];
+  for (const s of seats) {
+    const t = s.title.replace(/\s*\((SC|ST)\)\s*$/i, '');
+    const k = t.toLowerCase();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const d = editDistance(q, k.slice(0, Math.max(q.length, Math.min(k.length, q.length + 2))));
+    if (d <= Math.max(1, Math.floor(q.length / 3))) scored.push([d, t]);
+  }
+  return scored.sort((a, b) => a[0] - b[0]).slice(0, 5).map((x) => x[1]);
+}
 
 export const GlobalSearchModal: React.FC = () => {
   const { searchOpen, setSearchOpen, lang } = useApp();
@@ -100,7 +147,19 @@ export const GlobalSearchModal: React.FC = () => {
   }, [query, searchOpen]);
 
   const { stateHits, seatHits, mpHits, mlaHits } = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const rawQ = query.trim();
+    const lowered = rawQ.toLowerCase();
+    const q = SEARCH_ALIASES[lowered] || lowered;
+    if (/[\u0900-\u097F]/.test(rawQ)) {
+      // Hindi typing: match the 36 state names now; seat and people names come with the Hindi names file.
+      const h = normHi(rawQ);
+      return {
+        stateHits: statesList.filter((st) => normHi(STATE_NAMES_HI[st.state] || '').includes(h)).slice(0, 5),
+        seatHits: [] as SeatIndexEntry[],
+        mpHits: [] as RealMP[],
+        mlaHits: [] as RealMLA[],
+      };
+    }
     if (!q) {
       const flagship = FEATURED_DEFAULT_SLUGS.map((slug) => seatsIdx.find((s) => s.slug === slug)).filter(
         Boolean,
@@ -178,6 +237,11 @@ export const GlobalSearchModal: React.FC = () => {
           year: m.year,
         }));
 
+  const popularSeats = FEATURED_DEFAULT_SLUGS.map((slug) => seatsIdx.find((x) => x.slug === slug)).filter(
+    Boolean,
+  ) as SeatIndexEntry[];
+  const closest = closestTitles(query, seatsIdx);
+
   const hasAny =
     stateHits.length > 0 ||
     seatHits.length > 0 ||
@@ -211,21 +275,17 @@ export const GlobalSearchModal: React.FC = () => {
                 : 'Search MPs, MLAs, seats, villages, pincodes or Panchayats'
             }
             placeholder={
-              isLiveApi
-                ? lang === 'hi'
-                  ? 'गाँव, पिनकोड (221001), ग्राम पंचायत, सांसद या विधायक खोजें...'
-                  : 'Search village, pincode (221001), Gram Panchayat, MP, MLA or seat...'
-                : lang === 'hi'
-                  ? 'सांसद, विधायक, सीट या राज्य खोजें (जैसे वाराणसी, गांधीनगर, नागपुर, मोदी)...'
-                  : 'Search MP, MLA, seat or state (e.g. Varanasi, Gandhinagar, Nagpur, Modi)...'
+              lang === 'hi'
+                ? 'सीट, सांसद, विधायक या राज्य (जैसे Varanasi, Modi)'
+                : 'Seat, MP, MLA or state (e.g. Varanasi, Modi)'
             }
-            className="w-full text-sm text-[#13233A] placeholder-[#526176]/70 focus:outline-none"
+            className="w-full min-h-[44px] text-base text-[#13233A] placeholder-[#526176]/70 focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setSearchOpen(false)}
             aria-label={lang === 'hi' ? 'खोज बंद करें' : 'Close search'}
-            className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-[#FAF8F4] text-[#526176]"
+            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[#FAF8F4] text-[#526176]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -236,16 +296,10 @@ export const GlobalSearchModal: React.FC = () => {
             <Link
               to={`/villages?q=${encodeURIComponent(query.trim())}`}
               onClick={() => setSearchOpen(false)}
-              className="flex items-center justify-between px-4 py-2.5 bg-[#FDF0E9]/60 hover:bg-[#FDF0E9] transition text-xs font-bold text-[#C8501F]"
+              className="flex items-center justify-between px-4 py-2.5 min-h-[44px] bg-[#FDF0E9]/60 hover:bg-[#FDF0E9] transition text-xs font-bold text-[#C8501F]"
             >
               <span>
-                {isLiveApi
-                  ? lang === 'hi'
-                    ? `6.77 लाख+ गाँव व 23,450+ सरपंच अभिलेखों में “${query.trim()}” खोलें`
-                    : `Full 677K+ Village & 23,450+ Sarpanch Lookup for “${query.trim()}”`
-                  : lang === 'hi'
-                    ? `गाँव व सीट निर्देशिका में “${query.trim()}” खोलें`
-                    : `Open Constituency & Village Directory for “${query.trim()}”`}
+                {lang === 'hi' ? `गाँव और पंचायत खोज में “${query.trim()}” खोलें` : `Search villages and panchayats for “${query.trim()}”`}
               </span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
@@ -267,12 +321,12 @@ export const GlobalSearchModal: React.FC = () => {
                   <div className="text-sm font-semibold text-[#13233A] truncate">
                     {lr.panchayat} {lang === 'hi' ? 'ग्राम पंचायत' : 'GP'}
                   </div>
-                  <div className="text-[11px] text-[#526176] truncate">
+                  <div className="text-xs text-[#526176] truncate">
                     {lang === 'hi' ? 'सरपंच:' : 'Sarpanch:'} <strong>{lr.winner_name}</strong> · {lr.block} ({lr.district})
                   </div>
                 </div>
               </div>
-              <span className="text-[11px] font-bold text-[#C8501F] shrink-0">
+              <span className="text-xs font-bold text-[#C8501F] shrink-0">
                 {lang === 'hi' ? 'सरपंच' : 'Sarpanch'}
               </span>
             </Link>
@@ -299,17 +353,17 @@ export const GlobalSearchModal: React.FC = () => {
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-[#13233A] truncate">
                       {pl.name}{' '}
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#E5DFD3] text-[#526176]">
+                      <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#E5DFD3] text-[#526176]">
                         {pl.place_type.toUpperCase()}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#526176] truncate">
+                    <div className="text-xs text-[#526176] truncate">
                       {[pl.block_name, pl.district_name, pl.state_name].filter(Boolean).join(' · ')}
                       {pl.pincode ? ` · PIN ${pl.pincode}` : ''}
                     </div>
                   </div>
                 </div>
-                <span className="text-[11px] font-semibold text-[#0E7A57] shrink-0">
+                <span className="text-xs font-semibold text-[#0E7A57] shrink-0">
                   {pl.ac_name ? `${lang === 'hi' ? 'वि.स.:' : 'MLA:'} ${pl.ac_name}` : pl.pc_name ? `${lang === 'hi' ? 'लो.स.:' : 'MP:'} ${pl.pc_name}` : ''}
                 </span>
               </Link>
@@ -329,13 +383,13 @@ export const GlobalSearchModal: React.FC = () => {
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-[#13233A] truncate">{st.state}</div>
-                  <div className="text-[11px] text-[#526176] truncate">
+                  <div className="text-xs text-[#526176] truncate">
                     {st.lsSeats} {lang === 'hi' ? 'लोक सभा' : 'Lok Sabha'} · {st.vsSeats}{' '}
                     {lang === 'hi' ? 'विधान सभा' : 'Assembly'} · {st.totalRecords} {lang === 'hi' ? 'कुल सीटें' : 'total seats'}
                   </div>
                 </div>
               </div>
-              <span className="text-[11px] font-semibold text-[#0E7A57] shrink-0">
+              <span className="text-xs font-semibold text-[#0E7A57] shrink-0">
                 {lang === 'hi' ? 'राज्य केंद्र' : 'State Hub'}
               </span>
             </Link>
@@ -354,7 +408,7 @@ export const GlobalSearchModal: React.FC = () => {
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-[#13233A] truncate">{s.title}</div>
-                  <div className="text-[11px] text-[#526176] truncate">
+                  <div className="text-xs text-[#526176] truncate">
                     {s.level} {s.year} · {s.state} · {s.leader}
                   </div>
                 </div>
@@ -379,12 +433,12 @@ export const GlobalSearchModal: React.FC = () => {
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-[#13233A] truncate">{m.name}</div>
-                  <div className="text-[11px] text-[#526176] truncate">
+                  <div className="text-xs text-[#526176] truncate">
                     {m.seat} · {m.state}
                   </div>
                 </div>
               </div>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A] shrink-0">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A] shrink-0">
                 {lang === 'hi' ? 'सांसद' : 'Sansad MP'} · {m.party}
               </span>
             </Link>
@@ -403,39 +457,75 @@ export const GlobalSearchModal: React.FC = () => {
                 </span>
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-[#13233A] truncate">{l.name}</div>
-                  <div className="text-[11px] text-[#526176] truncate">
+                  <div className="text-xs text-[#526176] truncate">
                     {l.seat} · {l.state} ({l.year})
                   </div>
                 </div>
               </div>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A] shrink-0">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A] shrink-0">
                 {lang === 'hi' ? 'विधायक' : 'MLA'} · {l.party}
               </span>
             </Link>
           ))}
 
           {!hasAny && !apiSearching && (
-            <div className="px-4 py-8 text-center text-xs text-[#526176]">
-              {isLiveApi
-                ? lang === 'hi'
-                  ? 'कोई परिणाम नहीं मिला। जैसे "221001", "Varanasi", "Gandhinagar", "Modi", या "Pawan Kalyan" खोजें।'
-                  : 'No matching results. Try searching "221001", "Varanasi", "Gandhinagar", "Modi", or "Pawan Kalyan".'
-                : lang === 'hi'
-                  ? 'कोई परिणाम नहीं मिला। जैसे "Varanasi", "Gandhinagar", "Nagpur", "Modi", या "Pawan Kalyan" खोजें।'
-                  : 'No matching results. Try searching "Varanasi", "Gandhinagar", "Nagpur", "Modi", or "Pawan Kalyan".'}
+            <div className="px-4 py-5 space-y-3 text-sm text-[#526176]">
+              {/[\u0900-\u097F]/.test(query) ? (
+                <p>
+                  {lang === 'hi'
+                    ? 'हिंदी में खोज हिंदी नामों के साथ आएगी। अभी सीट या नेता का नाम अंग्रेज़ी में लिखें।'
+                    : 'Hindi search comes with the Hindi names. For now, type the name in English.'}
+                </p>
+              ) : /^\d{3,6}$/.test(query.trim()) ? (
+                <p>
+                  {lang === 'hi'
+                    ? 'पिनकोड से खोज गाँवों की पूरी सूची के साथ आएगी। अभी सीट या नेता का नाम लिखें।'
+                    : 'Pincode search comes with the full village list. For now, type a seat or leader name.'}
+                </p>
+              ) : (
+                <p>{lang === 'hi' ? 'इस नाम से कुछ नहीं मिला।' : 'Nothing found with that name.'}</p>
+              )}
+              {closest.length > 0 && (
+                <div className="space-y-1">
+                  <div className="font-bold text-[#13233A]">{lang === 'hi' ? 'क्या आप यह खोज रहे थे?' : 'Did you mean'}</div>
+                  <div className="flex flex-wrap gap-2">
+                    {closest.map((title) => (
+                      <button
+                        key={title}
+                        type="button"
+                        onClick={() => setQuery(title)}
+                        className="min-h-[44px] px-3 rounded-xl border border-[#E5DFD3] bg-white font-semibold text-[#13233A] hover:border-[#C8501F]"
+                      >
+                        {title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="space-y-1">
+                <div className="font-bold text-[#13233A]">{lang === 'hi' ? 'लोकप्रिय सीटें' : 'Popular seats'}</div>
+                <div className="flex flex-wrap gap-2">
+                  {popularSeats.map((st) => (
+                    <Link
+                      key={st.slug}
+                      to={`/seat/${st.slug}`}
+                      onClick={() => setSearchOpen(false)}
+                      className="inline-flex items-center min-h-[44px] px-3 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] font-semibold text-[#13233A] hover:border-[#C8501F]"
+                    >
+                      {st.title}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </div>
 
-        <div className="px-4 py-2.5 bg-[#FAF8F4] border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#526176]">
+        <div className="px-4 py-2.5 bg-[#FAF8F4] border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs text-[#526176]">
           <span>
-            {isLiveApi
-              ? lang === 'hi'
-                ? `सूचकांक: 9.41 लाख स्थान · 23,450 सरपंच · ${seatsIdx.length} सीटें · ${mpsList.length + mlasList.length} नेता`
-                : `Index: 941K places · 23,450 Sarpanch · ${seatsIdx.length} seats · ${mpsList.length + mlasList.length} MPs & MLAs`
-              : lang === 'hi'
-                ? `स्थायी अभिलेख: ${seatsIdx.length} सीटें · ${mpsList.length} सांसद · ${mlasList.length} विधायक`
-                : `Archive: ${seatsIdx.length} seats · ${mpsList.length} MPs · ${mlasList.length} MLAs · 36 States`}
+            {lang === 'hi'
+              ? `${seatsIdx.length.toLocaleString('en-IN')} सीटें · ${mpsList.length} सांसद · ${mlasList.length.toLocaleString('en-IN')} विधायक`
+              : `${seatsIdx.length.toLocaleString('en-IN')} seats · ${mpsList.length} MPs · ${mlasList.length.toLocaleString('en-IN')} MLAs`}
           </span>
           <span>{lang === 'hi' ? 'बंद करने के लिए ESC' : 'ESC to close'}</span>
         </div>
@@ -503,7 +593,7 @@ export const WhatsAppShareModal: React.FC = () => {
             type="button"
             onClick={() => setWaPayload(null)}
             aria-label={lang === 'hi' ? 'बंद करें' : 'Close share dialog'}
-            className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-[#FAF8F4] text-[#526176]"
+            className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[#FAF8F4] text-[#526176]"
           >
             <X className="w-4 h-4" />
           </button>
