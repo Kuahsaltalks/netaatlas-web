@@ -66,11 +66,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   useEffect(() => {
+    // Page titles come from each page's own HTML file (scripts/make-pages.mjs).
     document.documentElement.lang = lang;
-    document.title =
-      lang === 'hi'
-        ? 'Chunav Plus — भारत का जन चुनाव और जनप्रतिनिधि एटलस'
-        : "Chunav Plus — India's Public Election & Representative Atlas";
   }, [lang]);
 
   useEffect(() => {

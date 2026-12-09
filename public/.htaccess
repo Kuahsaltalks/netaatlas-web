@@ -1,41 +1,73 @@
-Options -Indexes
+# Chunav Plus: server rules for Hostinger (replaces vercel.json)
+# Vite copies this from public/ into dist/. It must end up in public_html/.htaccess
 
-<IfModule mod_rewrite.c>
+Options -MultiViews -Indexes
+DirectorySlash Off
 RewriteEngine On
 
-# Keep certificate validation available on every connected domain.
+# 1. One address only: https://chunavplus.com
+#    Sends www and the other connected domains (.in, .online) to chunavplus.com.
+#    Hostinger already sends http to https. Certificate checks stay reachable.
 RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
 RewriteCond %{HTTP_HOST} ^(?:www\.)?chunavplus\.(?:com|in|online)$ [NC]
 RewriteCond %{HTTP_HOST} !^chunavplus\.com$ [NC]
 RewriteRule ^ https://chunavplus.com%{REQUEST_URI} [R=301,L,NE]
 
-# Match the existing Vercel deployment's static snapshot health response.
-RewriteRule ^api/health/?$ api/health.json [L]
+# 2. Home has one address: /index.html and /index -> /
+RewriteCond %{THE_REQUEST} \s/+index(\.html)?[\s?] [NC]
+RewriteRule ^ / [R=301,L]
 
-# Serve React routes while preserving missing API and asset responses.
-RewriteCond %{REQUEST_URI} !^/(api|data|images|assets|\.well-known)(/|$)
+# 3. No trailing slash: /seat/x/ -> /seat/x
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+# 4. No .html in addresses: /seat/x.html -> /seat/x
+RewriteCond %{THE_REQUEST} \s/+([^?\s]+?)\.html[\s?] [NC]
+RewriteRule ^ /%1 [R=301,L]
+
+# 5. The app checks /api/health on load; answer "static mode" from a file
+RewriteRule ^api/health$ /api/health.json [L]
+
+# 6. Serve /seat/x from the file /seat/x.html made by scripts/make-pages.mjs
 RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^ index.html [L]
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.+)$ /$1.html [L]
+
+# 7. Made-up addresses get a real "not found" (status 404)
+ErrorDocument 404 /404.html
+
+# 8. Compression (LiteSpeed and Cloudflare also do this; harmless if both do)
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml application/xml application/javascript application/json image/svg+xml
 </IfModule>
 
 <IfModule mod_headers.c>
-Header always set X-Content-Type-Options "nosniff"
-Header always set X-Frame-Options "DENY"
-Header always set Referrer-Policy "strict-origin-when-cross-origin"
-Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
-# Only this site's own scripts may run; Google Fonts is the only outside source.
-# 'unsafe-inline' for styles is needed by React style={{...}} attributes.
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
-Header always set Cross-Origin-Opener-Policy "same-origin"
-<Files "index.html">
-Header set Cache-Control "public, max-age=0, must-revalidate"
-</Files>
-<FilesMatch "\.json$">
-Header set Cache-Control "public, max-age=300, stale-while-revalidate=86400"
-</FilesMatch>
-<Files "health.json">
-Header set Cache-Control "no-store"
-</Files>
+  # 9. How long browsers and Cloudflare may keep a copy
+  # pages, sitemap, robots, data: 5 minutes, so new results show up fast
+  <FilesMatch "\.(html|xml|txt|json)$">
+    Header set Cache-Control "public, max-age=300"
+  </FilesMatch>
+  <Files "health.json">
+    Header set Cache-Control "no-store"
+  </Files>
+  # photos, fonts and the share card: 30 days
+  <FilesMatch "\.(jpg|jpeg|png|webp|svg|ico|woff2?)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  # app code: its file name changes on every build (index-AbCd1234.js), so keep it a year
+  <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  # 10. Security headers
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # Only this site's own scripts may run. Fonts are self-hosted.
+  # 'unsafe-inline' for styles is needed by React style={{...}} attributes.
+  # Page files carry JSON-LD data blocks, which are not run as scripts.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
 </IfModule>
