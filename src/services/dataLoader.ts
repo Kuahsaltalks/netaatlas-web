@@ -283,3 +283,30 @@ export async function findSeatBySlug(rawSlug: string): Promise<RealSeatRecord | 
   const bundle = await loadStateBundle(exact.stateSlug);
   return bundle.seats.find((s) => s.slug === exact.slug) || null;
 }
+
+export interface HomeSnapshot {
+  verified: string;
+  totals: { seats: number; mps: number; vacant: number; lokSabhaSeats: number; mlas: number; sarpanch: number };
+  parties: { code: string; n: number }[];
+  close: { seat: string; state: string; level: 'L' | 'A'; year: number; leader: string; party: string; margin: number; slug: string }[];
+  under500: number;
+  under1000: number;
+  states: { name: string; slug: string; ls: number; vs: number; yr: string | null; top: [string, number][]; oth: number }[];
+  local: {
+    rajasthan: { n: number; districts: number; unopposed: number; top: [string, number][] };
+    telangana: { n: number; districts: number; unopposed: number; top: [string, number][] };
+    example: {
+      panchayat: string;
+      district: string;
+      winner: string;
+      category: string;
+      margin: number | null;
+      unopposed: boolean;
+      sourceUrl: string | null;
+      slug: string;
+    } | null;
+  };
+}
+
+/** Everything the home page shows, made at build time by scripts/build-home-data.mjs. */
+export const loadHome = () => fetchJson<HomeSnapshot>('/data/home.json');

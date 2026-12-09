@@ -138,7 +138,7 @@ function lettersFor(code: string): string {
   return base.slice(0, code.length > 4 ? 3 : 2);
 }
 
-export type BadgeSize = 22 | 30 | 44;
+export type BadgeSize = number;
 
 export const PartySymbol: React.FC<{ code: string; size?: BadgeSize; className?: string }> = ({
   code: rawCode,

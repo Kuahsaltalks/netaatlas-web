@@ -1,0 +1,130 @@
+// Builds public/data/home.json: every number on the new home page, made from the data files at build time
+// (handoff Part B; data rules 1 and 2). Run before `vite build`.
+//
+//   node scripts/build-home-data.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+
+const DATA = process.env.DATA_DIR || 'public/data';
+const read = (p) => JSON.parse(fs.readFileSync(path.join(DATA, p), 'utf8'));
+
+const meta = read('meta.json');
+const sansad = read('sansad.json');
+const seats = read('seats_index.json');
+const statesSummary = read('states_summary.json');
+const local = read('local_elections_highlights.json');
+
+const SS_ALIASES = { 'ShivSena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', 'Shiv Sena (Uddhav Balasaheb Thackeray)': 'SS(UBT)' };
+const partyOf = (p) => SS_ALIASES[p] || p;
+const marginNum = (m) => {
+  const n = Number(String(m ?? '').replace(/[^0-9]/g, ''));
+  return Number.isFinite(n) && /\d/.test(String(m ?? '')) ? n : null;
+};
+const isBye = (s) => s.slug.includes('-bye-') || s.isByElection === true;
+
+// Rule 1: latest result per seat. Key = state + house + seat number; newest year; on a tie the by-election row.
+const latest = new Map();
+for (const s of seats) {
+  if (s.level !== 'Lok Sabha' && s.level !== 'Assembly') continue;
+  const key = `${s.stateSlug}|${s.level}|${s.no}`;
+  const prev = latest.get(key);
+  const y = Number(s.year) || 0;
+  if (!prev) {
+    latest.set(key, s);
+    continue;
+  }
+  const py = Number(prev.year) || 0;
+  if (y > py || (y === py && isBye(s) && !isBye(prev))) latest.set(key, s);
+}
+const latestRows = [...latest.values()];
+
+// Closest fights (smallest margin first) and how many were won by under 500 / 1,000 votes.
+const withMargin = latestRows
+  .map((s) => ({ s, m: marginNum(s.margin) }))
+  .filter((x) => x.m !== null && x.m > 0);
+withMargin.sort((a, b) => a.m - b.m || Number(b.s.year) - Number(a.s.year));
+const close = withMargin.slice(0, 14).map(({ s, m }) => ({
+  seat: s.title,
+  state: s.state,
+  level: s.level === 'Lok Sabha' ? 'L' : 'A',
+  year: Number(s.year),
+  leader: s.leader,
+  party: partyOf(s.party),
+  margin: m,
+  slug: s.slug,
+}));
+const under500 = withMargin.filter((x) => x.m < 500).length;
+const under1000 = withMargin.filter((x) => x.m < 1000).length;
+
+// State tiles: MPs, MLAs, assembly year and who holds the assembly (latest result per seat).
+const stateList = Object.values(statesSummary)
+  .map((st) => {
+    const rows = latestRows.filter((r) => r.stateSlug === st.stateSlug);
+    const ls = rows.filter((r) => r.level === 'Lok Sabha').length;
+    const asm = rows.filter((r) => r.level === 'Assembly');
+    const counts = {};
+    for (const r of asm) {
+      const p = partyOf(r.party);
+      counts[p] = (counts[p] || 0) + 1;
+    }
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const top = sorted.slice(0, 4);
+    const oth = sorted.slice(4).reduce((a, [, n]) => a + n, 0);
+    const years = {};
+    for (const r of asm) if (!isBye(r)) years[r.year] = (years[r.year] || 0) + 1;
+    const yr = Object.entries(years).sort((a, b) => b[1] - a[1] || Number(b[0]) - Number(a[0]))[0]?.[0] || null;
+    return { name: st.state, slug: st.stateSlug, ls: ls || st.lsSeats || 0, vs: asm.length, yr, top, oth };
+  })
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+// Lok Sabha chart: parties by seats, plus vacant seats.
+const parties = [...sansad.parties]
+  .map((p) => ({ code: partyOf(p.code), n: p.seats }))
+  .sort((a, b) => b.n - a.n);
+
+const loc = (o) => ({
+  n: o.totalSarpanchRecords,
+  districts: o.districtsCount,
+  unopposed: o.unopposedCount || 0,
+  top: (o.topDistricts || []).slice(0, 6).map((d) => [d.district, d.count]),
+});
+const bornadi = (local.rajasthan.samples || []).find((s) => /bornadi/i.test(s.panchayat)) || local.rajasthan.samples?.[0] || null;
+
+const out = {
+  verified: String(meta.checkedLabel || '').replace(/^Verified\s+/i, ''),
+  totals: {
+    seats: meta.totalIndexedSeats,
+    mps: meta.totalSittingMps,
+    vacant: sansad.vacantCount ?? meta.vacantSeats,
+    lokSabhaSeats: meta.totalLokSabhaSeats,
+    mlas: meta.totalMlas,
+    sarpanch: meta.localSarpanchRecords,
+  },
+  parties,
+  close,
+  under500,
+  under1000,
+  states: stateList,
+  local: {
+    rajasthan: loc(local.rajasthan),
+    telangana: loc(local.telangana),
+    example: bornadi
+      ? {
+          panchayat: bornadi.panchayat,
+          district: bornadi.district,
+          winner: bornadi.winner,
+          category: bornadi.category,
+          margin: marginNum(bornadi.margin),
+          unopposed: Boolean(bornadi.unopposed),
+          sourceUrl: bornadi.sourceUrl || bornadi.source_url || null,
+          slug: 'local-2020-rajasthan-bornadi',
+        }
+      : null,
+  },
+};
+
+fs.writeFileSync(path.join(DATA, 'home.json'), JSON.stringify(out));
+const up = stateList.find((s) => s.slug === 'uttar-pradesh');
+console.log(
+  `home.json: ${parties.length} parties, ${close.length} close fights (under 500: ${under500}, under 1,000: ${under1000}), ${stateList.length} states; UP ${up?.top?.[0]?.join(' ')} of ${up?.vs}`
+);

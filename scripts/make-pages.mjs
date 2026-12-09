@@ -140,7 +140,7 @@ const stateLinks = states
 
 page({
   url: "/",
-  title: `${BRAND}: every MP, MLA and sarpanch result`,
+  title: `${BRAND} — who is your Sarpanch, MLA and MP?`,
   desc: `Who won your seat? ${n(T.mps)} MPs, ${n(T.mlas)} MLAs and ${n(T.sarpanch)} sarpanch results with winner, party, margin and the official ECI or SEC source.`,
   h1: `${BRAND}: every MP, MLA and sarpanch result`,
   body: `<p>${n(T.mps)} sitting MPs, ${n(T.mlas)} MLAs from ${T.assemblies} assemblies and ${n(T.sarpanch)} sarpanch results, each linked to its official source.</p><h2>Find your state</h2><ul>${stateLinks}</ul>`,

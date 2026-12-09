@@ -11,8 +11,9 @@
     "collect-db": "python3 scripts/build_sqlite_db.py",
     "dev": "vite --port 5179",
     "dev:api": "node --experimental-sqlite server/index.mjs",
-    "build": "tsc -b && vite build && node scripts/make-pages.mjs",
-    "preview": "vite preview --port 5179"
+    "build": "node scripts/build-home-data.mjs && tsc -b && vite build && node scripts/make-pages.mjs",
+    "preview": "vite preview --port 5179",
+    "home-data": "node scripts/build-home-data.mjs"
   },
   "dependencies": {
     "@fontsource/manrope": "^5.3.2",

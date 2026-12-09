@@ -1,816 +1,1442 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+// New home page (handoff Part B, tasks B1-B12). Rebuilt from the 8 Dec 2026 prototype as React components.
+// Every number comes from /data/home.json, made at build time by scripts/build-home-data.mjs.
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Search,
-  ArrowRight,
-  CheckCircle2,
-  ShieldCheck,
-  Landmark,
-  Building2,
-  MapPin,
-  Radio,
-} from 'lucide-react';
+  IconArmchair,
+  IconArrowDown,
+  IconArrowRight,
+  IconBuildingArch,
+  IconBuildingBank,
+  IconBuildingCottage,
+  IconChevronLeft,
+  IconChevronRight,
+  IconCircleCheckFilled,
+  IconDots,
+  IconFilter,
+  IconHome,
+  IconHomeCheck,
+  IconMapPin,
+  IconSearch,
+  IconShieldCheck,
+  IconUsers,
+} from '@tabler/icons-react';
 import { useApp } from '../context/AppContext';
-import { translations } from '../i18n/translations';
-import { RepresentativeFinder } from '../components/RepresentativeFinder';
-import { IndiaInteractiveMap } from '../components/IndiaInteractiveMap';
-import { LokSabhaHemicycle } from '../components/LokSabhaHemicycle';
-import {
-  CitizenVerificationQaSection,
-  RecentAndWatchlistStrip,
-  SwarnStyleCheckLauncher,
-} from '../components/HomeFunnelShowcase';
-import { HomeCivicGuidesAndFaq } from '../components/HomeCivicGuidesAndFaq';
-import {
-  loadMeta,
-  loadMlas,
-  loadSansad,
-  loadSeatsIndex,
-  loadStatesSummary,
-  MetaSnapshot,
-  RealMLA,
-  RealMP,
-  SeatIndexEntry,
-  StateSummaryMeta,
-} from '../services/dataLoader';
-import { apiHealth, apiUnifiedSearch, UnifiedSearchResponse } from '../services/api';
+import { PartySymbol } from '../components/PartyBadge';
+import { partyColour, partyShort } from '../data/party';
+import { STATE_NAMES_HI, normHi, stateName } from '../data/stateNamesHi';
+import { HomeSnapshot, SeatIndexEntry, loadHome, loadSeatsIndex, safeHttpUrl } from '../services/dataLoader';
+import './home.css';
 
-interface FeatureHighlightCard {
-  slug: string;
-  badge: string;
-  badgeHi: string;
-  title: string;
-  titleHi: string;
-  constituencyLine: string;
-  constituencyLineHi: string;
-  leader: string;
-  party: string;
-  margin: string;
-  marginHi: string;
-  image: string;
+type Lang = 'en' | 'hi';
+const num = (n: number) => Number(n).toLocaleString('en-IN');
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------- words ---------- */
+const COPY = {
+  en: {
+    lv: ['Sarpanch', 'MLA', 'MP'],
+    lvN: (d: HomeSnapshot) => [`${num(d.totals.sarpanch)} results`, `${num(d.totals.mlas)} seats`, `${num(d.totals.lokSabhaSeats)} seats`],
+    h1: (w: React.ReactNode) => (
+      <>
+        Who is your <br className="m" />
+        {w}?
+      </>
+    ),
+    sub: 'Who won, by how many votes, their assets and court cases. Every number comes from the official record. Free.',
+    ph: ['Village or panchayat', 'Assembly seat or MLA', 'Lok Sabha seat or MP'],
+    go: 'Search',
+    trust: (v: string) => `Verified ${v} · Election Commission · Parliament · State Election Commissions`,
+    credit: 'Photos: Unsplash',
+    stats: ['seats with results', 'MPs', 'MLAs', 'sarpanch records'],
+    lsT: 'Lok Sabha today',
+    lsS: 'Tap a party to see its seats',
+    maj: '272 for majority',
+    hcL: (vac: number) => `MPs today · ${vac} seats vacant`,
+    of: 'of 543',
+    oth: 'Others',
+    vac: 'Vacant',
+    cT: 'Won by a whisker',
+    cS: (d: HomeSnapshot) =>
+      `${num(d.under500)} seats were won by fewer than 500 votes, and ${num(d.under1000)} by fewer than 1,000. These are the closest.`,
+    votes: (n: number) => (n === 1 ? 'vote' : 'votes'),
+    wonBy: 'won by',
+    see: 'See the count',
+    lvS: { L: 'Lok Sabha', A: 'Assembly', P: 'Panchayat' } as Record<string, string>,
+    bye: 'by-election',
+    sT: 'Pick your state',
+    sS: 'Who holds the assembly today — latest result for every seat, by-elections included.',
+    sF: 'Type your state',
+    mps: 'MPs',
+    mp1: 'MP',
+    mlas: 'MLAs',
+    noA: 'No assembly',
+    stL: 'State',
+    pT: 'Your village, your sarpanch',
+    pS: 'Gram panchayat results straight from the State Election Commission — with the reserved seat type and the margin.',
+    raj: 'Rajasthan',
+    tel: 'Telangana',
+    recs: 'sarpanch results',
+    dist: 'districts',
+    unop: 'won unopposed',
+    top: 'Most results by district',
+    ex: (e: NonNullable<HomeSnapshot['local']['example']>) => (
+      <>
+        <b>
+          {e.panchayat}, {e.district}
+        </b>{' '}
+        — {e.winner} {e.unopposed || !e.margin ? 'was elected unopposed' : `won by ${num(e.margin)} votes`} ({e.category}).
+      </>
+    ),
+    exL: 'Official result (PDF)',
+    exSeat: 'See the result',
+    oT: 'Every number shows where it came from',
+    oS: (v: string) => `Checked against the official record on ${v}. Each page links to its source.`,
+    src: [
+      ['Election Commission of India', 'Lok Sabha and Vidhan Sabha results, Form-20 booth data.', 'eci.gov.in', 'https://www.eci.gov.in'],
+      ['Parliament of India', 'The sitting MPs, their terms and details.', 'sansad.in', 'https://sansad.in'],
+      ['State Election Commissions', 'Sarpanch results for Rajasthan and Telangana.', 'sec.rajasthan.gov.in', 'https://sec.rajasthan.gov.in'],
+    ],
+    none: 'No seat or leader by that name yet. Try a seat name like Varanasi, or a leader name.',
+    pin: (
+      <>
+        <b>Pincode search</b> comes with the full village list. For now, type a seat or leader name.
+      </>
+    ),
+    hiq: (
+      <>
+        <b>Hindi search</b> comes with the Hindi names. For now, type the name in English.
+      </>
+    ),
+    more: (n: number) => `${num(n)} more — press Enter to open the first`,
+    loading: 'Loading seats…',
+    chips: [
+      [
+        ['Bornadi', 'q'],
+        ['Rajasthan sarpanch', '#sarpanch'],
+        ['Telangana sarpanch', '#sarpanch'],
+      ],
+      [
+        ['Tiruppattur', 'q'],
+        ['Jhunjhunu', 'q'],
+        ['Kursi', 'q'],
+      ],
+      [
+        ['Varanasi', 'q'],
+        ['Rae Bareli', 'q'],
+        ['Amethi', 'q'],
+      ],
+    ],
+    searchLabel: 'Search for a seat, MP or MLA',
+    prev: 'Previous',
+    next: 'Next',
+    loadFail: 'Could not load the data. Please reload the page.',
+  },
+  hi: {
+    lv: ['सरपंच', 'विधायक', 'सांसद'],
+    lvN: (d: HomeSnapshot) => [`${num(d.totals.sarpanch)} नतीजे`, `${num(d.totals.mlas)} सीटें`, `${num(d.totals.lokSabhaSeats)} सीटें`],
+    h1: (w: React.ReactNode) => (
+      <>
+        आपने किसे <br className="m" />
+        {w} चुना?
+      </>
+    ),
+    sub: 'किसने जीता, कितने वोट से, उनकी संपत्ति और केस। हर आंकड़ा सरकारी रिकॉर्ड से। मुफ़्त।',
+    ph: ['गाँव या पंचायत (अंग्रेज़ी में)', 'विधानसभा सीट या विधायक (अंग्रेज़ी में)', 'लोकसभा सीट या सांसद (अंग्रेज़ी में)'],
+    go: 'खोजें',
+    trust: (v: string) => `जाँचा गया ${v} · चुनाव आयोग · संसद · राज्य चुनाव आयोग`,
+    credit: 'फ़ोटो: Unsplash',
+    stats: ['सीटों के नतीजे', 'सांसद', 'विधायक', 'सरपंच रिकॉर्ड'],
+    lsT: 'लोकसभा आज',
+    lsS: 'किसी पार्टी पर टैप करें',
+    maj: 'बहुमत 272',
+    hcL: (vac: number) => `सांसद आज · ${vac} सीटें खाली`,
+    of: '543 में से',
+    oth: 'अन्य',
+    vac: 'खाली',
+    cT: 'बाल-बाल जीत',
+    cS: (d: HomeSnapshot) =>
+      `${num(d.under500)} सीटें 500 से कम वोटों से और ${num(d.under1000)} सीटें 1,000 से कम वोटों से जीती गईं। ये सबसे करीबी मुकाबले हैं।`,
+    votes: (_n: number) => 'वोट',
+    wonBy: 'जीत का अंतर',
+    see: 'गिनती देखें',
+    lvS: { L: 'लोकसभा', A: 'विधानसभा', P: 'पंचायत' } as Record<string, string>,
+    bye: 'उपचुनाव',
+    sT: 'अपना राज्य चुनें',
+    sS: 'आज विधानसभा में किसकी कितनी सीटें — हर सीट का ताज़ा नतीजा, उपचुनाव समेत।',
+    sF: 'राज्य का नाम लिखें',
+    mps: 'सांसद',
+    mp1: 'सांसद',
+    mlas: 'विधायक',
+    noA: 'विधानसभा नहीं',
+    stL: 'राज्य',
+    pT: 'आपका गाँव, आपका सरपंच',
+    pS: 'ग्राम पंचायत के नतीजे सीधे राज्य चुनाव आयोग से — आरक्षण और जीत के अंतर के साथ।',
+    raj: 'राजस्थान',
+    tel: 'तेलंगाना',
+    recs: 'सरपंच नतीजे',
+    dist: 'ज़िले',
+    unop: 'निर्विरोध जीते',
+    top: 'ज़िलेवार सबसे ज़्यादा नतीजे',
+    ex: (e: NonNullable<HomeSnapshot['local']['example']>) => (
+      <>
+        <b>
+          {e.panchayat}, {e.district}
+        </b>{' '}
+        — {e.winner} {e.unopposed || !e.margin ? 'निर्विरोध चुने गए' : `${num(e.margin)} वोट से जीते`} ({e.category})।
+      </>
+    ),
+    exL: 'सरकारी नतीजा (PDF)',
+    exSeat: 'नतीजा देखें',
+    oT: 'हर आँकड़े के साथ उसका स्रोत',
+    oS: (v: string) => `${v} को सरकारी रिकॉर्ड से मिलाया गया। हर पेज पर स्रोत का लिंक है।`,
+    src: [
+      ['भारत निर्वाचन आयोग', 'लोकसभा और विधानसभा के नतीजे, फ़ॉर्म-20 बूथ डेटा।', 'eci.gov.in', 'https://www.eci.gov.in'],
+      ['भारत की संसद', 'मौजूदा सांसद और उनकी जानकारी।', 'sansad.in', 'https://sansad.in'],
+      ['राज्य चुनाव आयोग', 'राजस्थान और तेलंगाना के सरपंच नतीजे।', 'sec.rajasthan.gov.in', 'https://sec.rajasthan.gov.in'],
+    ],
+    none: 'इस नाम की कोई सीट या नेता अभी नहीं मिला। सीट का नाम (जैसे Varanasi) या नेता का नाम लिखें।',
+    pin: (
+      <>
+        <b>पिनकोड से खोज</b> गाँवों की पूरी सूची के साथ आएगी। अभी सीट या नेता का नाम लिखें।
+      </>
+    ),
+    hiq: (
+      <>
+        <b>हिंदी में खोज</b> हिंदी नामों के साथ आएगी। अभी नाम अंग्रेज़ी में लिखें।
+      </>
+    ),
+    more: (n: number) => `${num(n)} और — पहला खोलने के लिए Enter दबाएँ`,
+    loading: 'सीटें लोड हो रही हैं…',
+    chips: [
+      [
+        ['Bornadi', 'q'],
+        ['राजस्थान सरपंच', '#sarpanch'],
+        ['तेलंगाना सरपंच', '#sarpanch'],
+      ],
+      [
+        ['Tiruppattur', 'q'],
+        ['Jhunjhunu', 'q'],
+        ['Kursi', 'q'],
+      ],
+      [
+        ['Varanasi', 'q'],
+        ['Rae Bareli', 'q'],
+        ['Amethi', 'q'],
+      ],
+    ],
+    searchLabel: 'सीट, सांसद या विधायक खोजें',
+    prev: 'पिछला',
+    next: 'अगला',
+    loadFail: 'डेटा लोड नहीं हो सका। पेज दोबारा खोलें।',
+  },
+};
+
+const hiDate = (v: string) => v.replace('Dec', 'दिसंबर').replace('Nov', 'नवंबर').replace('Jan', 'जनवरी');
+
+/* ---------- small helpers ---------- */
+function useInView<T extends Element>(threshold = 0.15) {
+  const ref = useRef<T | null>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || inView) return;
+    if (typeof IntersectionObserver === 'undefined' || prefersReducedMotion()) {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es.some((e) => e.isIntersecting)) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { threshold }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [inView, threshold]);
+  return [ref, inView] as const;
 }
 
-const FEATURED_HIGHLIGHTS: FeatureHighlightCard[] = [
+const Reveal: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => {
+  const [ref, inView] = useInView<HTMLDivElement>();
+  return (
+    <div ref={ref} className={`rv ${inView ? 'in' : ''} ${className}`}>
+      {children}
+    </div>
+  );
+};
+
+/** Counts up once when it comes into view. Never used for numbers people must read while moving. */
+const CountUp: React.FC<{ n: number; run: boolean }> = ({ n, run }) => {
+  const [v, setV] = useState(n);
+  const done = useRef(false);
+  useEffect(() => {
+    if (!run || done.current || prefersReducedMotion()) return;
+    done.current = true;
+    const t0 = performance.now();
+    let raf = 0;
+    const f = (now: number) => {
+      const p = Math.min(1, (now - t0) / 1300);
+      setV(Math.round(n * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(f);
+    };
+    raf = requestAnimationFrame(f);
+    return () => cancelAnimationFrame(raf);
+  }, [run, n]);
+  return <>{num(v)}</>;
+};
+
+/* ---------- B1, B1b, B2, B3: hero ---------- */
+type Photo = { f: string; pos: string };
+const LEVELS: { Icon: typeof IconBuildingBank; photos: Photo[] }[] = [
   {
-    slug: 'ae-2023-rajasthan-kotputli',
-    badge: 'Assembly 2023',
-    badgeHi: 'विधान सभा 2023',
-    title: 'Kotputli (2023)',
-    titleHi: 'कोटपूतली (2023)',
-    constituencyLine: 'Seat #40 · Kotputli Assembly, Rajasthan',
-    constituencyLineHi: 'सीट #40 · कोटपूतली विधान सभा, राजस्थान',
-    leader: 'Hansraj Patel',
-    party: 'BJP',
-    margin: '+321 votes (Close Contest)',
-    marginHi: '+321 मत (कड़ा मुकाबला)',
-    image: '/images/leader-mla.jpg',
+    Icon: IconBuildingCottage,
+    photos: [
+      { f: 'sarpanch', pos: '72% 35%' },
+      { f: 'village-water', pos: '40% 55%' },
+      { f: 'village-women', pos: '50% 40%' },
+    ],
   },
   {
-    slug: 'ae-2023-rajasthan-kathumar',
-    badge: 'Assembly 2023',
-    badgeHi: 'विधान सभा 2023',
-    title: 'Kathumar (SC) (2023)',
-    titleHi: 'कठूमर (अनुसूचित जाति) (2023)',
-    constituencyLine: 'Seat #69 · Kathumar Assembly, Rajasthan',
-    constituencyLineHi: 'सीट #69 · कठूमर विधान सभा, राजस्थान',
-    leader: 'Ramesh Khinchi',
-    party: 'BJP',
-    margin: '+409 votes',
-    marginHi: '+409 मत',
-    image: '/images/vidhan-sabha.jpg',
+    Icon: IconBuildingArch,
+    photos: [
+      { f: 'mla', pos: '60% 40%' },
+      { f: 'farmers-field', pos: '55% 50%' },
+      { f: 'elder-woman', pos: '45% 35%' },
+    ],
   },
   {
-    slug: 'ae-2023-rajasthan-udaipurwati',
-    badge: 'Assembly 2023',
-    badgeHi: 'विधान सभा 2023',
-    title: 'Udaipurwati (2023)',
-    titleHi: 'उदयपुरवाटी (2023)',
-    constituencyLine: 'Seat #31 · Udaipurwati Assembly, Rajasthan',
-    constituencyLineHi: 'सीट #31 · उदयपुरवाटी विधान सभा, राजस्थान',
-    leader: 'Bhagawana Ram Saini',
-    party: 'INC',
-    margin: '+416 votes',
-    marginHi: '+416 मत',
-    image: '/images/trust-records.jpg',
-  },
-  {
-    slug: 'local-2020-rajasthan-bornadi',
-    badge: 'Panchayat 2020',
-    badgeHi: 'पंचायत 2020',
-    title: 'Bornadi (Bornari) GP',
-    titleHi: 'बोरनाडी (बोरनाड़ी) ग्राम पंचायत',
-    constituencyLine: 'Gram Panchayat · Marwar Junction, Pali',
-    constituencyLineHi: 'ग्राम पंचायत · मारवाड़ जंक्शन, पाली',
-    leader: 'Dhan Singh',
-    party: 'Non-Party (PRI)',
-    margin: '+285 votes',
-    marginHi: '+285 मत',
-    image: '/images/leader-sarpanch.jpg',
+    Icon: IconBuildingBank,
+    photos: [
+      { f: 'mp', pos: '62% 50%' },
+      { f: 'tricolour-crowd', pos: '35% 55%' },
+    ],
   },
 ];
 
-export const HomePage: React.FC = () => {
-  const { lang, dayMode } = useApp();
-  const t = translations[lang];
+// Other common names people type (handoff C1).
+const SEARCH_ALIASES: Record<string, string> = {
+  banaras: 'varanasi',
+  benares: 'varanasi',
+  kashi: 'varanasi',
+  allahabad: 'prayagraj',
+  gurgaon: 'gurugram',
+  bombay: 'mumbai',
+  bangalore: 'bengaluru',
+  calcutta: 'kolkata',
+  madras: 'chennai',
+  poona: 'pune',
+};
+
+const norm = (s: string) =>
+  String(s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\((sc|st)\)/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const marginOf = (m: string) => {
+  const s = String(m || '');
+  return /\d/.test(s) ? Number(s.replace(/[^0-9]/g, '')) : null;
+};
+
+interface IndexRow {
+  r: SeatIndexEntry;
+  t: string;
+  l: string;
+  s: string;
+}
+
+/** Scoring from the prototype's find(): seat name first, then the leader's name, then "contains". */
+function findSeats(ix: IndexRow[], q: string) {
+  const out: [number, SeatIndexEntry][] = [];
+  for (const e of ix) {
+    let sc = 0;
+    if (e.t === q) sc = 120;
+    else if (e.t.startsWith(q)) sc = 100;
+    else if ((' ' + e.t).includes(' ' + q)) sc = 85;
+    else if (e.l.startsWith(q)) sc = 80;
+    else if ((' ' + e.l).includes(' ' + q)) sc = 70;
+    else if (q.length > 3 && (e.t.includes(q) || e.l.includes(q))) sc = 40;
+    else if (e.s.startsWith(q)) sc = 12;
+    if (sc) {
+      const r = e.r;
+      sc += (r.level === 'Lok Sabha' ? 6 : 0) + (r.slug.includes('-bye-') ? -3 : 0) + ((Number(r.year) || 2020) - 2020) * 0.4;
+      out.push([sc, r]);
+    }
+  }
+  out.sort((a, b) => b[0] - a[0]);
+  return out.map((x) => x[1]);
+}
+
+const Mark: React.FC<{ text: string; q: string }> = ({ text, q }) => {
+  const n = norm(text);
+  const k = q ? n.indexOf(q) : -1;
+  if (k < 0 || n.length !== text.length) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, k)}
+      <mark>{text.slice(k, k + q.length)}</mark>
+      {text.slice(k + q.length)}
+    </>
+  );
+};
+
+interface HeroEngine {
+  setLevel: (i: number, user?: boolean) => void;
+  schedule: () => void;
+  stopAuto: () => void;
+}
+
+const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
+  const T = COPY[lang];
   const navigate = useNavigate();
+  const RM = useMemo(prefersReducedMotion, []);
+  const W = useMemo(
+    () => (typeof window !== 'undefined' && window.innerWidth * (window.devicePixelRatio || 1) > 1000 ? 1920 : 900),
+    []
+  );
 
-  const [heroQuery, setHeroQuery] = useState('');
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [meta, setMeta] = useState<MetaSnapshot | null>(null);
-  const [seatsIdx, setSeatsIdx] = useState<SeatIndexEntry[]>([]);
-  const [mpsList, setMpsList] = useState<RealMP[]>([]);
-  const [mlasList, setMlasList] = useState<RealMLA[]>([]);
-  const [statesSummary, setStatesSummary] = useState<StateSummaryMeta[]>([]);
-  const [apiHits, setApiHits] = useState<UnifiedSearchResponse | null>(null);
-  const [isLiveApi, setIsLiveApi] = useState(false);
+  const [cur, setCur] = useState(0);
+  const [auto, setAuto] = useState(!RM);
+  const [pop, setPop] = useState(false);
+  const [wordTick, setWordTick] = useState(0);
 
-  const searchBoxRef = useRef<HTMLDivElement>(null);
-  const heroReqRef = useRef(0);
+  const heroRef = useRef<HTMLElement | null>(null);
+  const bgRef = useRef<HTMLDivElement | null>(null);
+  const lvlRef = useRef<HTMLDivElement | null>(null);
+  const pillRef = useRef<HTMLSpanElement | null>(null);
+  const barRef = useRef<HTMLElement | null>(null);
+  const h1Ref = useRef<HTMLHeadingElement | null>(null);
+  const measureRef = useRef<HTMLDivElement | null>(null);
+
+  const st = useRef({ cur: 0, auto: !RM, tok: 0, pi: [0, 0, 0], timer: 0, shown: '' });
+  const ready = useRef<Record<string, Promise<void>>>({});
+  const engine = useRef<HeroEngine | null>(null);
+
+  // The photo engine lives in refs so its timers always see the latest level.
+  if (!engine.current) {
+    const slideOf = (f: string) => bgRef.current?.querySelector<HTMLDivElement>(`.slide[data-f="${f}"]`) || null;
+    const pre = (ph: Photo) =>
+      ready.current[ph.f] ||
+      (ready.current[ph.f] = new Promise<void>((res) => {
+        const u = `/hero/${ph.f}-${W}.webp`;
+        const im = new Image();
+        im.onload = im.onerror = () => {
+          const s = slideOf(ph.f);
+          if (s) s.style.backgroundImage = `url("${u}")`;
+          res();
+        };
+        im.src = u;
+      }));
+    // Show a photo only after it has loaded (wait at most 2.5 s), so words and photo change together.
+    const loaded = (ph: Photo) => Promise.race([pre(ph), new Promise<void>((r) => setTimeout(r, 2500))]);
+    const nextPh = (i: number) => LEVELS[i].photos[st.current.pi[i] % LEVELS[i].photos.length];
+    const showPhoto = (ph: Photo) => {
+      if (st.current.shown === ph.f) return;
+      st.current.shown = ph.f;
+      bgRef.current?.querySelectorAll<HTMLDivElement>('.slide').forEach((s) => {
+        if (s.dataset.f === ph.f) {
+          s.classList.remove('on');
+          void s.offsetWidth;
+          s.classList.add('on');
+        } else s.classList.remove('on');
+      });
+    };
+    const applyLevel = (i: number, user: boolean) => {
+      st.current.cur = i;
+      setCur(i);
+      setPop(user);
+      setWordTick((n) => n + 1);
+    };
+    const stopAuto = () => {
+      st.current.auto = false;
+      setAuto(false);
+      window.clearTimeout(st.current.timer);
+    };
+    const schedule = () => {
+      window.clearTimeout(st.current.timer);
+      if (RM) return;
+      const c = st.current.cur;
+      if (st.current.auto) st.current.timer = window.setTimeout(() => setLevel((st.current.cur + 1) % 3), 7000);
+      else if (LEVELS[c].photos.length > 1)
+        st.current.timer = window.setTimeout(() => {
+          const t0 = ++st.current.tok;
+          const ph = nextPh(st.current.cur);
+          st.current.pi[st.current.cur]++;
+          loaded(ph).then(() => {
+            if (t0 === st.current.tok) {
+              showPhoto(ph);
+              schedule();
+            }
+          });
+        }, 8000);
+      void pre(st.current.auto ? nextPh((c + 1) % 3) : nextPh(c));
+    };
+    const setLevel = (i: number, user = false) => {
+      const t0 = ++st.current.tok;
+      const ph = nextPh(i);
+      st.current.pi[i]++;
+      if (user) {
+        stopAuto();
+        applyLevel(i, true);
+        loaded(ph).then(() => {
+          if (t0 === st.current.tok) {
+            showPhoto(ph);
+            schedule();
+          }
+        });
+      } else
+        loaded(ph).then(() => {
+          if (t0 === st.current.tok) {
+            applyLevel(i, false);
+            showPhoto(ph);
+            schedule();
+          }
+        });
+    };
+    engine.current = { setLevel, schedule, stopAuto };
+  }
+
+  useEffect(() => {
+    const s = st.current;
+    // Preload only the first photo.
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = `/hero/${LEVELS[0].photos[0].f}-${W}.webp`;
+    document.head.appendChild(link);
+    engine.current!.setLevel(0, false);
+    return () => {
+      s.tok++;
+      window.clearTimeout(s.timer);
+      link.remove();
+    };
+  }, [W]);
+
+  // Move the white card behind the picked key, measured from the button (fits the Hindi labels too).
+  const movePill = useCallback((anim: boolean) => {
+    const b = lvlRef.current?.querySelector<HTMLButtonElement>(`button[data-i="${st.current.cur}"]`);
+    const p = pillRef.current;
+    if (!b || !p) return;
+    if (!anim) p.style.transition = 'none';
+    p.style.width = `${b.offsetWidth}px`;
+    p.style.transform = `translateX(${b.offsetLeft}px)`;
+    if (!anim) {
+      void p.offsetWidth;
+      p.style.transition = '';
+    }
+    const bar = barRef.current;
+    if (bar) {
+      bar.classList.remove('run');
+      void bar.offsetWidth;
+      if (st.current.auto) bar.classList.add('run');
+    }
+  }, []);
+
+  // Hold the headline at the height of its tallest version, so the page never jumps (B2).
+  const fitH1 = useCallback(() => {
+    const h = h1Ref.current;
+    const m = measureRef.current;
+    if (!h || !m) return;
+    m.style.width = `${h.clientWidth}px`;
+    let max = 0;
+    m.querySelectorAll<HTMLElement>('h1').forEach((el) => (max = Math.max(max, el.offsetHeight)));
+    h.style.minHeight = `${max}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    movePill(true);
+  }, [cur, auto, movePill]);
+  useLayoutEffect(() => {
+    movePill(false);
+    fitH1();
+  }, [lang, movePill, fitH1]);
+  useEffect(() => {
+    const on = () => {
+      movePill(false);
+      fitH1();
+    };
+    window.addEventListener('resize', on);
+    document.fonts?.ready.then(on).catch(() => {});
+    return () => window.removeEventListener('resize', on);
+  }, [movePill, fitH1]);
+
+  // On a computer (mouse only) the photo drifts a little with the mouse, at most 18 px. Off with reduce motion.
+  useEffect(() => {
+    const hero = heroRef.current;
+    const bg = bgRef.current;
+    if (!hero || !bg || RM || !window.matchMedia('(pointer: fine)').matches) return;
+    let raf = 0;
+    const move = (e: PointerEvent) => {
+      const r = hero.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        bg.style.transform = `translate3d(${(-x * 18).toFixed(1)}px,${(-y * 12).toFixed(1)}px,0)`;
+      });
+    };
+    const leave = () => {
+      bg.style.transform = '';
+    };
+    hero.addEventListener('pointermove', move);
+    hero.addEventListener('pointerleave', leave);
+    return () => {
+      hero.removeEventListener('pointermove', move);
+      hero.removeEventListener('pointerleave', leave);
+      cancelAnimationFrame(raf);
+    };
+  }, [RM]);
+
+  const onPick = (i: number) => {
+    if (i !== st.current.cur) engine.current!.setLevel(i, true);
+    else {
+      // Tapping the key that is already picked only stops auto mode.
+      engine.current!.stopAuto();
+      engine.current!.schedule();
+    }
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const i = (st.current.cur + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
+    engine.current!.setLevel(i, true);
+    requestAnimationFrame(() => lvlRef.current?.querySelector<HTMLButtonElement>(`button[data-i="${i}"]`)?.focus());
+  };
+
+  /* search that answers while typing */
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const [kx, setKx] = useState(-1);
+  const [index, setIndex] = useState<IndexRow[] | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const boxRef = useRef<HTMLFormElement | null>(null);
+  const loadingIndex = useRef(false);
+
+  // seats_index.json is 1.2 MB: load it only when someone first uses search (data rule 9).
+  const ensureIndex = useCallback(() => {
+    if (index || loadingIndex.current) return;
+    loadingIndex.current = true;
+    loadSeatsIndex()
+      .then((rows) => setIndex(rows.map((r) => ({ r, t: norm(r.title), l: norm(r.leader), s: norm(r.state) }))))
+      .catch(() => setIndex([]));
+  }, [index]);
+
+  const raw = q.trim();
+  const qn = useMemo(() => {
+    const n = norm(raw);
+    return SEARCH_ALIASES[n] || n;
+  }, [raw]);
+  const isPin = /^\d{3,6}$/.test(raw);
+  const isHindi = /[ऀ-ॿ]/.test(raw);
+  const allHits = useMemo(
+    () => (index && raw.length >= 2 && !isPin && !isHindi && qn ? findSeats(index, qn) : []),
+    [index, raw, qn, isPin, isHindi]
+  );
+  const hits = allHits.slice(0, 7);
+  const hiStates = useMemo(() => {
+    if (!isHindi) return [];
+    const h = normHi(raw);
+    return data.states.filter((s) => STATE_NAMES_HI[s.name] && normHi(STATE_NAMES_HI[s.name]).includes(h)).slice(0, 5);
+  }, [isHindi, raw, data.states]);
+
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (!boxRef.current?.contains(t) && !t.closest?.('.chips')) setOpen(false);
+    };
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, []);
+
+  const results = isHindi ? hiStates.map((s) => `/state/${s.slug}`) : hits.map((r) => `/seat/${r.slug}`);
+  const onSearchKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') setOpen(false);
+    if (!results.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setKx((k) => (e.key === 'ArrowDown' ? (k + 1) % results.length : k <= 0 ? results.length - 1 : k - 1));
+    }
+  };
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const target = results[Math.max(kx, 0)];
+    if (target) navigate(target);
+    else setOpen(true);
+  };
+  const typeChip = (name: string) => {
+    setQ(name);
+    setOpen(true);
+    setKx(-1);
+    ensureIndex();
+    engine.current!.stopAuto();
+    inputRef.current?.focus();
+  };
+
+  const word = (i: number, tick?: number) => (
+    <span className={`w ${tick !== undefined ? 'go' : ''}`} key={tick ?? `m${i}`}>
+      {T.lv[i]}
+    </span>
+  );
+  const allPhotos = LEVELS.flatMap((l) => l.photos);
+  const showSug = open && raw.length >= 2;
+
+  return (
+    <section className={`hero ${auto ? 'auto' : ''}`} ref={heroRef}>
+      <div className="hero-bg" ref={bgRef} aria-hidden="true">
+        {allPhotos.map((p) => (
+          <div key={p.f} className="slide" data-f={p.f} style={{ ['--pos' as string]: p.pos }} />
+        ))}
+      </div>
+      <div className="shade" aria-hidden="true" />
+      <div className="wrap hin">
+        <div>
+          <div className="lvl" role="tablist" aria-label={T.lv.join(' / ')} ref={lvlRef} onKeyDown={onKey}>
+            <span className="pill" aria-hidden="true" ref={pillRef}>
+              <i ref={barRef} />
+            </span>
+            {T.lv.map((n, k) => {
+              const Ic = LEVELS[k].Icon;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  data-i={k}
+                  aria-selected={k === cur}
+                  tabIndex={k === cur ? 0 : -1}
+                  className={k === cur && pop ? 'pop' : ''}
+                  onClick={() => onPick(k)}
+                >
+                  <span className="lvl-ic" aria-hidden="true">
+                    <Ic size={21} stroke={1.8} />
+                  </span>
+                  <span>
+                    <b>{n}</b>
+                    <small>{T.lvN(data)[k]}</small>
+                  </span>
+                  <span className="evm" aria-hidden="true">
+                    <i className="lamp" />
+                    <i className="key" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <h1 className="hh" ref={h1Ref} aria-live="polite">
+            {T.h1(word(cur, wordTick))}
+          </h1>
+          {/* hidden copies of the three headlines, measured to hold the tallest height */}
+          <div
+            ref={measureRef}
+            aria-hidden="true"
+            style={{ position: 'absolute', visibility: 'hidden', left: 0, top: 0, pointerEvents: 'none' }}
+          >
+            {T.lv.map((_, i) => (
+              <h1 key={i} className="hh" style={{ margin: 0 }}>
+                {T.h1(word(i))}
+              </h1>
+            ))}
+          </div>
+          <p className="sub">{T.sub}</p>
+
+          <form className="sbox" role="search" autoComplete="off" onSubmit={onSubmit} ref={boxRef}>
+            <div className="sf">
+              <IconSearch size={24} aria-hidden="true" />
+              <input
+                ref={inputRef}
+                type="search"
+                value={q}
+                placeholder={T.ph[cur]}
+                aria-label={T.searchLabel}
+                aria-autocomplete="list"
+                aria-controls="home-sug"
+                aria-expanded={showSug}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setOpen(true);
+                  setKx(-1);
+                  ensureIndex();
+                  engine.current!.stopAuto();
+                }}
+                onFocus={() => {
+                  ensureIndex();
+                  engine.current!.stopAuto();
+                  if (raw.length >= 2) setOpen(true);
+                }}
+                onKeyDown={onSearchKey}
+              />
+              <button type="submit" aria-label={T.go}>
+                <span>{T.go}</span>
+                <IconArrowRight size={20} aria-hidden="true" />
+              </button>
+            </div>
+            {showSug && (
+              <div className="sug" id="home-sug" role="listbox">
+                {isPin ? (
+                  <div className="note">{T.pin}</div>
+                ) : isHindi ? (
+                  <>
+                    {hiStates.map((s, k) => (
+                      <Link
+                        key={s.slug}
+                        to={`/state/${s.slug}`}
+                        className={`sg ${k === kx ? 'k' : ''}`}
+                        role="option"
+                        aria-selected={k === kx}
+                      >
+                        <span className="sgi">
+                          <IconMapPin size={22} aria-hidden="true" />
+                        </span>
+                        <span>
+                          <b>{STATE_NAMES_HI[s.name]}</b>
+                          <small>
+                            {T.stL} · {s.ls} {s.ls === 1 ? T.mp1 : T.mps}
+                            {s.vs ? ` · ${s.vs} ${T.mlas}` : ''}
+                          </small>
+                        </span>
+                      </Link>
+                    ))}
+                    <div className="note">{T.hiq}</div>
+                  </>
+                ) : !index ? (
+                  <div className="note">{T.loading}</div>
+                ) : hits.length ? (
+                  <>
+                    {hits.map((r, k) => {
+                      const m = marginOf(r.margin);
+                      const lv = r.level === 'Lok Sabha' ? 'L' : r.level === 'Assembly' ? 'A' : 'P';
+                      return (
+                        <Link
+                          key={r.slug}
+                          to={`/seat/${r.slug}`}
+                          className={`sg ${k === kx ? 'k' : ''}`}
+                          role="option"
+                          aria-selected={k === kx}
+                        >
+                          <PartySymbol code={r.party} size={34} />
+                          <span>
+                            <b>
+                              <Mark text={r.title} q={qn} />
+                            </b>
+                            <small>
+                              {T.lvS[lv]} · {stateName(r.state, lang)} · {r.year}
+                              {r.slug.includes('-bye-') ? ` · ${T.bye}` : ''}
+                            </small>
+                          </span>
+                          <span className="sgw">
+                            <b>
+                              <Mark text={r.leader} q={qn} />
+                            </b>
+                            <small>
+                              {partyShort(r.party, lang)}
+                              {m !== null && m > 0 ? ` · ${T.wonBy} ${num(m)} ${T.votes(m)}` : ''}
+                            </small>
+                          </span>
+                        </Link>
+                      );
+                    })}
+                    {allHits.length > 7 && <div className="note">{T.more(allHits.length - 7)}</div>}
+                  </>
+                ) : (
+                  <div className="note">{T.none}</div>
+                )}
+              </div>
+            )}
+          </form>
+
+          <div className="chips">
+            {T.chips[cur].map(([n, a]) =>
+              a === 'q' ? (
+                <button key={n} type="button" className="chip" onClick={() => typeChip(n)}>
+                  <IconSearch size={16} aria-hidden="true" />
+                  {n}
+                </button>
+              ) : (
+                <a key={n} className="chip" href={a}>
+                  <IconArrowDown size={16} aria-hidden="true" />
+                  {n}
+                </a>
+              )
+            )}
+          </div>
+          <p className="trust">
+            <IconCircleCheckFilled size={18} aria-hidden="true" />
+            <span>{T.trust(lang === 'hi' ? hiDate(data.verified) : data.verified)}</span>
+          </p>
+        </div>
+      </div>
+      <div className="credit">{T.credit}</div>
+    </section>
+  );
+};
+
+/* ---------- B4: four counters ---------- */
+const Stats: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
+  const T = COPY[lang];
+  const [ref, inView] = useInView<HTMLDivElement>();
+  const icons = [IconMapPin, IconBuildingBank, IconUsers, IconHome];
+  const v = [data.totals.seats, data.totals.mps, data.totals.mlas, data.totals.sarpanch];
+  return (
+    <div className="wrap">
+      <div className={`stats rv ${inView ? 'in' : ''}`} ref={ref}>
+        {T.stats.map((label, k) => {
+          const Ic = icons[k];
+          return (
+            <div className="st" key={label}>
+              <span className="st-ic" aria-hidden="true">
+                <Ic size={26} stroke={1.8} />
+              </span>
+              <div>
+                <b>
+                  <CountUp n={v[k]} run={inView} />
+                </b>
+                <span>{label}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/* ---------- B5: Lok Sabha, MPs on chairs ---------- */
+const SEAT = 0.047;
+const TOP = 9;
+
+const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
+  const T = COPY[lang];
+  const RM = useMemo(prefersReducedMotion, []);
+  const [cardRef, inView] = useInView<HTMLDivElement>(0.2);
+  const figRef = useRef<HTMLDivElement | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [pin, setPin] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const [badges, setBadges] = useState<{ c: string; n: number; x: number; y: number; bs: number; i: number }[]>([]);
+  const [ticks, setTicks] = useState<{ c: string; x1: number; y1: number; x2: number; y2: number }[]>([]);
+
+  const parts = data.parties;
+  const topP = useMemo(() => parts.slice(0, TOP).map((p) => p.code), [parts]);
+  const vacant = data.totals.vacant;
+
+  const { seats, blocks } = useMemo(() => {
+    const seq: string[] = [];
+    parts.forEach((p) => {
+      for (let k = 0; k < p.n; k++) seq.push(p.code);
+    });
+    for (let k = 0; k < vacant; k++) seq.push('VAC'); // vacant seats are empty chairs and come last
+    const N = seq.length;
+    const rows = 12;
+    const R0 = 0.46;
+    const R1 = 1;
+    const rs = [...Array(rows)].map((_, i) => R0 + ((R1 - R0) * i) / (rows - 1));
+    const sum = rs.reduce((a, b) => a + b, 0);
+    const cnt = rs.map((r) => Math.round((N * r) / sum));
+    cnt[rows - 1] += N - cnt.reduce((a, b) => a + b, 0);
+    const pts: { a: number; r: number }[] = [];
+    rs.forEach((r, i) => {
+      const n = cnt[i];
+      for (let j = 0; j < n; j++) pts.push({ a: Math.PI * (1 - j / Math.max(1, n - 1)), r });
+    });
+    pts.sort((p, q) => q.a - p.a || p.r - q.r);
+    const blocks: { c: string; n: number; a: number }[] = [];
+    let k0 = 0;
+    parts.forEach((p) => {
+      const a = pts.slice(k0, k0 + p.n).reduce((x, q) => x + q.a, 0) / p.n;
+      blocks.push({ c: p.code, n: p.n, a });
+      k0 += p.n;
+    });
+    // The MPs "sit down" one after another: 543 × 1.6 ms + 0.5 s ≈ 1.4 s in all.
+    const seats = pts.map((p, k) => ({
+      c: seq[k],
+      x: p.r * Math.cos(p.a) - SEAT / 2,
+      y: -p.r * Math.sin(p.a) - SEAT / 2,
+      d: RM ? 0 : Math.round(k * 1.6),
+    }));
+    return { seats, blocks };
+  }, [parts, vacant, RM]);
+
+  // Party symbols round the outside edge: biggest party first, skipping any that would overlap or stick out.
+  const placeBadges = useCallback(() => {
+    const svg = svgRef.current;
+    const fig = figRef.current;
+    if (!svg || !fig) return;
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    const fr = fig.getBoundingClientRect();
+    if (!fr.width) return;
+    const unit = m.a;
+    const bs = fr.width < 460 ? 26 : 30;
+    const RB = 1.03 + (bs / 2 + 8) / unit;
+    const placed: number[] = [];
+    const nb: { c: string; n: number; x: number; y: number; bs: number; i: number }[] = [];
+    const nt: { c: string; x1: number; y1: number; x2: number; y2: number }[] = [];
+    blocks
+      .filter((b) => b.n >= 8)
+      .forEach((b, i) => {
+        const cx = Math.cos(b.a);
+        const cy = -Math.sin(b.a);
+        const px = m.a * RB * cx + m.e - fr.left;
+        const py = m.d * RB * cy + m.f - fr.top;
+        if (px - bs / 2 < -6 || px + bs / 2 > fr.width + 6 || placed.some((a) => Math.abs(a - b.a) * RB * unit < bs + 6)) return;
+        placed.push(b.a);
+        nt.push({ c: b.c, x1: 1.025 * cx, y1: 1.025 * cy, x2: (RB - bs / 2 / unit) * cx, y2: (RB - bs / 2 / unit) * cy });
+        nb.push({ c: b.c, n: b.n, x: px, y: py, bs, i });
+      });
+    setBadges(nb);
+    setTicks(nt);
+  }, [blocks]);
+
+  useLayoutEffect(() => {
+    placeBadges();
+  }, [placeBadges, lang]);
+  useEffect(() => {
+    let t = 0;
+    const on = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(placeBadges, 150);
+    };
+    window.addEventListener('resize', on);
+    document.fonts?.ready.then(placeBadges).catch(() => {});
+    return () => {
+      window.removeEventListener('resize', on);
+      window.clearTimeout(t);
+    };
+  }, [placeBadges]);
+
+  const focus = pin ?? hover;
+  const groupOf = (c: string) => (topP.includes(c) || c === 'VAC' ? c : '__o');
+  const isHit = (c: string) => (focus === '__o' ? !topP.includes(c) && c !== 'VAC' : c === focus);
+  const hitCount = focus ? seats.filter((s) => isHit(s.c)).length : data.totals.mps;
+  const label = (c: string) => (c === '__o' ? T.oth : c === 'VAC' ? T.vac : partyShort(c, lang));
+  const oth = parts.slice(TOP).reduce((a, p) => a + p.n, 0);
+  const toggle = (c: string) => setPin((p) => (p === c ? null : c));
+
+  const chip = (key: string, colour: string, icon: React.ReactNode, text: string, n: number) => (
+    <button
+      key={key}
+      type="button"
+      className={`lg ${focus === key ? 'on' : ''}`}
+      style={{ ['--c' as string]: colour }}
+      onMouseEnter={() => setHover(key)}
+      onFocus={() => setHover(key)}
+      onClick={() => toggle(key)}
+      aria-pressed={pin === key}
+    >
+      {icon}
+      <span>{text}</span>
+      <b>{n}</b>
+    </button>
+  );
+  const plain = (colour: string, Icon: typeof IconDots) => (
+    <span
+      className="inline-flex items-center justify-center rounded-full shrink-0"
+      style={{ width: 30, height: 30, border: `1.5px solid ${colour}`, background: `${colour}1F`, color: colour }}
+      aria-hidden="true"
+    >
+      <Icon size={18} />
+    </span>
+  );
+
+  return (
+    <section className="band" id="ls" style={{ paddingBottom: 0 }}>
+      <div className="wrap">
+        <div className={`card lsw rv ${inView ? 'in' : ''}`} ref={cardRef}>
+          <div>
+            <div className="ch">
+              <div>
+                <h2>{T.lsT}</h2>
+                <p>{T.lsS}</p>
+              </div>
+              <span className="maj">{T.maj}</span>
+            </div>
+            <div className="lgd" onMouseLeave={() => setHover(null)}>
+              {parts
+                .slice(0, TOP)
+                .map((p) => chip(p.code, partyColour(p.code), <PartySymbol code={p.code} size={30} />, partyShort(p.code, lang), p.n))}
+              {chip('__o', '#64748B', plain('#64748B', IconDots), T.oth, oth)}
+              {chip('VAC', '#94A3B8', plain('#94A3B8', IconArmchair), T.vac, vacant)}
+            </div>
+          </div>
+          <div>
+            <div className={`fig ${focus ? 'f' : ''}`} ref={figRef} onMouseLeave={() => setHover(null)}>
+              <svg
+                ref={svgRef}
+                className="hemi"
+                viewBox="-1.04 -1.04 2.08 1.1"
+                role="img"
+                aria-label={`${T.lsT}: ${data.totals.mps} ${T.mps}, ${vacant} ${T.vac}`}
+              >
+                <defs>
+                  <symbol id="mp" viewBox="-10 -10 20 20">
+                    <g fill="currentColor" fillOpacity=".36">
+                      <rect x="-7.6" y="-9.4" width="15.2" height="13.4" rx="3.2" />
+                      <rect x="-8.8" y="3" width="17.6" height="2.8" rx="1.3" />
+                      <rect x="-7.6" y="5.2" width="2.2" height="4.4" rx="1" />
+                      <rect x="5.4" y="5.2" width="2.2" height="4.4" rx="1" />
+                    </g>
+                    <circle cy="-4.4" r="3.2" />
+                    <path d="M-5.4 4.4v-1.5c0-2.9 2.4-4.6 5.4-4.6s5.4 1.7 5.4 4.6v1.5z" />
+                  </symbol>
+                  <symbol id="ch0" viewBox="-10 -10 20 20">
+                    <g fill="#fff" stroke="#94A3B8" strokeWidth="1.4">
+                      <rect x="-7.6" y="-9.4" width="15.2" height="13.4" rx="3.2" />
+                      <rect x="-8.8" y="3" width="17.6" height="2.8" rx="1.3" />
+                      <rect x="-7.6" y="5.2" width="2.2" height="4.4" rx="1" />
+                      <rect x="5.4" y="5.2" width="2.2" height="4.4" rx="1" />
+                    </g>
+                  </symbol>
+                </defs>
+                {seats.map((s, k) => {
+                  const v = s.c === 'VAC';
+                  const colour = partyColour(s.c);
+                  return (
+                    <use
+                      key={k}
+                      href={v ? '#ch0' : '#mp'}
+                      x={s.x.toFixed(4)}
+                      y={s.y.toFixed(4)}
+                      width={SEAT}
+                      height={SEAT}
+                      className={focus && isHit(s.c) ? 'hit' : undefined}
+                      style={{ ...(v ? {} : { color: colour, fill: colour }), ['--d' as string]: `${s.d}ms` }}
+                      onMouseEnter={() => !pin && setHover(groupOf(s.c))}
+                      onClick={() => toggle(groupOf(s.c))}
+                    />
+                  );
+                })}
+                <g className="ticks">
+                  {ticks.map((t) => (
+                    <line
+                      key={t.c}
+                      className={`tk ${focus === t.c ? 'hit' : ''}`}
+                      x1={t.x1}
+                      y1={t.y1}
+                      x2={t.x2}
+                      y2={t.y2}
+                      stroke={partyColour(t.c)}
+                    />
+                  ))}
+                </g>
+              </svg>
+              {badges.map((b) => (
+                <button
+                  key={b.c}
+                  type="button"
+                  className={`pb ${focus === b.c ? 'hit' : ''}`}
+                  style={{ left: b.x, top: b.y, ['--d' as string]: `${RM ? 0 : 900 + b.i * 70}ms` }}
+                  aria-label={`${partyShort(b.c, lang)} ${b.n}`}
+                  onMouseEnter={() => !pin && setHover(b.c)}
+                  onClick={() => toggle(b.c)}
+                >
+                  <PartySymbol code={b.c} size={b.bs} />
+                </button>
+              ))}
+              <div className="hc">
+                <b>{hitCount}</b>
+              </div>
+            </div>
+            <p className="hcl" aria-live="polite">
+              {focus ? `${label(focus)} · ${T.of} · ${((hitCount / 543) * 100).toFixed(1)}%` : T.hcL(vacant)}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/* ---------- B6: won by a whisker ---------- */
+const CloseFights: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
+  const T = COPY[lang];
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  const step = (d: number) => {
+    const r = rowRef.current;
+    const c = r?.querySelector<HTMLElement>('.fc');
+    r?.scrollBy({ left: d * (c ? c.offsetWidth + 16 : 300), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
+  return (
+    <section className="band" id="close">
+      <div className="wrap">
+        <Reveal className="hd">
+          <div>
+            <h2>{T.cT}</h2>
+            <p>{T.cS(data)}</p>
+          </div>
+          <div className="arr">
+            <button type="button" aria-label={T.prev} onClick={() => step(-1)}>
+              <IconChevronLeft size={20} />
+            </button>
+            <button type="button" aria-label={T.next} onClick={() => step(1)}>
+              <IconChevronRight size={20} />
+            </button>
+          </div>
+        </Reveal>
+        <Reveal>
+          <div
+            className="row"
+            ref={rowRef}
+            tabIndex={0}
+            aria-label={T.cT}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') step(1);
+              if (e.key === 'ArrowLeft') step(-1);
+            }}
+          >
+            {data.close.map((r) => (
+              <Link key={r.slug} className="fc" to={`/seat/${r.slug}`}>
+                <div className="m">
+                  {num(r.margin)}
+                  <small>{T.votes(r.margin)}</small>
+                </div>
+                <div>
+                  <div className="seat">{r.seat}</div>
+                  <div className="meta">
+                    {T.lvS[r.level]} · {stateName(r.state, lang)} · {r.year}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5 text-[15px]">
+                  <PartySymbol code={r.party} size={36} />
+                  <div className="min-w-0">
+                    <b className="block truncate">{r.leader}</b>
+                    <small className="block text-[13px] text-[#526176]">{partyShort(r.party, lang)}</small>
+                  </div>
+                </div>
+                <span className="go">
+                  {T.see} <IconArrowRight size={16} aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+};
+
+/* ---------- B7: pick your state ---------- */
+const StateTiles: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
+  const T = COPY[lang];
+  const [f, setF] = useState('');
+  const [ref, inView] = useInView<HTMLDivElement>(0.05);
+  const fh = normHi(f);
+  const hiF = /[ऀ-ॿ]/.test(fh);
+  const fn = norm(f);
+  const list = data.states.filter((s) =>
+    hiF ? normHi(STATE_NAMES_HI[s.name] || '').includes(fh) : !fn || norm(s.name).includes(fn)
+  );
+  return (
+    <section className="band" id="states" style={{ paddingTop: 0 }}>
+      <div className="wrap">
+        <Reveal className="hd">
+          <div>
+            <h2>{T.sT}</h2>
+            <p>{T.sS}</p>
+          </div>
+          <label className="filter">
+            <IconFilter size={18} aria-hidden="true" />
+            <input type="search" value={f} placeholder={T.sF} aria-label={T.sF} onChange={(e) => setF(e.target.value)} />
+          </label>
+        </Reveal>
+        <div className={`grid ${inView ? 'in' : ''}`} ref={ref}>
+          {list.map((s) => {
+            const lead = s.top[0];
+            return (
+              <Link key={s.slug} className="tile" to={`/state/${s.slug}`}>
+                <div>
+                  <h3>{stateName(s.name, lang)}</h3>
+                  <div className="n">
+                    {s.ls} {s.ls === 1 ? T.mp1 : T.mps}
+                    {s.vs ? ` · ${s.vs} ${T.mlas}${s.yr ? ` · ${s.yr}` : ''}` : ''}
+                  </div>
+                </div>
+                {s.vs && lead ? (
+                  <>
+                    <div className="bar" aria-hidden="true">
+                      {s.top.map(([c, n]) => (
+                        <i key={c} style={{ width: `${(n / s.vs) * 100}%`, background: partyColour(c) }} />
+                      ))}
+                      {s.oth > 0 && <i style={{ width: `${(s.oth / s.vs) * 100}%`, background: '#CBD5E1' }} />}
+                    </div>
+                    <div className="lead">
+                      <PartySymbol code={lead[0]} size={26} />
+                      <span>
+                        <b>{partyShort(lead[0], lang)}</b> {lead[1]} / {s.vs}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="bar" style={{ background: '#F1F0EC' }} aria-hidden="true" />
+                    <div className="lead n">{T.noA}</div>
+                  </>
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/* ---------- B8: sarpanch ---------- */
+const SarpanchBox: React.FC<{
+  title: string;
+  o: HomeSnapshot['local']['rajasthan'];
+  lang: Lang;
+  example?: HomeSnapshot['local']['example'];
+}> = ({ title, o, lang, example }) => {
+  const T = COPY[lang];
+  const [ref, inView] = useInView<HTMLDivElement>();
+  const mx = o.top[0]?.[1] || 1;
+  const pdf = example?.sourceUrl ? safeHttpUrl(example.sourceUrl) : null;
+  return (
+    <div className={`box rv ${inView ? 'in' : ''}`} ref={ref}>
+      <h3>{title}</h3>
+      <div className="big">
+        <CountUp n={o.n} run={inView} />
+      </div>
+      <p>
+        {T.recs} · {o.districts} {T.dist}
+        {o.unopposed ? (
+          <>
+            {' '}
+            · <b>{num(o.unopposed)}</b> {T.unop}
+          </>
+        ) : null}
+      </p>
+      <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4, color: '#526176' }}>{T.top}</div>
+      {o.top.map(([d, n]) => (
+        <div className="dr" key={d}>
+          <span>{d}</span>
+          <span className="t" aria-hidden="true">
+            <i style={{ width: `${(n / mx) * 100}%` }} />
+          </span>
+          <b>{num(n)}</b>
+        </div>
+      ))}
+      {example && (
+        <div className="ex">
+          <IconHomeCheck size={28} aria-hidden="true" />
+          <div>
+            {T.ex(example)} <Link to={`/seat/${example.slug}`}>{T.exSeat}</Link>
+            {pdf && (
+              <>
+                {' · '}
+                <a href={pdf} target="_blank" rel="noopener noreferrer">
+                  {T.exL} ↗
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Sarpanch: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
+  const T = COPY[lang];
+  return (
+    <section className="band" id="sarpanch" style={{ background: '#fff' }}>
+      <div className="wrap">
+        <Reveal className="hd">
+          <div>
+            <h2>{T.pT}</h2>
+            <p>{T.pS}</p>
+          </div>
+        </Reveal>
+        <div className="two">
+          <SarpanchBox title={T.raj} o={data.local.rajasthan} lang={lang} example={data.local.example} />
+          <SarpanchBox title={T.tel} o={data.local.telangana} lang={lang} />
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/* ---------- B9: sources ---------- */
+const Sources: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
+  const T = COPY[lang];
+  return (
+    <section className="band" id="sources">
+      <div className="wrap">
+        <Reveal className="hd">
+          <div>
+            <h2>{T.oT}</h2>
+            <p>{T.oS(lang === 'hi' ? hiDate(data.verified) : data.verified)}</p>
+          </div>
+        </Reveal>
+        <Reveal className="src">
+          {T.src.map(([h, p, l, u]) => (
+            <div className="sc" key={u}>
+              <IconShieldCheck size={28} aria-hidden="true" />
+              <h3>{h}</h3>
+              <p>{p}</p>
+              <a href={u} target="_blank" rel="noopener noreferrer">
+                {l} ↗
+              </a>
+            </div>
+          ))}
+        </Reveal>
+      </div>
+    </section>
+  );
+};
+
+/* ---------- page ---------- */
+export const HomePage: React.FC = () => {
+  const { lang } = useApp();
+  const L: Lang = lang === 'hi' ? 'hi' : 'en';
+  const [data, setData] = useState<HomeSnapshot | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    loadMeta().then((d) => alive && setMeta(d)).catch(() => {});
-    loadStatesSummary()
-      .then((m) => {
-        if (!alive) return;
-        const arr = Object.values(m).sort((a, b) => b.totalRecords - a.totalRecords);
-        setStatesSummary(arr);
-      })
-      .catch(() => {});
-    apiHealth()
-      .then((h) => {
-        if (alive) setIsLiveApi(Boolean(h?.ok));
-      })
-      .catch(() => {
-        if (alive) setIsLiveApi(false);
-      });
+    loadHome()
+      .then((d) => alive && setData(d))
+      .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
   }, []);
 
-  const ensureSearchCatalogLoaded = () => {
-    if (seatsIdx.length === 0) {
-      loadSeatsIndex().then(setSeatsIdx).catch(() => {});
-    }
-    if (mpsList.length === 0) {
-      loadSansad().then((d) => setMpsList(d.mps)).catch(() => {});
-    }
-    if (mlasList.length === 0) {
-      loadMlas().then((d) => setMlasList(d.mlas)).catch(() => {});
-    }
-  };
-
-  useEffect(() => {
-    const q = heroQuery.trim();
-    if (q.length < 2) {
-      setApiHits(null);
-      return;
-    }
-    ensureSearchCatalogLoaded();
-
-    if (!isLiveApi) {
-      setApiHits(null);
-      return;
-    }
-
-    const reqId = ++heroReqRef.current;
-    const timer = setTimeout(() => {
-      apiUnifiedSearch(q, undefined, 5)
-        .then((res) => {
-          if (heroReqRef.current === reqId) setApiHits(res);
-        })
-        .catch(() => {
-          if (heroReqRef.current === reqId) setApiHits(null);
-        });
-    }, 180);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [heroQuery, isLiveApi]);
-
-  // Close dropdown on Escape
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDropdownOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
-  const { stateHits, quickSeats, quickMps, quickMlas } = useMemo(() => {
-    const q = heroQuery.trim().toLowerCase();
-    if (q.length < 2) {
-      return {
-        stateHits: [] as StateSummaryMeta[],
-        quickSeats: [] as SeatIndexEntry[],
-        quickMps: [] as RealMP[],
-        quickMlas: [] as RealMLA[],
-      };
-    }
-    return {
-      stateHits: statesSummary.filter((st) => st.state.toLowerCase().includes(q)).slice(0, 3),
-      quickSeats: seatsIdx
-        .filter(
-          (s) =>
-            s.title.toLowerCase().includes(q) ||
-            s.leader.toLowerCase().includes(q) ||
-            s.state.toLowerCase().includes(q) ||
-            (s.party || '').toLowerCase().includes(q),
-        )
-        .slice(0, 5),
-      quickMps: mpsList
-        .filter(
-          (m) =>
-            m.name.toLowerCase().includes(q) ||
-            m.seat.toLowerCase().includes(q) ||
-            m.party.toLowerCase().includes(q),
-        )
-        .slice(0, 3),
-      quickMlas: mlasList
-        .filter(
-          (m) =>
-            m.name.toLowerCase().includes(q) ||
-            m.seat.toLowerCase().includes(q) ||
-            m.party.toLowerCase().includes(q),
-        )
-        .slice(0, 3),
-    };
-  }, [heroQuery, statesSummary, seatsIdx, mpsList, mlasList]);
-
-  const handleHeroSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = heroQuery.trim();
-    if (!q) {
-      navigate('/villages');
-      return;
-    }
-    if (apiHits && (apiHits.places.length > 0 || apiHits.localResults.length > 0)) {
-      navigate(`/villages?q=${encodeURIComponent(q)}`);
-      setDropdownOpen(false);
-      return;
-    }
-    if (quickSeats.length === 1 && stateHits.length === 0 && quickMps.length === 0 && quickMlas.length === 0) {
-      navigate(`/seat/${quickSeats[0].slug}`);
-      setDropdownOpen(false);
-      return;
-    }
-    navigate(`/villages?q=${encodeURIComponent(q)}`);
-    setDropdownOpen(false);
-  };
-
-  const totalSeatsCount = meta?.totalIndexedSeats ?? 4826;
-  const totalLeadersCount = (meta?.totalSittingMps ?? 540) + (meta?.totalMlas ?? 4122);
-  const rajasthanRecordCount =
-    statesSummary.find((s) => s.stateSlug === 'rajasthan')?.totalRecords ?? 236;
-
-  const hasDropdownHits =
-    (apiHits?.places.length ?? 0) > 0 ||
-    (apiHits?.localResults.length ?? 0) > 0 ||
-    (apiHits?.leaders.length ?? 0) > 0 ||
-    stateHits.length > 0 ||
-    quickSeats.length > 0 ||
-    quickMps.length > 0 ||
-    quickMlas.length > 0;
+  if (!data) {
+    return (
+      <div className="hp">
+        <section className="hero" style={{ minHeight: '70svh' }}>
+          <div className="shade" />
+          {failed && (
+            <div className="wrap hin">
+              <p className="sub">{COPY[L].loadFail}</p>
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-16 sm:space-y-20">
-      {/* 1. HERO SECTION */}
-      <section className="relative border-b border-[#E5DFD3] bg-[#FAF8F4]">
-        <div className="absolute inset-0 z-0 overflow-hidden opacity-15 pointer-events-none">
-          <img
-            src="/images/hero-civic.jpg"
-            alt=""
-            className="w-full h-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FAF8F4]/70 via-[#FAF8F4]/85 to-[#FAF8F4]" />
-        </div>
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-14 sm:pb-20 grid lg:grid-cols-12 gap-10 items-center">
-          {/* Left Copy & Search */}
-          <div className="lg:col-span-7 space-y-6 min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E6F4EE] border border-[#0E7A57]/20 text-[#0E7A57] text-xs font-bold">
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {lang === 'hi'
-                  ? `${totalSeatsCount.toLocaleString('en-IN')} सत्यापित सीटें · ${meta?.checkedLabel || 'ECI/SEC डेटा'}`
-                  : meta
-                    ? `${meta.totalIndexedSeats.toLocaleString('en-IN')} Verified Seats • ${meta.checkedLabel}`
-                    : t.heroBadge}
-              </span>
-            </div>
-
-            <h1 className="font-editorial text-[2rem] sm:text-[2.45rem] lg:text-[2.7rem] font-bold text-[#13233A] leading-[1.14] tracking-[-0.03em] max-w-2xl">
-              {t.heroTitle}
-            </h1>
-
-            <p className="text-base sm:text-lg text-[#526176] leading-relaxed max-w-2xl">
-              {t.heroSubtitle}
-            </p>
-
-            {/* Primary Search Bar + Live Dropdown */}
-            <div
-              ref={searchBoxRef}
-              className="relative max-w-2xl"
-              onBlur={(e) => {
-                if (!searchBoxRef.current?.contains(e.relatedTarget as Node | null)) {
-                  setDropdownOpen(false);
-                }
-              }}
-            >
-              <form
-                onSubmit={handleHeroSearch}
-                className="flex flex-col sm:flex-row gap-2.5 bg-white p-2 rounded-2xl border border-[#E5DFD3] shadow-sm focus-within:border-[#C8501F]"
-              >
-                <div className="flex items-center gap-2.5 flex-1 min-w-0 px-2.5">
-                  <Search className="w-5 h-5 text-[#C8501F] shrink-0" aria-hidden="true" />
-                  <input
-                    type="search"
-                    value={heroQuery}
-                    onFocus={() => {
-                      ensureSearchCatalogLoaded();
-                      setDropdownOpen(true);
-                    }}
-                    onChange={(e) => {
-                      setHeroQuery(e.target.value);
-                      setDropdownOpen(true);
-                    }}
-                    aria-label={t.heroSearchPlaceholder}
-                    placeholder={t.heroSearchPlaceholder}
-                    className="w-full min-w-0 py-2 text-sm text-[#13233A] placeholder-[#526176]/70 focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="px-6 py-3 min-h-[44px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-sm font-bold transition shadow-xs shrink-0 flex items-center justify-center gap-1.5"
-                >
-                  <span>{t.heroSearchCta}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </form>
-
-              {dropdownOpen && heroQuery.trim().length >= 2 && (
-                <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-[#E5DFD3] rounded-2xl shadow-xl z-30 overflow-hidden divide-y divide-[#E5DFD3]/60 max-h-80 overflow-y-auto">
-                  {apiHits?.places.slice(0, 4).map((p) => (
-                    <Link
-                      key={`hp-${p.id}`}
-                      to={p.ac_slug ? `/seat/${p.ac_slug}` : p.pc_slug ? `/seat/${p.pc_slug}` : `/villages?q=${encodeURIComponent(p.name)}`}
-                      onClick={() => setDropdownOpen(false)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-[#FAF8F4] flex items-center justify-between gap-2 text-xs transition"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-[#13233A] truncate">
-                          {p.name} <span className="text-[10px] font-semibold text-[#0E7A57]">({p.place_type.toUpperCase()})</span>
-                        </div>
-                        <div className="text-[11px] text-[#526176] truncate">
-                          {[p.block_name, p.district_name, p.state_name].filter(Boolean).join(' · ')}
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-bold text-[#C8501F] shrink-0">{p.ac_name || p.pc_name || p.pincode}</span>
-                    </Link>
-                  ))}
-
-                  {apiHits?.localResults.slice(0, 2).map((lr) => (
-                    <Link
-                      key={`hlr-${lr.id}`}
-                      to={`/panchayat?state=${encodeURIComponent(lr.state_slug)}&q=${encodeURIComponent(lr.panchayat)}`}
-                      onClick={() => setDropdownOpen(false)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-[#FAF8F4] flex items-center justify-between gap-2 text-xs transition"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-[#13233A] truncate">
-                          {lr.panchayat} GP — {lr.winner_name}
-                        </div>
-                        <div className="text-[11px] text-[#526176] truncate">
-                          {lr.block} · {lr.district} ({lr.year})
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-bold text-[#0E7A57] shrink-0">
-                        {lang === 'hi' ? 'सरपंच' : 'Sarpanch'}
-                      </span>
-                    </Link>
-                  ))}
-
-                  {stateHits.map((st) => (
-                    <Link
-                      key={`hst-${st.stateSlug}`}
-                      to={`/state/${st.stateSlug}`}
-                      onClick={() => setDropdownOpen(false)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-[#FAF8F4] flex items-center justify-between gap-2 text-xs transition"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-[#13233A] truncate">{st.state}</div>
-                        <div className="text-[11px] text-[#526176] truncate">
-                          {st.lsSeats} {lang === 'hi' ? 'लोक सभा' : 'LS'} · {st.vsSeats}{' '}
-                          {lang === 'hi' ? 'विधान सभा' : 'VS'}
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-bold text-[#0E7A57] shrink-0">
-                        {lang === 'hi' ? 'राज्य केंद्र' : 'State Hub'}
-                      </span>
-                    </Link>
-                  ))}
-
-                  {quickSeats.map((s) => (
-                    <Link
-                      key={`hs-${s.slug}`}
-                      to={`/seat/${s.slug}`}
-                      onClick={() => setDropdownOpen(false)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-[#FAF8F4] flex items-center justify-between gap-2 text-xs transition"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-[#13233A] truncate">{s.title}</div>
-                        <div className="text-[11px] text-[#526176] truncate">
-                          {s.level} {s.year} · {s.state} · {s.leader}
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-bold text-[#C8501F] shrink-0">{s.party}</span>
-                    </Link>
-                  ))}
-
-                  {quickMps.map((m) => (
-                    <Link
-                      key={`hmp-${m.id}`}
-                      to={`/neta/${m.id}`}
-                      onClick={() => setDropdownOpen(false)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-[#FAF8F4] flex items-center justify-between gap-2 text-xs transition"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-[#13233A] truncate">{m.name}</div>
-                        <div className="text-[11px] text-[#526176] truncate">
-                          {m.seat} · {m.state}
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-bold text-[#13233A] shrink-0">
-                        {lang === 'hi' ? 'सांसद' : 'MP'} · {m.party}
-                      </span>
-                    </Link>
-                  ))}
-
-                  {quickMlas.map((a) => (
-                    <Link
-                      key={`hmla-${a.id}`}
-                      to={`/neta/${a.id}`}
-                      onClick={() => setDropdownOpen(false)}
-                      className="w-full px-4 py-2.5 text-left hover:bg-[#FAF8F4] flex items-center justify-between gap-2 text-xs transition"
-                    >
-                      <div className="min-w-0">
-                        <div className="font-bold text-[#13233A] truncate">{a.name}</div>
-                        <div className="text-[11px] text-[#526176] truncate">
-                          {a.seat} · {a.state}
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-bold text-[#13233A] shrink-0">
-                        {lang === 'hi' ? 'विधायक' : 'MLA'} · {a.party}
-                      </span>
-                    </Link>
-                  ))}
-
-                  {!hasDropdownHits && (
-                    <div className="px-4 py-3 text-xs text-[#526176]">
-                      {lang === 'hi'
-                        ? `कोई त्वरित मिलान नहीं। पूर्ण खोज के लिए Enter दबाएँ।`
-                        : `No instant suggestion matched. Press Enter to search all records.`}
-                    </div>
-                  )}
-
-                  <Link
-                    to={`/villages?q=${encodeURIComponent(heroQuery.trim())}`}
-                    onClick={() => setDropdownOpen(false)}
-                    className="w-full px-4 py-2.5 bg-[#FDF0E9] hover:bg-[#FCE2D2] text-[#C8501F] text-xs font-bold flex items-center justify-between"
-                  >
-                    <span>
-                      {lang === 'hi'
-                        ? `“${heroQuery.trim()}” के सभी परिणाम देखें`
-                        : `View all village, panchayat & seat matches for “${heroQuery.trim()}”`}
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* Verified Instant Lookup Chips */}
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-[#526176] font-semibold">{t.heroQuickExplore}</span>
-              <Link
-                to="/villages"
-                className="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-full bg-[#FDF0E9] border border-[#C8501F]/30 hover:border-[#C8501F] text-[#C8501F] font-bold transition shadow-2xs"
-              >
-                {lang === 'hi' ? '6.77 लाख+ गाँव और पिनकोड' : '677K Villages & Pincodes'}
-              </Link>
-              <Link
-                to="/panchayat"
-                className="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-full bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-[#13233A] font-medium transition shadow-2xs"
-              >
-                {lang === 'hi' ? '23,450+ सरपंच विजेता' : '23,450+ Sarpanch Winners'}
-              </Link>
-              <Link
-                to="/seat/ls-2024-uttar-pradesh-varanasi"
-                className="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-full bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-[#13233A] font-medium transition shadow-2xs"
-              >
-                {lang === 'hi' ? 'वाराणसी लोक सभा' : 'Varanasi LS'}
-              </Link>
-              <Link
-                to="/seat/local-2020-rajasthan-bornadi"
-                className="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-full bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-[#13233A] font-medium transition shadow-2xs"
-              >
-                {lang === 'hi' ? 'बोरनाडी ग्राम पंचायत' : 'Bornadi GP (Pali)'}
-              </Link>
-              <Link
-                to="/netas?house=MP&cases=true"
-                className="px-3 py-1.5 min-h-[36px] inline-flex items-center rounded-full bg-amber-50 border border-amber-300 hover:border-[#C8501F] text-amber-900 font-semibold transition shadow-2xs"
-              >
-                {lang === 'hi' ? 'केस वाले सांसद (फॉर्म 26)' : 'MPs With Cases (Form 26)'}
-              </Link>
-            </div>
-
-            {/* 3-Second New-Visitor Value Checklist */}
-            <div className="pt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-[#526176]">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#0E7A57] shrink-0" aria-hidden="true" />
-                {lang === 'hi' ? 'विजेता व वोट अंतर' : 'Who won & vote margin'}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#0E7A57] shrink-0" aria-hidden="true" />
-                {lang === 'hi' ? 'संपत्ति व घोषित कोर्ट केस' : 'Assets & Form 26 court cases'}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#0E7A57] shrink-0" aria-hidden="true" />
-                {lang === 'hi' ? 'गाँव से सांसद तक चैन' : 'Village → MLA → MP trace'}
-              </span>
-            </div>
-          </div>
-
-          {/* Right: Live 540 MP Lok Sabha Hemicycle */}
-          <div className="lg:col-span-5 min-w-0">
-            <LokSabhaHemicycle />
-          </div>
-        </div>
-      </section>
-
-      {/* OPTIONAL COUNTING DAY HERO MODULE */}
-      {dayMode === 'counting' && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-8">
-          <div className="bg-[#13233A] text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-slate-800 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#F8C49B]">
-                  <Radio className="w-4 h-4 animate-pulse" aria-hidden="true" />
-                  {t.countingBannerTitle}
-                </div>
-                <h2 className="font-editorial text-2xl sm:text-3xl font-semibold mt-1">
-                  {lang === 'hi'
-                    ? 'प्रमाणित निर्वाचन क्षेत्र मतगणना स्नैपशॉट'
-                    : 'Certified Constituency Tally Spotlight'}
-                </h2>
-              </div>
-              <Link
-                to="/elections"
-                className="px-4 py-2 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-xs font-bold transition"
-              >
-                {lang === 'hi' ? 'सभी 4,826 सीटें खोलें →' : 'Open All 4,826 Seats →'}
-              </Link>
-            </div>
-
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {FEATURED_HIGHLIGHTS.map((seat) => (
-                <Link
-                  key={seat.slug}
-                  to={`/seat/${seat.slug}`}
-                  className="bg-white/10 hover:bg-white/15 border border-white/15 rounded-2xl p-4 space-y-2 transition"
-                >
-                  <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span className="text-[#F8C49B]">{lang === 'hi' ? seat.badgeHi : seat.badge}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
-                      {lang === 'hi' ? 'घोषित' : 'DECLARED'}
-                    </span>
-                  </div>
-                  <div className="font-bold text-base">{lang === 'hi' ? seat.titleHi : seat.title}</div>
-                  <div className="text-xs text-slate-300">
-                    {seat.leader} ({seat.party})
-                  </div>
-                  <div className="text-xs font-semibold text-emerald-300 tabular">
-                    {lang === 'hi' ? seat.marginHi : seat.margin}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* VERIFIED SCALE BANNER */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <Link
-            to="/sansad"
-            className="bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 shadow-2xs transition min-w-0"
-          >
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#FDF0E9] text-[#C8501F] flex items-center justify-center shrink-0">
-              <Landmark className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xl sm:text-2xl font-extrabold text-[#13233A] tabular leading-none">
-                {meta?.totalSittingMps ?? 540}
-              </div>
-              <div className="text-xs font-semibold text-[#526176] mt-1">
-                {lang === 'hi' ? 'वर्तमान सांसद' : 'Sitting MPs'}
-              </div>
-              <div className="text-[11px] text-[#0E7A57] font-medium truncate">
-                {lang === 'hi' ? 'संसद व ECI सत्यापित' : 'Sansad & ECI Verified'}
-              </div>
-            </div>
-          </Link>
-
-          <Link
-            to="/netas?house=MLA"
-            className="bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 shadow-2xs transition min-w-0"
-          >
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#FDF0E9] text-[#C8501F] flex items-center justify-center shrink-0">
-              <Building2 className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xl sm:text-2xl font-extrabold text-[#13233A] tabular leading-none">
-                {(meta?.totalMlas ?? 4122).toLocaleString('en-IN')}
-              </div>
-              <div className="text-xs font-semibold text-[#526176] mt-1">
-                {lang === 'hi' ? 'वर्तमान विधायक' : 'Sitting MLAs'}
-              </div>
-              <div className="text-[11px] text-[#0E7A57] font-medium truncate">
-                {lang === 'hi'
-                  ? `${meta?.assemblyStatesCovered ?? 31} विधान सभाएँ`
-                  : `${meta?.assemblyStatesCovered ?? 31} State Assemblies`}
-              </div>
-            </div>
-          </Link>
-
-          <Link
-            to="/villages"
-            className="bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 shadow-2xs transition min-w-0"
-          >
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#E6F4EE] text-[#0E7A57] flex items-center justify-center shrink-0">
-              <MapPin className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xl sm:text-2xl font-extrabold text-[#13233A] tabular leading-none">
-                {(677777).toLocaleString('en-IN')}
-              </div>
-              <div className="text-xs font-semibold text-[#526176] mt-1">
-                {lang === 'hi' ? 'LGD गाँव' : 'LGD Villages'}
-              </div>
-              <div className="text-[11px] text-[#0E7A57] font-medium truncate">
-                {lang === 'hi'
-                  ? `2.58 लाख पंचायतें`
-                  : `+ ${(258715).toLocaleString('en-IN')} GPs`}
-              </div>
-            </div>
-          </Link>
-
-          <Link
-            to="/panchayat"
-            className="bg-white border border-[#E5DFD3] hover:border-[#C8501F] rounded-2xl p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 shadow-2xs transition min-w-0"
-          >
-            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#E6F4EE] text-[#0E7A57] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-xl sm:text-2xl font-extrabold text-[#13233A] tabular leading-none">
-                {(meta?.localSarpanchRecords ?? 23450).toLocaleString('en-IN')}
-              </div>
-              <div className="text-xs font-semibold text-[#526176] mt-1">
-                {lang === 'hi' ? 'सरपंच विजेता' : 'Sarpanch Winners'}
-              </div>
-              <div className="text-[11px] text-[#0E7A57] font-medium truncate">
-                {lang === 'hi' ? 'राजस्थान व तेलंगाना SEC' : 'RJ & Telangana SEC'}
-              </div>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      {/* 2. RECENTLY OPENED & SAVED SEATS STRIP */}
-      <RecentAndWatchlistStrip />
-
-      {/* 3. INTERACTIVE INDIA POLITICAL ATLAS (Single visual map across entire site) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <IndiaInteractiveMap />
-      </section>
-
-      {/* 4. WHAT WOULD YOU LIKE TO CHECK? (Swarn-Siddhi Task & Micro-Filter Hub) */}
-      <SwarnStyleCheckLauncher />
-
-      {/* 5. STEP-BY-STEP DROPDOWN FINDER (State -> Level -> Seat) */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6">
-        <RepresentativeFinder />
-      </section>
-
-      {/* 5. REAL VERIFIED HIGHLIGHTS */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="font-editorial text-3xl text-[#13233A]">{t.funFactsTitle}</h2>
-            <p className="text-xs sm:text-sm text-[#526176] mt-1">{t.funFactsSub}</p>
-          </div>
-          <Link to="/state/rajasthan" className="text-xs font-bold text-[#C8501F] hover:underline">
-            {lang === 'hi'
-              ? `राजस्थान के सभी ${rajasthanRecordCount} रिकॉर्ड देखें →`
-              : `View all ${rajasthanRecordCount} Rajasthan records →`}
-          </Link>
-        </div>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {FEATURED_HIGHLIGHTS.map((card) => (
-            <Link
-              key={card.slug}
-              to={`/seat/${card.slug}`}
-              className="group bg-white border border-[#E5DFD3] hover:border-[#C8501F]/60 rounded-2xl overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col"
-            >
-              <div className="h-36 bg-[#F2EEE7] overflow-hidden relative">
-                <img
-                  src={card.image}
-                  alt={card.leader}
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition duration-500"
-                />
-                <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#13233A]/85 text-white text-[10px] font-bold">
-                  {lang === 'hi' ? card.badgeHi : card.badge}
-                </span>
-              </div>
-              <div className="p-4 flex-1 flex flex-col justify-between space-y-2.5">
-                <div>
-                  <h3 className="font-bold text-sm text-[#13233A] group-hover:text-[#C8501F] transition">
-                    {lang === 'hi' ? card.titleHi : card.title}
-                  </h3>
-                  <div className="text-[11px] text-[#526176] mt-0.5">
-                    {lang === 'hi' ? card.constituencyLineHi : card.constituencyLine}
-                  </div>
-                </div>
-                <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#13233A]">{card.leader}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#FDF0E9] text-[#C8501F] font-bold text-[10px]">
-                    {card.party}
-                  </span>
-                </div>
-                <div className="text-[11px] font-semibold text-[#0E7A57]">
-                  {lang === 'hi' ? card.marginHi : card.margin}
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 7. FIRST-TIME VOTER Q&A & 3 OFFICIAL VERIFICATION CHECKS */}
-      <CitizenVerificationQaSection />
-
-      {/* 8. CIVIC LEARNING GUIDES & VOTER FAQ ACCORDION */}
-      <HomeCivicGuidesAndFaq />
-
-      {/* 11. EDITORIAL TRUST & METHODOLOGY BLOCK */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="bg-[#13233A] text-white rounded-3xl overflow-hidden grid lg:grid-cols-12 items-center border border-slate-800 shadow-lg">
-          <div className="lg:col-span-7 p-7 sm:p-10 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 text-xs font-semibold">
-              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-              <span>
-                {lang === 'hi'
-                  ? 'सत्यापित जन अभिलेख पाइपलाइन • शून्य अनुमान'
-                  : 'Verified Public Snapshot Pipeline • Zero Guesswork'}
-              </span>
-            </div>
-            <h2 className="font-editorial text-2xl sm:text-3xl font-semibold leading-snug">
-              {t.methodologyHeadline}
-            </h2>
-            <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">{t.methodologySub}</p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                to="/methodology"
-                className="px-4 py-2.5 min-h-[42px] inline-flex items-center rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition"
-              >
-                {lang === 'hi' ? 'स्रोत और कार्यप्रणाली पढ़ें →' : 'Read Sources & Method →'}
-              </Link>
-              <Link
-                to="/netas"
-                className="px-4 py-2.5 min-h-[42px] inline-flex items-center rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold transition"
-              >
-                {lang === 'hi'
-                  ? `${totalLeadersCount.toLocaleString('en-IN')} सांसद व विधायक खोजें`
-                  : `Search ${totalLeadersCount.toLocaleString('en-IN')} MPs & MLAs`}
-              </Link>
-            </div>
-          </div>
-          <div className="lg:col-span-5 h-56 lg:h-full">
-            <img
-              src="/images/trust-records.jpg"
-              alt={
-                lang === 'hi'
-                  ? 'सत्यापित चुनावी अभिलेख और मानचित्र'
-                  : 'Verified election ledgers and official map records'
-              }
-              className="w-full h-full object-cover"
-            />
-          </div>
-        </div>
-      </section>
+    <div className="hp">
+      <Hero data={data} lang={L} />
+      <Stats data={data} lang={L} />
+      <LokSabhaChairs data={data} lang={L} />
+      <CloseFights data={data} lang={L} />
+      <StateTiles data={data} lang={L} />
+      <Sarpanch data={data} lang={L} />
+      <Sources data={data} lang={L} />
     </div>
   );
 };
+
+export default HomePage;
