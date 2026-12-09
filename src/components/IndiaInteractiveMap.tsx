@@ -84,16 +84,16 @@ const PARTY_COLOR_MAP: Record<string, string> = {
 };
 
 const FEATURED_UT_AND_STATE_PILLS: { slug: string; name: string; nameHi: string }[] = [
-  { slug: 'rajasthan', name: 'Rajasthan', nameHi: 'राजस्थान' },
   { slug: 'uttar-pradesh', name: 'Uttar Pradesh', nameHi: 'उत्तर प्रदेश' },
-  { slug: 'madhya-pradesh', name: 'Madhya Pradesh', nameHi: 'मध्य प्रदेश' },
-  { slug: 'himachal-pradesh', name: 'Himachal Pradesh', nameHi: 'हिमाचल प्रदेश' },
-  { slug: 'uttarakhand', name: 'Uttarakhand', nameHi: 'उत्तराखंड' },
   { slug: 'maharashtra', name: 'Maharashtra', nameHi: 'महाराष्ट्र' },
-  { slug: 'telangana', name: 'Telangana', nameHi: 'तेलंगाना' },
+  { slug: 'west-bengal', name: 'West Bengal', nameHi: 'पश्चिम बंगाल' },
+  { slug: 'tamil-nadu', name: 'Tamil Nadu', nameHi: 'तमिलनाडु' },
+  { slug: 'gujarat', name: 'Gujarat', nameHi: 'गुजरात' },
+  { slug: 'bihar', name: 'Bihar', nameHi: 'बिहार' },
+  { slug: 'karnataka', name: 'Karnataka', nameHi: 'कर्नाटक' },
   { slug: 'delhi', name: 'Delhi', nameHi: 'दिल्ली' },
-  { slug: 'chandigarh', name: 'Chandigarh', nameHi: 'चंडीगढ़' },
-  { slug: 'lakshadweep', name: 'Lakshadweep', nameHi: 'लक्षद्वीप' },
+  { slug: 'rajasthan', name: 'Rajasthan', nameHi: 'राजस्थान' },
+  { slug: 'kerala', name: 'Kerala', nameHi: 'केरल' },
   { slug: 'ladakh', name: 'Ladakh', nameHi: 'लद्दाख' },
 ];
 
@@ -101,7 +101,7 @@ export const IndiaInteractiveMap: React.FC = () => {
   const { lang } = useApp();
   const t = translations[lang];
 
-  const [previewSlug, setPreviewSlug] = useState<string>('rajasthan');
+  const [previewSlug, setPreviewSlug] = useState<string>('uttar-pradesh');
   const [lockedSlug, setLockedSlug] = useState<string | null>(null);
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
 
@@ -186,7 +186,7 @@ export const IndiaInteractiveMap: React.FC = () => {
       ? panelCulture.nameHi
       : selectedMeta?.state ||
         Object.keys(SVG_TO_SLUG).find((k) => SVG_TO_SLUG[k] === panelSlug) ||
-        'Rajasthan';
+        'Uttar Pradesh';
 
   const getFill = (svgName: string): string => {
     const slug = SVG_TO_SLUG[svgName];
@@ -730,7 +730,7 @@ export const IndiaInteractiveMap: React.FC = () => {
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
               <Link
-                to={`/netas?state=${encodeURIComponent(selectedMeta?.state || 'Rajasthan')}`}
+                to={`/netas?state=${encodeURIComponent(selectedMeta?.state || 'Uttar Pradesh')}`}
                 className="inline-flex items-center justify-center gap-1.5 py-2.5 px-4 min-h-[42px] rounded-xl bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] transition"
               >
                 {lang === 'hi' ? 'सांसद व विधायक' : 'MPs & MLAs'}

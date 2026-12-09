@@ -65,18 +65,18 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
             <li>
-              <Link to="/seat/ls-2024-uttar-pradesh-rae-bareli" className="hover:text-white transition">
-                {lang === 'hi' ? 'रायबरेली लोक सभा (गांधी)' : 'Rae Bareli Lok Sabha (Gandhi)'}
+              <Link to="/seat/ls-2024-gujarat-gandhinagar" className="hover:text-white transition">
+                {lang === 'hi' ? 'गांधीनगर लोक सभा (अमित शाह)' : 'Gandhinagar Lok Sabha (Amit Shah)'}
               </Link>
             </li>
             <li>
-              <Link to="/seat/ae-2023-rajasthan-kotputli" className="hover:text-white transition">
-                {lang === 'hi' ? 'कोटपूतली विधान सभा (राजस्थान)' : 'Kotputli Assembly (Rajasthan)'}
+              <Link to="/seat/ls-2024-bye-kerala-wayanad" className="hover:text-white transition">
+                {lang === 'hi' ? 'वायनाड लोक सभा (प्रियंका गांधी)' : 'Wayanad Lok Sabha (Priyanka Gandhi)'}
               </Link>
             </li>
             <li>
-              <Link to="/seat/local-2020-rajasthan-bornadi" className="hover:text-white transition">
-                {lang === 'hi' ? 'बोरनाडी ग्राम पंचायत (पाली)' : 'Bornadi GP (Pali SEC)'}
+              <Link to="/seat/ls-2024-maharashtra-nagpur" className="hover:text-white transition">
+                {lang === 'hi' ? 'नागपुर लोक सभा (नितिन गडकरी)' : 'Nagpur Lok Sabha (Nitin Gadkari)'}
               </Link>
             </li>
           </ul>

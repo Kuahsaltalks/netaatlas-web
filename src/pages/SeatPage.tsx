@@ -193,6 +193,7 @@ export const SeatPage: React.FC = () => {
   const [seat, setSeat] = useState<RealSeatRecord | null>(null);
   const [winnerProfileId, setWinnerProfileId] = useState<string | null>(null);
   const [vacantEntry, setVacantEntry] = useState<VacantSeat | null>(null);
+  const [sittingSuccessor, setSittingSuccessor] = useState<{ id: string; name: string; party: string; seatSlug: string | null } | null>(null);
   const [neighborSeats, setNeighborSeats] = useState<RealSeatRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -203,6 +204,7 @@ export const SeatPage: React.FC = () => {
       setError(false);
       setWinnerProfileId(null);
       setVacantEntry(null);
+      setSittingSuccessor(null);
       setNeighborSeats([]);
       findSeatBySlug(slug)
         .then(async (res) => {
@@ -219,8 +221,18 @@ export const SeatPage: React.FC = () => {
           ]);
           if (!isAlive()) return;
           if (sansad) {
-            setWinnerProfileId(sansad.mps.find((m) => m.seatSlug === res.slug)?.id || null);
+            const ownMp = sansad.mps.find((m) => m.seatSlug === res.slug);
+            setWinnerProfileId(ownMp?.id || null);
             setVacantEntry(sansad.vacantSeats.find((v) => v.seatSlug === res.slug) || null);
+            if (!ownMp) {
+              // The 2024 winner may have left the seat; a by-election winner now holds it.
+              const successor = sansad.mps.find(
+                (m) => m.stateSlug === res.stateSlug && m.constituencyNo === res.constituencyNo
+              );
+              if (successor) {
+                setSittingSuccessor({ id: successor.id, name: successor.name, party: successor.party, seatSlug: successor.seatSlug });
+              }
+            }
           }
           if (mlas) {
             setWinnerProfileId(mlas.mlas.find((a) => a.seatSlug === res.slug)?.id || null);
@@ -301,7 +313,7 @@ export const SeatPage: React.FC = () => {
 
   const isFollowed = alerts.includes(seat.slug);
   const isVacantSeat = Boolean(vacantEntry) || seat.status === 'vacant';
-  const liveUrl = `https://netaatlas-web.vercel.app/seat/${seat.slug}`;
+  const liveUrl = `https://chunavplus.com/seat/${seat.slug}`;
   const safeAffidavitUrl = seat.affidavit?.affidavitUrl ? safeHttpUrl(seat.affidavit.affidavitUrl) : null;
   const hasNotaRow = seat.candidates.some(
     (c) => c.isNota || c.party === 'NOTA' || c.party === 'OTH / NOTA'
@@ -484,6 +496,32 @@ export const SeatPage: React.FC = () => {
               <p className="leading-relaxed">
                 {t.vacantBannerBody(vacantEntry.formerMember, vacantEntry.formerParty)}
               </p>
+            </div>
+          </div>
+        )}
+
+        {sittingSuccessor && !isVacantSeat && (
+          <div className="p-4 rounded-2xl bg-sky-50 border border-sky-300 text-sky-950 flex items-start gap-3 text-xs">
+            <AlertCircle className="w-5 h-5 text-sky-700 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="font-bold text-sm">
+                {lang === 'hi' ? 'वर्तमान सांसद बदल चुके हैं' : 'This seat has a new sitting MP'}
+              </div>
+              <p className="leading-relaxed">
+                {lang === 'hi'
+                  ? `${seat.leaderName} ने 2024 का आम चुनाव जीता था। उपचुनाव के बाद अब ${sittingSuccessor.name} (${sittingSuccessor.party}) इस सीट के सांसद हैं।`
+                  : `${seat.leaderName} won the 2024 general election here. After a by-election, ${sittingSuccessor.name} (${sittingSuccessor.party}) is now the sitting MP.`}
+              </p>
+              <div className="flex flex-wrap gap-3 pt-1 font-bold">
+                <Link to={`/neta/${sittingSuccessor.id}`} className="underline hover:text-sky-700">
+                  {lang === 'hi' ? 'सांसद प्रोफ़ाइल देखें' : 'View sitting MP profile'}
+                </Link>
+                {sittingSuccessor.seatSlug && sittingSuccessor.seatSlug !== seat.slug && (
+                  <Link to={`/seat/${sittingSuccessor.seatSlug}`} className="underline hover:text-sky-700">
+                    {lang === 'hi' ? 'उपचुनाव परिणाम' : 'By-election result'}
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         )}

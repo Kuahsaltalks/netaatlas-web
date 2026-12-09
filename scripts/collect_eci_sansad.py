@@ -45,7 +45,7 @@ STATES_OUT_DIR = os.path.join(OUT_DIR, 'states')
 DEFAULT_CACHE = os.environ.get('NETAATLAS_CACHE_DIR') or os.path.join(tempfile.gettempdir(), 'netaatlas_raw')
 CACHE_DIR = '/tmp/netaatlas_raw' if os.path.exists('/tmp/netaatlas_raw') else DEFAULT_CACHE
 
-PUBLIC_SITE_ORIGIN = 'https://netaatlas-web.vercel.app'
+PUBLIC_SITE_ORIGIN = 'https://chunavplus.com'
 SANSAD_URL = 'https://sansad.in/api_ls/member'
 ECI_BASE = 'https://raw.githubusercontent.com/in-rolls/eci_results/main/data/release'
 IVD_BASE = 'https://raw.githubusercontent.com/thecont1/india-votes-data/main/data/csv'

@@ -294,7 +294,7 @@ export const SansadPage: React.FC = () => {
   const liveUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}${livePath}`
-      : 'https://netaatlas-web.vercel.app/sansad';
+      : 'https://chunavplus.com/sansad';
 
   const handleCopyUrl = () => {
     navigator.clipboard?.writeText(liveUrl);

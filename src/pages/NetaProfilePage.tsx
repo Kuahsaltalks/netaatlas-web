@@ -410,7 +410,7 @@ export const NetaProfilePage: React.FC = () => {
   const liveProfileUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}/neta/${targetId}`
-      : `https://netaatlas-web.vercel.app/neta/${targetId}`;
+      : `https://chunavplus.com/neta/${targetId}`;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-12 space-y-6 min-w-0">

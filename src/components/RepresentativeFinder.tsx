@@ -11,7 +11,7 @@ export const RepresentativeFinder: React.FC = () => {
   const navigate = useNavigate();
 
   const [statesList, setStatesList] = useState<StateSummaryMeta[]>([]);
-  const [selectedState, setSelectedState] = useState('rajasthan');
+  const [selectedState, setSelectedState] = useState('uttar-pradesh');
   const [levelFilter, setLevelFilter] = useState<'ALL' | 'Lok Sabha' | 'Assembly' | 'Panchayat'>('ALL');
   const [seats, setSeats] = useState<RealSeatRecord[]>([]);
   const [selectedSlug, setSelectedSlug] = useState('');
@@ -117,7 +117,7 @@ export const RepresentativeFinder: React.FC = () => {
             className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus:outline-none focus:ring-2 focus:ring-[#C8501F] focus:border-[#C8501F]"
           >
             {statesList.length === 0 ? (
-              <option value="rajasthan">{lang === 'hi' ? 'राजस्थान' : 'Rajasthan'}</option>
+              <option value="uttar-pradesh">{lang === 'hi' ? 'उत्तर प्रदेश' : 'Uttar Pradesh'}</option>
             ) : (
               statesList.map((st) => (
                 <option key={st.stateSlug} value={st.stateSlug}>

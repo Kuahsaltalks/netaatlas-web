@@ -28,9 +28,9 @@ import { apiHealth, apiUnifiedSearch, UnifiedSearchResponse } from '../services/
 
 const FEATURED_DEFAULT_SLUGS = [
   'ls-2024-uttar-pradesh-varanasi',
-  'ae-2023-rajasthan-kotputli',
-  'local-2020-rajasthan-bornadi',
-  'ls-2024-uttar-pradesh-rae-bareli',
+  'ls-2024-gujarat-gandhinagar',
+  'ls-2024-bye-kerala-wayanad',
+  'ls-2024-maharashtra-nagpur',
 ];
 
 export const GlobalSearchModal: React.FC = () => {
@@ -106,7 +106,7 @@ export const GlobalSearchModal: React.FC = () => {
         Boolean,
       ) as SeatIndexEntry[];
       return {
-        stateHits: statesList.filter((st) => ['rajasthan', 'uttar-pradesh', 'maharashtra', 'telangana'].includes(st.stateSlug)),
+        stateHits: statesList.filter((st) => ['uttar-pradesh', 'maharashtra', 'tamil-nadu', 'gujarat'].includes(st.stateSlug)),
         seatHits: flagship.length > 0 ? flagship : seatsIdx.slice(0, 4),
         mpHits: mpsList.slice(0, 3),
         mlaHits: [] as RealMLA[],
@@ -213,11 +213,11 @@ export const GlobalSearchModal: React.FC = () => {
             placeholder={
               isLiveApi
                 ? lang === 'hi'
-                  ? 'गाँव, पिनकोड (306103), ग्राम पंचायत, सांसद या विधायक खोजें...'
-                  : 'Search village, pincode (306103), Gram Panchayat, MP, MLA or seat...'
+                  ? 'गाँव, पिनकोड (221001), ग्राम पंचायत, सांसद या विधायक खोजें...'
+                  : 'Search village, pincode (221001), Gram Panchayat, MP, MLA or seat...'
                 : lang === 'hi'
-                  ? 'सांसद, विधायक, सीट या राज्य खोजें (जैसे वाराणसी, कोटपूतली, मोदी, बोरनाडी)...'
-                  : 'Search MP, MLA, seat or state (e.g. Varanasi, Kotputli, Modi, Bornadi)...'
+                  ? 'सांसद, विधायक, सीट या राज्य खोजें (जैसे वाराणसी, गांधीनगर, नागपुर, मोदी)...'
+                  : 'Search MP, MLA, seat or state (e.g. Varanasi, Gandhinagar, Nagpur, Modi)...'
             }
             className="w-full text-sm text-[#13233A] placeholder-[#526176]/70 focus:outline-none"
           />
@@ -418,11 +418,11 @@ export const GlobalSearchModal: React.FC = () => {
             <div className="px-4 py-8 text-center text-xs text-[#526176]">
               {isLiveApi
                 ? lang === 'hi'
-                  ? 'कोई परिणाम नहीं मिला। जैसे "306103", "Bornadi", "Varanasi", "Modi", या "Pawan Kalyan" खोजें।'
-                  : 'No matching results. Try searching "306103", "Bornadi", "Varanasi", "Modi", or "Pawan Kalyan".'
+                  ? 'कोई परिणाम नहीं मिला। जैसे "221001", "Varanasi", "Gandhinagar", "Modi", या "Pawan Kalyan" खोजें।'
+                  : 'No matching results. Try searching "221001", "Varanasi", "Gandhinagar", "Modi", or "Pawan Kalyan".'
                 : lang === 'hi'
-                  ? 'कोई परिणाम नहीं मिला। जैसे "Varanasi", "Kotputli", "Bornadi", "Modi", या "Pawan Kalyan" खोजें।'
-                  : 'No matching results. Try searching "Varanasi", "Kotputli", "Bornadi", "Modi", or "Pawan Kalyan".'}
+                  ? 'कोई परिणाम नहीं मिला। जैसे "Varanasi", "Gandhinagar", "Nagpur", "Modi", या "Pawan Kalyan" खोजें।'
+                  : 'No matching results. Try searching "Varanasi", "Gandhinagar", "Nagpur", "Modi", or "Pawan Kalyan".'}
             </div>
           )}
         </div>
@@ -461,7 +461,7 @@ export const WhatsAppShareModal: React.FC = () => {
 
   if (!waPayload) return null;
 
-  const liveOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://netaatlas-web.vercel.app';
+  const liveOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://chunavplus.com';
   const normalizedUrl = waPayload.url.startsWith('http')
     ? waPayload.url
     : `${liveOrigin}${waPayload.url.startsWith('/') ? '' : '/'}${waPayload.url}`;

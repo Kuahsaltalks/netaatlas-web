@@ -25,7 +25,7 @@ export const translations = {
     heroTitle: 'Know your Sarpanch, MLA & MP — check votes, assets & court cases.',
     heroSubtitle:
       'Type any village, pincode, constituency, or politician below. Free & instant — backed by official Election Commission, Parliament & State records.',
-    heroSearchPlaceholder: 'Type village, pincode (303108), seat (Varanasi), or MP/MLA name...',
+    heroSearchPlaceholder: 'Type village, pincode (221001), seat (Varanasi, Nagpur), or MP/MLA name...',
     heroSearchBtn: 'Check Now',
     heroSearchCta: 'Search',
     heroQuickExplore: 'Popular Checks:',
@@ -90,7 +90,7 @@ export const translations = {
     heroTitle: 'अपने सरपंच, विधायक व सांसद को जानें — वोट, संपत्ति व केस रिकॉर्ड जाँचें।',
     heroSubtitle:
       'नीचे अपना गाँव, पिनकोड, शहर या नेता का नाम लिखें। सरपंच से सांसद तक हर चुनाव नतीजा, संपत्ति और फॉर्म-26 रिकॉर्ड सेकंडों में मुफ़्त देखें।',
-    heroSearchPlaceholder: 'गाँव, पिनकोड (303108), सीट (वाराणसी) या सांसद/विधायक का नाम लिखें...',
+    heroSearchPlaceholder: 'गाँव, पिनकोड (221001), सीट (वाराणसी, नागपुर) या सांसद/विधायक का नाम लिखें...',
     heroSearchBtn: 'अभी जाँचें',
     heroSearchCta: 'खोजें',
     heroQuickExplore: 'लोकप्रिय जाँच:',
