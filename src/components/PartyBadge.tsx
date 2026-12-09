@@ -151,7 +151,7 @@ export const PartySymbol: React.FC<{ code: string; size?: BadgeSize; className?:
   const iconSize = Math.round(size * 0.62);
   let inner: React.ReactNode;
   if (code === 'NOTA') {
-    inner = <span style={{ fontSize: Math.max(8, Math.round(size * 0.26)), fontWeight: 800 }}>✕</span>;
+    inner = <span style={{ fontSize: Math.max(12, Math.round(size * 0.4)), fontWeight: 800 }}>✕</span>;
   } else if (DRAW[code] && !info.check) {
     inner = (
       <svg
@@ -222,12 +222,9 @@ export const PartyBadge: React.FC<{
   const full = partyFullName(code);
   const symbol = partySymbolName(code, l);
   const wantFull = showFull ?? size >= 30;
-  const fullLine =
-    size >= 44
-      ? [full !== short ? full : null, symbol].filter(Boolean).join(' · ')
-      : full !== short && wantFull
-        ? full
-        : '';
+  // In Hindi mode the English full name is left out; the Hindi short name and symbol name are shown.
+  const fullName = l === 'hi' && full !== code ? null : full !== short ? full : null;
+  const fullLine = size >= 44 ? [fullName, symbol].filter(Boolean).join(' · ') : wantFull && fullName ? fullName : '';
   return (
     <span className={`inline-flex items-center gap-2 min-w-0 ${className}`}>
       <PartySymbol code={code} size={size} />

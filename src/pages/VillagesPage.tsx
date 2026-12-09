@@ -938,7 +938,7 @@ export const VillagesPage: React.FC = () => {
                   type="button"
                   onClick={() => handleChipClick(place.pincode, true)}
                   title={`${c.pinPrefix} ${place.pincode}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[32px] rounded bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#C8501F] text-[#13233A] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 min-h-[44px] rounded bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#C8501F] text-[#13233A] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                 >
                   {c.pinPrefix} {place.pincode}
                 </button>
@@ -1365,7 +1365,7 @@ export const VillagesPage: React.FC = () => {
             <div className="text-xs text-slate-300 flex items-center gap-2">
               <Link
                 to="/"
-                className="hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded"
+                className="inline-flex items-center min-h-[44px] hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded"
               >
                 {c.breadcrumbHome}
               </Link>
@@ -1464,7 +1464,7 @@ export const VillagesPage: React.FC = () => {
 
             <button
               type="submit"
-              className="px-6 py-2.5 min-h-[42px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-sm font-bold transition shrink-0 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13233A]"
+              className="px-6 py-2.5 min-h-[44px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-sm font-bold transition shrink-0 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13233A]"
             >
               {searching && <Loader2 className="w-4 h-4 animate-spin" />}
               {c.searchBtn}
@@ -1484,7 +1484,7 @@ export const VillagesPage: React.FC = () => {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => handleChipClick(chip.query)}
-                  className={`px-3.5 py-1.5 min-h-[40px] inline-flex items-center rounded-full border font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+                  className={`px-3.5 py-1.5 min-h-[44px] inline-flex items-center rounded-full border font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
                     isSelected
                       ? 'bg-[#C8501F] border-[#C8501F] text-white'
                       : 'bg-white/12 hover:bg-white/22 border-white/20 text-white'
@@ -1525,21 +1525,21 @@ export const VillagesPage: React.FC = () => {
             <div className="flex flex-wrap gap-2.5">
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13233A]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13233A]"
               >
                 <Compass className="w-3.5 h-3.5" />
                 {c.openFinder}
               </Link>
               <Link
                 to="/elections"
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-[#13233A] hover:bg-[#1E3352] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-[#13233A] hover:bg-[#1E3352] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
               >
                 <MapPin className="w-3.5 h-3.5" />
                 {c.openElections}
               </Link>
               <Link
                 to="/sansad"
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-white border border-[#E5DFD3] hover:border-[#13233A] text-[#13233A] text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-white border border-[#E5DFD3] hover:border-[#13233A] text-[#13233A] text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
               >
                 <Landmark className="w-3.5 h-3.5" />
                 {c.openSansad}
@@ -1554,7 +1554,7 @@ export const VillagesPage: React.FC = () => {
                     <Link
                       key={st.stateSlug}
                       to={`/state/${st.stateSlug}`}
-                      className="px-3 py-1.5 min-h-[40px] inline-flex items-center rounded-lg bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-semibold text-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="px-3 py-1.5 min-h-[44px] inline-flex items-center rounded-lg bg-white border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-semibold text-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       {st.state}
                     </Link>
@@ -1618,7 +1618,7 @@ export const VillagesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="px-3.5 py-1.5 min-h-[40px] rounded-full bg-[#13233A] text-white font-bold hover:bg-[#1E3352] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                  className="px-3.5 py-1.5 min-h-[44px] rounded-full bg-[#13233A] text-white font-bold hover:bg-[#1E3352] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                 >
                   {c.clearBtn}
                 </button>
@@ -1686,7 +1686,7 @@ export const VillagesPage: React.FC = () => {
                         type="button"
                         aria-pressed={searchPlaceType === key}
                         onClick={() => setSearchPlaceType(key)}
-                        className={`px-3 py-1.5 min-h-[40px] inline-flex items-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
+                        className={`px-3 py-1.5 min-h-[44px] inline-flex items-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
                           searchPlaceType === key
                             ? 'bg-[#13233A] text-white'
                             : 'bg-white border border-[#E5DFD3] text-[#526176] hover:text-[#13233A]'
@@ -1708,7 +1708,7 @@ export const VillagesPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setSearchPlaceType('ALL')}
-                      className="px-4 py-2 min-h-[40px] rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="px-4 py-2 min-h-[44px] rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       {c.resetFilterBtn}
                     </button>
@@ -1848,7 +1848,7 @@ export const VillagesPage: React.FC = () => {
             {activeBrowseStateMeta && (
               <Link
                 to={`/state/${activeBrowseStateMeta.stateSlug}`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
               >
                 {c.viewStateHub}: {activeBrowseStateMeta.state}
                 <ArrowRight className="w-3.5 h-3.5 text-[#C8501F]" />
@@ -1865,7 +1865,7 @@ export const VillagesPage: React.FC = () => {
                   <select
                     value={browseState}
                     onChange={(e) => handleBrowseStateChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
                   >
                     {states.length === 0 && (
                       <option value="rajasthan">{c.rajasthanFallback}</option>
@@ -1886,7 +1886,7 @@ export const VillagesPage: React.FC = () => {
                       setStaticBrowseLevel(e.target.value as StaticLevelFilter);
                       setStaticShowAllSeats(false);
                     }}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
                   >
                     <option value="ALL">{c.levelAll}</option>
                     <option value="Lok Sabha">{c.levelLokSabha}</option>
@@ -1940,7 +1940,7 @@ export const VillagesPage: React.FC = () => {
                           setStaticBrowseLevel(lvl);
                           setStaticShowAllSeats(false);
                         }}
-                        className={`px-3 py-1.5 min-h-[40px] inline-flex items-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
+                        className={`px-3 py-1.5 min-h-[44px] inline-flex items-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
                           staticBrowseLevel === lvl
                             ? 'bg-[#13233A] text-white'
                             : 'bg-[#FAF8F4] border border-[#E5DFD3] text-[#526176] hover:text-[#13233A]'
@@ -1976,7 +1976,7 @@ export const VillagesPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setStaticShowAllSeats((prev) => !prev)}
-                          className="px-5 py-2.5 min-h-[40px] rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                          className="px-5 py-2.5 min-h-[44px] rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                         >
                           {staticShowAllSeats
                             ? c.showFewerSeats
@@ -1999,7 +1999,7 @@ export const VillagesPage: React.FC = () => {
                             setBrowseLocalFilter('');
                             setStaticShowAllSeats(false);
                           }}
-                          className="px-4 py-2 min-h-[40px] rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                          className="px-4 py-2 min-h-[44px] rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                         >
                           {c.resetFilterBtn}
                         </button>
@@ -2018,7 +2018,7 @@ export const VillagesPage: React.FC = () => {
                   <select
                     value={browseState}
                     onChange={(e) => handleBrowseStateChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
                   >
                     {states.length === 0 && (
                       <option value="rajasthan">{c.rajasthanFallback}</option>
@@ -2040,7 +2040,7 @@ export const VillagesPage: React.FC = () => {
                     value={browseDistrict}
                     disabled={browseDistricts.length === 0}
                     onChange={(e) => handleBrowseDistrictChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
                   >
                     <option value="">{c.selectDistrictPrompt}</option>
                     {browseDistricts.map((d) => (
@@ -2060,7 +2060,7 @@ export const VillagesPage: React.FC = () => {
                     value={browseBlock}
                     disabled={!browseDistrict || browseBlocks.length === 0}
                     onChange={(e) => handleBrowseBlockChange(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
+                    className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-white text-sm font-medium text-[#13233A] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
                   >
                     <option value="">{c.allBlocksOption}</option>
                     {browseBlocks.map((b) => (
@@ -2083,7 +2083,7 @@ export const VillagesPage: React.FC = () => {
                           key={dist}
                           type="button"
                           onClick={() => handleBrowseDistrictChange(dist)}
-                          className="px-3.5 py-1.5 min-h-[40px] inline-flex items-center rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#C8501F] hover:text-[#C8501F] text-xs font-semibold text-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                          className="px-3.5 py-1.5 min-h-[44px] inline-flex items-center rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#C8501F] hover:text-[#C8501F] text-xs font-semibold text-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                         >
                           {dist}
                         </button>
@@ -2130,7 +2130,7 @@ export const VillagesPage: React.FC = () => {
                             type="button"
                             aria-pressed={browsePlaceType === key}
                             onClick={() => setBrowsePlaceType(key)}
-                            className={`px-3 py-1.5 min-h-[40px] inline-flex items-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
+                            className={`px-3 py-1.5 min-h-[44px] inline-flex items-center rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
                               browsePlaceType === key
                                 ? 'bg-[#13233A] text-white'
                                 : 'bg-[#FAF8F4] border border-[#E5DFD3] text-[#526176] hover:text-[#13233A]'
@@ -2165,7 +2165,7 @@ export const VillagesPage: React.FC = () => {
                               setBrowsePlaceType('ALL');
                               setBrowseLocalFilter('');
                             }}
-                            className="px-4 py-2 min-h-[40px] rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                            className="px-4 py-2 min-h-[44px] rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                           >
                             {c.resetFilterBtn}
                           </button>

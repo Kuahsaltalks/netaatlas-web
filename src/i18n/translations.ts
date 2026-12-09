@@ -68,7 +68,7 @@ export const translations = {
     brandSub: 'गाँव से संसद तक — हर जनप्रतिनिधि का रिकॉर्ड',
     brandTagline: 'पंचायत से संसद तक · आधिकारिक ECI, SEC, संसद व LGD अभिलेख',
     navHome: 'होम',
-    navVillages: 'गाँव और पिनकोड',
+    navVillages: 'गाँव',
     navVillagesShort: 'गाँव',
     navPanchayat: 'पंचायत',
     navSansad: 'संसद',

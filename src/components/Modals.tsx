@@ -607,7 +607,7 @@ export const WhatsAppShareModal: React.FC = () => {
           <button
             type="button"
             onClick={handleCopy}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 min-h-[42px] rounded-xl bg-[#F2EEE7] hover:bg-[#E5DFD3] text-xs font-bold text-[#13233A] transition"
+            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] rounded-xl bg-[#F2EEE7] hover:bg-[#E5DFD3] text-xs font-bold text-[#13233A] transition"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-[#0E7A57]" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? (lang === 'hi' ? 'कॉपी किया गया' : 'Copied') : lang === 'hi' ? 'संदेश कॉपी करें' : 'Copy Message'}
@@ -616,7 +616,7 @@ export const WhatsAppShareModal: React.FC = () => {
             href={waHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 min-h-[42px] rounded-xl bg-[#0E7A57] hover:bg-[#0B6346] text-xs font-bold text-white transition"
+            className="flex-1 flex items-center justify-center gap-1.5 py-2.5 min-h-[44px] rounded-xl bg-[#0E7A57] hover:bg-[#0B6346] text-xs font-bold text-white transition"
           >
             {lang === 'hi' ? 'व्हाट्सएप खोलें →' : 'Open WhatsApp →'}
           </a>

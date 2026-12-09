@@ -315,7 +315,7 @@ export const ElectionsPage: React.FC = () => {
             <span className="text-sm text-[#526176]">{t.errorData}</span>
             <button
               onClick={() => fetchData(() => true)}
-              className="inline-flex items-center gap-1.5 px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               {t.retry}
@@ -353,7 +353,7 @@ export const ElectionsPage: React.FC = () => {
           <div className="lg:col-span-5 bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-4 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-editorial text-2xl font-semibold text-[#13233A]">{t.donutTitle}</h2>
-              <Link to="/sansad" className="text-xs font-bold text-[#C8501F] hover:underline shrink-0">
+              <Link to="/sansad" className="inline-flex items-center min-h-[44px] text-xs font-bold text-[#C8501F] hover:underline shrink-0">
                 {t.viewAllMps(totalSitting)}
               </Link>
             </div>
@@ -417,7 +417,7 @@ export const ElectionsPage: React.FC = () => {
               </div>
               <button
                 onClick={() => setSwingPct(0)}
-                className="min-h-[40px] px-2 text-xs font-semibold text-[#526176] hover:text-[#13233A] underline shrink-0"
+                className="min-h-[44px] px-2 text-xs font-semibold text-[#526176] hover:text-[#13233A] underline shrink-0"
               >
                 {t.simReset}
               </button>
@@ -429,7 +429,7 @@ export const ElectionsPage: React.FC = () => {
                 <select
                   value={fromParty}
                   onChange={(e) => handleFromChange(e.target.value)}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-bold"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-bold"
                 >
                   {simParties.map((p) => (
                     <option key={p.code} value={p.code} disabled={p.code === toParty}>
@@ -444,7 +444,7 @@ export const ElectionsPage: React.FC = () => {
                 <select
                   value={toParty}
                   onChange={(e) => handleToChange(e.target.value)}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-bold"
+                  className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-[#E5DFD3] bg-white text-xs font-bold"
                 >
                   {simParties.map((p) => (
                     <option key={p.code} value={p.code} disabled={p.code === fromParty}>

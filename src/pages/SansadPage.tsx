@@ -322,7 +322,7 @@ export const SansadPage: React.FC = () => {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-5">
           <div className="text-xs text-slate-300 flex items-center gap-2">
-            <Link to="/" className="hover:text-white">
+            <Link to="/" className="inline-flex items-center min-h-[44px] hover:text-white">
               {t.breadcrumbHome}
             </Link>
             <span>/</span>
@@ -351,21 +351,21 @@ export const SansadPage: React.FC = () => {
                     .join(' · ')}\n${t.waMargin}\nSource: sansad.in & ECI 2024 Statistical Report`,
                 })
               }
-              className="inline-flex items-center gap-2 px-4 min-h-[40px] py-2 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs font-bold transition shadow-sm"
+              className="inline-flex items-center gap-2 px-4 min-h-[44px] py-2 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs font-bold transition shadow-sm"
             >
               <MessageCircle className="w-4 h-4" />
               {t.shareWa}
             </button>
             <button
               onClick={handleCopyUrl}
-              className="inline-flex items-center gap-2 px-4 min-h-[40px] py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold backdrop-blur transition"
+              className="inline-flex items-center gap-2 px-4 min-h-[44px] py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold backdrop-blur transition"
             >
               <Copy className="w-3.5 h-3.5" />
               {t.copyLink}
             </button>
             <Link
               to="/netas?house=MP&cases=true"
-              className="inline-flex items-center gap-2 px-4 min-h-[40px] py-2 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition shadow-sm"
+              className="inline-flex items-center gap-2 px-4 min-h-[44px] py-2 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition shadow-sm"
             >
               {lang === 'hi' ? 'केस व फॉर्म-26 से फ़िल्टर करें →' : 'Filter by Criminal Cases & Affidavits →'}
             </Link>
@@ -407,17 +407,14 @@ export const SansadPage: React.FC = () => {
                 {t.majorityBadge}
               </span>
             </div>
-            <div className="relative h-7 rounded-xl overflow-hidden flex bg-[#F4EFE6] border border-[#E5DFD3]">
+            {/* The bar only shows the split; the party chips below are the tap targets (44 px). */}
+            <div className="relative h-7 rounded-xl overflow-hidden flex bg-[#F4EFE6] border border-[#E5DFD3]" aria-hidden="true">
               {parties.map((p) => (
-                <button
+                <span
                   key={p.code}
-                  onClick={() => {
-                    setPartyFilter(partyFilter === p.code ? 'ALL' : p.code);
-                    setLimit(36);
-                  }}
                   title={`${p.code}: ${p.seats}`}
                   style={{ width: `${(p.seats / totalStrength) * 100}%`, backgroundColor: p.color }}
-                  className="h-full hover:opacity-85 transition border-r border-white/25 last:border-r-0"
+                  className="h-full border-r border-white/25 last:border-r-0"
                 />
               ))}
               {vacantCount > 0 && (
@@ -441,7 +438,7 @@ export const SansadPage: React.FC = () => {
                 setPartyFilter('ALL');
                 setLimit(36);
               }}
-              className={`px-3 min-h-[40px] py-1.5 rounded-full border font-semibold transition inline-flex items-center ${
+              className={`px-3 min-h-[44px] py-1.5 rounded-full border font-semibold transition inline-flex items-center ${
                 partyFilter === 'ALL'
                   ? 'bg-[#13233A] text-white border-[#13233A]'
                   : 'bg-[#FAF8F4] text-[#526176] border-[#E5DFD3]'
@@ -456,7 +453,7 @@ export const SansadPage: React.FC = () => {
                   setPartyFilter(resolvedPartyFilter === p.code ? 'ALL' : p.code);
                   setLimit(36);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] py-1.5 rounded-full border font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] py-1.5 rounded-full border font-semibold transition ${
                   resolvedPartyFilter === p.code
                     ? 'bg-[#13233A] text-white border-[#13233A]'
                     : 'bg-[#FAF8F4] text-[#13233A] border-[#E5DFD3] hover:border-[#13233A]'
@@ -468,7 +465,7 @@ export const SansadPage: React.FC = () => {
               </button>
             ))}
             {vacantCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-3 min-h-[40px] py-1.5 rounded-full border border-[#E5DFD3] bg-[#F8FAFC] text-[#526176] font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3 min-h-[44px] py-1.5 rounded-full border border-[#E5DFD3] bg-[#F8FAFC] text-[#526176] font-semibold">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#CBD5E1] shrink-0" />
                 <span>{t.vacantLabel}</span>
                 <strong>{vacantCount}</strong>
@@ -519,7 +516,7 @@ export const SansadPage: React.FC = () => {
                   setLimit(36);
                 }}
                 placeholder={t.searchPlaceholder(sittingCount)}
-                className="w-full min-h-[40px] pl-9 pr-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs sm:text-sm focus:outline-none focus:border-[#C8501F]"
+                className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs sm:text-sm focus:outline-none focus:border-[#C8501F]"
               />
             </div>
 
@@ -530,7 +527,7 @@ export const SansadPage: React.FC = () => {
                 setLimit(36);
               }}
               aria-label={t.allStates(statesList.length)}
-              className="max-w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs font-semibold text-[#13233A]"
+              className="max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs font-semibold text-[#13233A]"
             >
               <option value="ALL">{t.allStates(statesList.length)}</option>
               {statesList.map((s) => (
@@ -547,7 +544,7 @@ export const SansadPage: React.FC = () => {
                 setLimit(36);
               }}
               aria-label={t.allParties}
-              className="max-w-full min-h-[40px] px-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs font-semibold text-[#13233A]"
+              className="max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs font-semibold text-[#13233A]"
             >
               <option value="ALL">{t.allParties}</option>
               {parties.map((p) => (
@@ -560,7 +557,7 @@ export const SansadPage: React.FC = () => {
             <div className="flex items-center p-0.5 rounded-lg bg-[#F4EFE6] border border-[#E5DFD3] text-xs font-semibold">
               <button
                 onClick={() => setViewMode('cards')}
-                className={`px-3 min-h-[38px] py-1.5 rounded-md transition ${
+                className={`px-3 min-h-[44px] py-1.5 rounded-md transition ${
                   viewMode === 'cards' ? 'bg-white text-[#13233A] shadow-2xs' : 'text-[#526176]'
                 }`}
               >
@@ -568,7 +565,7 @@ export const SansadPage: React.FC = () => {
               </button>
               <button
                 onClick={() => setViewMode('table')}
-                className={`px-3 min-h-[38px] py-1.5 rounded-md transition ${
+                className={`px-3 min-h-[44px] py-1.5 rounded-md transition ${
                   viewMode === 'table' ? 'bg-white text-[#13233A] shadow-2xs' : 'text-[#526176]'
                 }`}
               >
@@ -585,7 +582,7 @@ export const SansadPage: React.FC = () => {
             {(resolvedStateFilter !== 'ALL' || resolvedPartyFilter !== 'ALL' || query) && (
               <button
                 onClick={clearAllFilters}
-                className="min-h-[40px] px-2 font-bold text-[#C8501F] hover:underline"
+                className="min-h-[44px] px-2 font-bold text-[#C8501F] hover:underline"
               >
                 {t.clearFilters}
               </button>
@@ -601,7 +598,7 @@ export const SansadPage: React.FC = () => {
               <p className="text-sm text-[#526176]">{t.errorText}</p>
               <button
                 onClick={() => fetchSansad(() => true)}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+                className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {t.retryBtn}
@@ -612,7 +609,7 @@ export const SansadPage: React.FC = () => {
               <p className="text-sm text-[#526176]">{t.emptyText}</p>
               <button
                 onClick={clearAllFilters}
-                className="inline-flex items-center px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+                className="inline-flex items-center px-4 min-h-[44px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
               >
                 {t.clearFilters}
               </button>
@@ -634,7 +631,7 @@ export const SansadPage: React.FC = () => {
                       {m.seatSlug ? (
                         <Link
                           to={`/seat/${m.seatSlug}`}
-                          className="font-bold text-sm text-[#13233A] hover:text-[#C8501F] hover:underline block truncate"
+                          className="font-bold text-sm text-[#13233A] hover:text-[#C8501F] hover:underline flex items-center min-h-[44px] truncate"
                         >
                           {m.seat}
                         </Link>
@@ -661,7 +658,7 @@ export const SansadPage: React.FC = () => {
                     <div className="min-w-0 flex-1">
                       <Link
                         to={`/neta/${m.id}`}
-                        className="font-editorial text-lg font-semibold text-[#13233A] hover:text-[#C8501F] block truncate"
+                        className="font-editorial text-lg font-semibold text-[#13233A] hover:text-[#C8501F] flex items-center min-h-[44px] truncate"
                       >
                         {m.name}
                       </Link>
@@ -689,14 +686,14 @@ export const SansadPage: React.FC = () => {
                   <div className="flex items-center justify-between pt-1 text-xs font-bold gap-2">
                     <Link
                       to={`/neta/${m.id}`}
-                      className="text-[#13233A] hover:underline inline-flex items-center min-h-[40px]"
+                      className="text-[#13233A] hover:underline inline-flex items-center min-h-[44px]"
                     >
                       {t.mpProfile}
                     </Link>
                     {m.seatSlug && (
                       <Link
                         to={`/seat/${m.seatSlug}`}
-                        className="text-[#C8501F] hover:underline inline-flex items-center gap-1 min-h-[40px]"
+                        className="text-[#C8501F] hover:underline inline-flex items-center gap-1 min-h-[44px]"
                       >
                         {t.seatResult} <ArrowRight className="w-3 h-3" />
                       </Link>
@@ -718,7 +715,7 @@ export const SansadPage: React.FC = () => {
                         </div>
                         <Link
                           to={`/neta/${m.id}`}
-                          className="font-bold text-sm text-[#13233A] hover:text-[#C8501F] block truncate py-0.5"
+                          className="font-bold text-sm text-[#13233A] hover:text-[#C8501F] flex items-center min-h-[44px] truncate"
                         >
                           {m.name}
                         </Link>
@@ -746,14 +743,14 @@ export const SansadPage: React.FC = () => {
                     <div className="flex items-center justify-between gap-2 text-xs font-bold">
                       <Link
                         to={`/neta/${m.id}`}
-                        className="inline-flex items-center min-h-[40px] px-3 rounded-lg bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A]"
+                        className="inline-flex items-center min-h-[44px] px-3 rounded-lg bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A]"
                       >
                         {t.mpProfile}
                       </Link>
                       {m.seatSlug && (
                         <Link
                           to={`/seat/${m.seatSlug}`}
-                          className="inline-flex items-center gap-1 min-h-[40px] px-3 rounded-lg bg-[#FDF0E9] text-[#C8501F]"
+                          className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg bg-[#FDF0E9] text-[#C8501F]"
                         >
                           {t.seatResult} <ArrowRight className="w-3 h-3" />
                         </Link>
@@ -786,7 +783,7 @@ export const SansadPage: React.FC = () => {
                         <tr key={m.id} className="hover:bg-[#FAF8F4] transition">
                           <td className="px-4 py-3 font-mono text-xs text-[#526176]">{m.constituencyNo}</td>
                           <td className="px-4 py-3 font-bold">
-                            <Link to={`/neta/${m.id}`} className="hover:text-[#C8501F] inline-flex items-center min-h-[40px]">
+                            <Link to={`/neta/${m.id}`} className="hover:text-[#C8501F] inline-flex items-center min-h-[44px]">
                               {m.name}
                             </Link>
                           </td>
@@ -808,7 +805,7 @@ export const SansadPage: React.FC = () => {
                             {m.seatSlug && (
                               <Link
                                 to={`/seat/${m.seatSlug}`}
-                                className="inline-flex items-center justify-end min-h-[40px] px-2 text-xs font-bold text-[#C8501F] hover:underline"
+                                className="inline-flex items-center justify-end min-h-[44px] px-2 text-xs font-bold text-[#C8501F] hover:underline"
                               >
                                 {t.viewSeat}
                               </Link>
@@ -827,13 +824,13 @@ export const SansadPage: React.FC = () => {
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <button
                 onClick={() => setLimit((l) => l + 60)}
-                className="px-5 min-h-[40px] py-2.5 rounded-xl bg-white border border-[#E5DFD3] hover:border-[#13233A] text-xs font-bold text-[#13233A] transition"
+                className="px-5 min-h-[44px] py-2.5 rounded-xl bg-white border border-[#E5DFD3] hover:border-[#13233A] text-xs font-bold text-[#13233A] transition"
               >
                 {t.loadMore}
               </button>
               <button
                 onClick={() => setLimit(filtered.length)}
-                className="px-5 min-h-[40px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+                className="px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
               >
                 {t.showAll(filtered.length)}
               </button>

@@ -95,7 +95,7 @@ const COPY = {
     turnoutLabel: 'Turnout',
     electorsLabel: 'Electors',
     candidatesLabel: 'Candidates',
-    officialPdf: 'Official SEC Pledge PDF →',
+    officialPdf: 'Official result (PDF) →',
     prevPage: 'Prev',
     nextPage: 'Next',
     showingRange: (start: number, end: number, total: number) =>
@@ -750,7 +750,7 @@ export const PanchayatPage: React.FC = () => {
           {row.district && (
             <Link
               to={`/villages?state=${row.state_slug || activeState}&q=${encodeURIComponent(row.district)}`}
-              className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] hover:text-[#A63E14] flex items-center justify-between gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+              className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] hover:text-[#A63E14] flex items-center justify-between gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
             >
               <span className="truncate">{c.seeDistrictFunnel(row.district)}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -763,7 +763,7 @@ export const PanchayatPage: React.FC = () => {
                 href={verifiedPdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-bold text-[#A63E14] hover:underline shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+                className="inline-flex items-center gap-1 min-h-[44px] font-bold text-[#A63E14] hover:underline shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
               >
                 {c.officialPdf}
                 <ExternalLink className="w-3 h-3" />
@@ -879,7 +879,7 @@ export const PanchayatPage: React.FC = () => {
           {s.district && (
             <Link
               to={`/villages?state=${stateSlug}&q=${encodeURIComponent(s.district)}`}
-              className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] hover:text-[#A63E14] flex items-center justify-between gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+              className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] hover:text-[#A63E14] flex items-center justify-between gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
             >
               <span className="truncate">{c.seeDistrictFunnel(s.district)}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -894,7 +894,7 @@ export const PanchayatPage: React.FC = () => {
                 href={verifiedPdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+                className="inline-flex items-center gap-1 min-h-[44px] text-xs font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
               >
                 {c.officialPdf}
                 <ExternalLink className="w-3 h-3" />
@@ -983,7 +983,7 @@ export const PanchayatPage: React.FC = () => {
             <div className="text-xs text-slate-300 flex items-center gap-2">
               <Link
                 to="/"
-                className="hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded"
+                className="inline-flex items-center min-h-[44px] hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 rounded"
               >
                 {c.breadcrumbHome}
               </Link>
@@ -1007,14 +1007,14 @@ export const PanchayatPage: React.FC = () => {
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link
                   to="/seat/local-2020-rajasthan-bornadi"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[40px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs sm:text-sm font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs sm:text-sm font-bold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 >
                   <Award className="w-4 h-4" />
                   {c.bornadiBtn}
                 </Link>
                 <Link
                   to="/villages"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold backdrop-blur transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-bold backdrop-blur transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 >
                   <MapPin className="w-4 h-4" />
                   {c.villagesLink}
@@ -1202,7 +1202,7 @@ export const PanchayatPage: React.FC = () => {
                           setBlock('');
                           setPage(1);
                         }}
-                        className={`px-3 py-1.5 min-h-[40px] rounded-xl border text-xs font-semibold transition inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
+                        className={`px-3 py-1.5 min-h-[44px] rounded-xl border text-xs font-semibold transition inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
                           selected
                             ? 'bg-[#13233A] text-white border-[#13233A]'
                             : 'bg-[#FAF8F4] text-[#13233A] border-[#E5DFD3] hover:border-[#C8501F]'
@@ -1292,7 +1292,7 @@ export const PanchayatPage: React.FC = () => {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-bold text-[#A63E14] hover:bg-[#FDF0E9] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                className="px-3 py-1.5 min-h-[44px] rounded-lg text-xs font-bold text-[#A63E14] hover:bg-[#FDF0E9] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
               >
                 {c.resetFilters}
               </button>
@@ -1311,7 +1311,7 @@ export const PanchayatPage: React.FC = () => {
                   setBlock('');
                   setPage(1);
                 }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
+                className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
               >
                 <option value="">{c.allDistricts}</option>
                 {districtOptions.map((d) => (
@@ -1334,7 +1334,7 @@ export const PanchayatPage: React.FC = () => {
                   setBlock(e.target.value);
                   setPage(1);
                 }}
-                className="w-full px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
+                className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm font-medium text-[#13233A] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
               >
                 <option value="">
                   {district ? c.allBlocks : c.selectDistrictFirst}
@@ -1410,7 +1410,7 @@ export const PanchayatPage: React.FC = () => {
                       type="button"
                       disabled={safeStaticPage <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       {c.prevPage}
@@ -1422,7 +1422,7 @@ export const PanchayatPage: React.FC = () => {
                       type="button"
                       disabled={safeStaticPage >= staticTotalPages}
                       onClick={() => setPage((p) => Math.min(staticTotalPages, p + 1))}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       {c.nextPage}
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -1446,7 +1446,7 @@ export const PanchayatPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={resetAllFilters}
-                          className="px-4 py-2 min-h-[40px] rounded-xl bg-[#13233A] hover:bg-[#1E3352] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                          className="px-4 py-2 min-h-[44px] rounded-xl bg-[#13233A] hover:bg-[#1E3352] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                         >
                           {c.resetFilters}
                         </button>
@@ -1461,7 +1461,7 @@ export const PanchayatPage: React.FC = () => {
                       type="button"
                       disabled={safeStaticPage <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[40px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[44px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       <ChevronLeft className="w-4 h-4" />
                       {c.prevPage}
@@ -1473,7 +1473,7 @@ export const PanchayatPage: React.FC = () => {
                       type="button"
                       disabled={safeStaticPage >= staticTotalPages}
                       onClick={() => setPage((p) => Math.min(staticTotalPages, p + 1))}
-                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[40px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[44px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       {c.nextPage}
                       <ChevronRight className="w-4 h-4" />
@@ -1501,7 +1501,7 @@ export const PanchayatPage: React.FC = () => {
                       type="button"
                       disabled={page <= 1 || loadingDir}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       {c.prevPage}
@@ -1513,7 +1513,7 @@ export const PanchayatPage: React.FC = () => {
                       type="button"
                       disabled={page >= totalPages || loadingDir}
                       onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[44px] rounded-lg bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#13233A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       {c.nextPage}
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -1534,7 +1534,7 @@ export const PanchayatPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={resetAllFilters}
-                          className="px-4 py-2 min-h-[40px] rounded-xl bg-[#13233A] hover:bg-[#1E3352] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                          className="px-4 py-2 min-h-[44px] rounded-xl bg-[#13233A] hover:bg-[#1E3352] text-white text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                         >
                           {c.resetFilters}
                         </button>
@@ -1550,7 +1550,7 @@ export const PanchayatPage: React.FC = () => {
                       type="button"
                       disabled={page <= 1 || loadingDir}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[40px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[44px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       <ChevronLeft className="w-4 h-4" />
                       {c.prevPage}
@@ -1562,7 +1562,7 @@ export const PanchayatPage: React.FC = () => {
                       type="button"
                       disabled={page >= totalPages || loadingDir}
                       onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[40px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                      className="inline-flex items-center gap-1 px-4 py-2 min-h-[44px] rounded-xl bg-white border border-[#E5DFD3] font-bold text-[#13233A] disabled:opacity-45 hover:border-[#C8501F] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                     >
                       {c.nextPage}
                       <ChevronRight className="w-4 h-4" />
@@ -1662,7 +1662,7 @@ export const PanchayatPage: React.FC = () => {
               </div>
               <Link
                 to="/methodology"
-                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
               >
                 {c.sourcesMethodBtn}
                 <ArrowRight className="w-3.5 h-3.5" />

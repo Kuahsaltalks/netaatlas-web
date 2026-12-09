@@ -343,12 +343,12 @@ export const NetasPage: React.FC = () => {
                   setLimit(48);
                 }}
                 placeholder={t.searchPlaceholder}
-                className="w-full min-w-0 min-h-[42px] px-3 py-2 text-sm text-[#13233A] placeholder:text-[#526176] focus:outline-none"
+                className="w-full min-w-0 min-h-[44px] px-3 py-2 text-sm text-[#13233A] placeholder:text-[#526176] focus:outline-none"
               />
             </div>
             <button
               type="submit"
-              className="px-6 min-h-[42px] py-2.5 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-sm font-bold transition shrink-0"
+              className="px-6 min-h-[44px] py-2.5 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-sm font-bold transition shrink-0"
             >
               {t.filterBtn}
             </button>
@@ -365,7 +365,7 @@ export const NetasPage: React.FC = () => {
                     if (h !== 'MP') setCasesOnly(false);
                     setLimit(48);
                   }}
-                  className={`px-3 min-h-[40px] py-1.5 rounded-lg font-bold transition ${
+                  className={`px-3 min-h-[44px] py-1.5 rounded-lg font-bold transition ${
                     houseFilter === h ? 'bg-[#13233A] text-white' : 'text-[#526176] hover:text-[#13233A]'
                   }`}
                 >
@@ -385,7 +385,7 @@ export const NetasPage: React.FC = () => {
                 setLimit(48);
               }}
               aria-label={t.allStates}
-              className="max-w-full min-w-0 min-h-[42px] px-3 py-2 rounded-xl bg-white border border-[#D5E1EE] font-semibold text-[#13233A]"
+              className="max-w-full min-w-0 min-h-[44px] px-3 py-2 rounded-xl bg-white border border-[#D5E1EE] font-semibold text-[#13233A]"
             >
               <option value="ALL">{t.allStates}</option>
               {states.map((s) => (
@@ -405,7 +405,7 @@ export const NetasPage: React.FC = () => {
                 if (next) setHouseFilter('MP');
                 setLimit(48);
               }}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[42px] py-2 rounded-xl border font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] py-2 rounded-xl border font-semibold transition ${
                 houseFilter === 'MLA'
                   ? 'bg-slate-100 border-[#D5E1EE] text-slate-400 cursor-not-allowed'
                   : casesOnly
@@ -475,7 +475,7 @@ export const NetasPage: React.FC = () => {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="min-h-[40px] px-2 text-xs font-bold text-[#C8501F] hover:underline"
+                className="min-h-[44px] px-2 text-xs font-bold text-[#C8501F] hover:underline"
               >
                 {t.resetFilters}
               </button>
@@ -501,7 +501,7 @@ export const NetasPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => fetchLeaders(() => true)}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+                className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {t.retry}
@@ -513,7 +513,7 @@ export const NetasPage: React.FC = () => {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="inline-flex items-center px-4 min-h-[40px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+                className="inline-flex items-center px-4 min-h-[44px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
               >
                 {t.resetFilters}
               </button>
@@ -573,7 +573,7 @@ export const NetasPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setLimit((l) => l + 60)}
-                className="px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
+                className="px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
               >
                 {t.loadMore((filtered.length - visible.length).toLocaleString())}
               </button>

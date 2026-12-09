@@ -318,7 +318,7 @@ export const MethodologyPage: React.FC = () => {
               setStaticSummaryCopied(false);
             }}
             placeholder={t.pathPlaceholder}
-            className="w-full min-h-[42px] px-3.5 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm"
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-sm"
           />
           <input
             type="url"
@@ -330,7 +330,7 @@ export const MethodologyPage: React.FC = () => {
             }}
             placeholder={t.sourcePlaceholder}
             aria-invalid={Boolean(urlError)}
-            className={`w-full min-h-[42px] px-3.5 py-2.5 rounded-xl border bg-[#FAF8F4] text-sm ${
+            className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border bg-[#FAF8F4] text-sm ${
               urlError ? 'border-rose-500 focus:outline-rose-500' : 'border-[#E5DFD3]'
             }`}
           />
@@ -360,7 +360,7 @@ export const MethodologyPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] disabled:opacity-60 transition"
+              className="inline-flex items-center gap-2 px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] disabled:opacity-60 transition"
             >
               <Send className="w-3.5 h-3.5" /> {submitting ? t.submittingBtn : t.submitBtn}
             </button>
@@ -369,7 +369,7 @@ export const MethodologyPage: React.FC = () => {
           <button
             type={isLiveApi === false ? 'submit' : 'button'}
             onClick={isLiveApi === false ? undefined : handleCopySummary}
-            className={`inline-flex items-center gap-2 px-4 min-h-[42px] py-2.5 rounded-xl text-xs font-bold transition ${
+            className={`inline-flex items-center gap-2 px-4 min-h-[44px] py-2.5 rounded-xl text-xs font-bold transition ${
               isLiveApi === false
                 ? 'bg-[#13233A] text-white hover:bg-[#1E3352]'
                 : 'bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A] hover:border-[#13233A]'
@@ -383,7 +383,7 @@ export const MethodologyPage: React.FC = () => {
             href={githubIssueHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 min-h-[42px] py-2.5 rounded-xl border border-[#E5DFD3] bg-white hover:border-[#C8501F] text-xs font-bold text-[#13233A] transition"
+            className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2.5 rounded-xl border border-[#E5DFD3] bg-white hover:border-[#C8501F] text-xs font-bold text-[#13233A] transition"
           >
             {t.openGithubIssue}
             <ExternalLink className="w-3.5 h-3.5" />

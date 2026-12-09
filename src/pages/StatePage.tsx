@@ -268,7 +268,7 @@ export const StatePage: React.FC = () => {
         <p className="text-sm text-[#526176]">{t.errorSub}</p>
         <button
           onClick={() => fetchStateData(() => true)}
-          className="inline-flex items-center gap-1.5 px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
+          className="inline-flex items-center gap-1.5 px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           {t.retry}
@@ -285,13 +285,13 @@ export const StatePage: React.FC = () => {
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Link
             to="/"
-            className="inline-flex items-center px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
+            className="inline-flex items-center px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
           >
             {t.backHome}
           </Link>
           <Link
             to="/elections"
-            className="inline-flex items-center px-5 min-h-[42px] py-2.5 rounded-xl bg-white border border-[#E5DFD3] text-[#13233A] text-xs font-bold hover:border-[#13233A]"
+            className="inline-flex items-center px-5 min-h-[44px] py-2.5 rounded-xl bg-white border border-[#E5DFD3] text-[#13233A] text-xs font-bold hover:border-[#13233A]"
           >
             {t.exploreElections}
           </Link>

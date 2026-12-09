@@ -70,7 +70,7 @@ const COPY = {
     affidavitTitle: 'Court cases (as declared by the candidate)',
     affidavitSub:
       'Self-declared at ECI nomination & published via ADR summary. Pending cases do not imply guilt.',
-    affidavitPdfBtn: 'Official ADR / Form 26 PDF',
+    affidavitPdfBtn: 'See the original document',
     declaredCasesLabel: 'Declared Cases',
     seriousChargesLabel: 'Serious Charges',
     seriousYes: 'Yes (Declared)',
@@ -144,7 +144,7 @@ const COPY = {
     affidavitTitle: 'अदालती मामले (उम्मीदवार द्वारा घोषित)',
     affidavitSub:
       'ECI नामांकन के समय स्व-घोषित और ADR सारांश से प्रकाशित। लंबित मामलों का अर्थ दोषसिद्धि नहीं है।',
-    affidavitPdfBtn: 'आधिकारिक ADR / फॉर्म 26 PDF',
+    affidavitPdfBtn: 'मूल दस्तावेज़ देखें',
     declaredCasesLabel: 'घोषित मामले',
     seriousChargesLabel: 'गंभीर आरोप',
     seriousYes: 'हाँ (घोषित)',
@@ -306,7 +306,7 @@ export const NetaProfilePage: React.FC = () => {
         <p className="text-sm text-[#526176]">{t.errorSub}</p>
         <button
           onClick={() => fetchProfile(() => true)}
-          className="inline-flex items-center gap-1.5 px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
+          className="inline-flex items-center gap-1.5 px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           {t.retry}
@@ -323,13 +323,13 @@ export const NetaProfilePage: React.FC = () => {
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Link
             to="/netas"
-            className="inline-flex items-center px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
+            className="inline-flex items-center px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
           >
             {t.browseAllLeaders}
           </Link>
           <Link
             to="/sansad"
-            className="inline-flex items-center px-5 min-h-[42px] py-2.5 rounded-xl bg-white border border-[#E5DFD3] text-[#13233A] text-xs font-bold hover:border-[#13233A]"
+            className="inline-flex items-center px-5 min-h-[44px] py-2.5 rounded-xl bg-white border border-[#E5DFD3] text-[#13233A] text-xs font-bold hover:border-[#13233A]"
           >
             {t.viewSansadDir}
           </Link>
@@ -416,21 +416,21 @@ export const NetaProfilePage: React.FC = () => {
       <div className="flex flex-wrap items-center gap-4">
         <Link
           to="/netas"
-          className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-[#526176] hover:text-[#13233A]"
+          className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-bold text-[#526176] hover:text-[#13233A]"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> {t.backAllLeaders}
         </Link>
         {mp ? (
           <Link
             to={`/sansad?state=${encodeURIComponent(targetState)}`}
-            className="inline-flex items-center min-h-[40px] text-xs font-bold text-[#C8501F] hover:underline"
+            className="inline-flex items-center min-h-[44px] text-xs font-bold text-[#C8501F] hover:underline"
           >
             {t.sansadDirectoryLink}
           </Link>
         ) : (
           <Link
             to={`/state/${mla!.stateSlug}`}
-            className="inline-flex items-center min-h-[40px] text-xs font-bold text-[#C8501F] hover:underline"
+            className="inline-flex items-center min-h-[44px] text-xs font-bold text-[#C8501F] hover:underline"
           >
             {t.allStateSeats(mla!.state)}
           </Link>
@@ -496,7 +496,7 @@ export const NetaProfilePage: React.FC = () => {
                   }`,
                 })
               }
-              className="inline-flex items-center gap-1.5 px-4 min-h-[40px] py-2 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs font-bold transition"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs font-bold transition"
             >
               <MessageCircle className="w-4 h-4" /> {t.share}
             </button>
@@ -572,7 +572,7 @@ export const NetaProfilePage: React.FC = () => {
                     href={safeAffidavitUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 min-h-[40px] py-1.5 rounded-lg bg-white border border-[#E5DFD3] text-xs font-bold text-[#13233A] hover:border-[#C8501F]"
+                    className="inline-flex items-center gap-1.5 px-3 min-h-[44px] py-1.5 rounded-lg bg-white border border-[#E5DFD3] text-xs font-bold text-[#13233A] hover:border-[#C8501F]"
                   >
                     {t.affidavitPdfBtn} <ExternalLink className="w-3.5 h-3.5" />
                   </a>

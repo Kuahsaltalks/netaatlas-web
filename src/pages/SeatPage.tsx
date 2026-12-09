@@ -173,6 +173,34 @@ const COPY = {
   },
 } as const;
 
+const HI_MONTHS: Record<string, string> = {
+  Jan: 'जनवरी', Feb: 'फ़रवरी', Mar: 'मार्च', Apr: 'अप्रैल', May: 'मई', Jun: 'जून',
+  Jul: 'जुलाई', Aug: 'अगस्त', Sep: 'सितंबर', Oct: 'अक्टूबर', Nov: 'नवंबर', Dec: 'दिसंबर',
+};
+
+/** "+1,52,513 votes" -> "1,52,513 votes" / "1,52,513 वोट"; unopposed is never "won by 0 votes" (data rule 4). */
+function marginText(m: string, lang: string): string {
+  const raw = String(m || '').trim();
+  if (/unopposed/i.test(raw)) return lang === 'hi' ? 'निर्विरोध चुने गए' : 'Elected unopposed';
+  const n = raw.replace(/^\+/, '').replace(/\s*votes?$/i, '');
+  if (!/\d/.test(n)) return raw || '—';
+  return lang === 'hi' ? `${n} वोट` : `${n} ${n === '1' ? 'vote' : 'votes'}`;
+}
+
+function sourceText(name: string, lang: string): string {
+  if (lang !== 'hi') return name;
+  if (/ECI|Election Commission of India/i.test(name)) return 'भारत निर्वाचन आयोग का आधिकारिक नतीजा (फ़ॉर्म-20)';
+  if (/SEC|State Election/i.test(name)) return 'राज्य चुनाव आयोग का आधिकारिक नतीजा';
+  return name;
+}
+
+function checkedText(v: string, lang: string): string {
+  if (lang !== 'hi') return v;
+  return String(v || '')
+    .replace(/^Verified\s*/i, 'जाँचा गया ')
+    .replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (x) => HI_MONTHS[x] || x);
+}
+
 function levelName(level: string, lang: string): string {
   if (lang !== 'hi') return level;
   return level === 'Lok Sabha' ? 'लोकसभा' : level === 'Assembly' ? 'विधानसभा' : level === 'Panchayat' ? 'पंचायत' : level;
@@ -307,7 +335,7 @@ export const SeatPage: React.FC = () => {
         <p className="text-sm text-[#526176]">{t.errorSub}</p>
         <button
           onClick={() => fetchSeat(() => true)}
-          className="inline-flex items-center gap-1.5 px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
+          className="inline-flex items-center gap-1.5 px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           {t.retry}
@@ -323,7 +351,7 @@ export const SeatPage: React.FC = () => {
         <p className="text-sm text-[#526176]">{t.notFoundSub(slug)}</p>
         <Link
           to="/"
-          className="inline-flex items-center px-5 min-h-[42px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
+          className="inline-flex items-center px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold"
         >
           {t.returnHome}
         </Link>
@@ -342,7 +370,12 @@ export const SeatPage: React.FC = () => {
       .filter((c) => !isNotaRow(c))
       .sort((a, b) => (b.votesNum ?? -1) - (a.votesNum ?? -1))
       .map((c, i) => ({ ...c, rank: i + 1, displayRank: String(i + 1) })),
-    ...seat.candidates.filter(isNotaRow).map((c) => ({ ...c, rank: 0, displayRank: '' })),
+    ...seat.candidates.filter(isNotaRow).map((c) => ({
+      ...c,
+      name: lang === 'hi' ? 'नोटा (इनमें से कोई नहीं)' : 'NOTA (None of the Above)',
+      rank: 0,
+      displayRank: '',
+    })),
   ];
   const hasNotaRow = seat.candidates.some(
     (c) => c.isNota || c.party === 'NOTA' || c.party === 'OTH / NOTA'
@@ -413,10 +446,10 @@ export const SeatPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to={`/state/${seat.stateSlug}`}
-          className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-bold text-[#526176] hover:text-[#13233A]"
+          className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-bold text-[#526176] hover:text-[#13233A]"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          {t.allStateSeats(seat.state)}
+          {t.allStateSeats(stateName(seat.state, lang))}
         </Link>
       </div>
 
@@ -481,7 +514,10 @@ export const SeatPage: React.FC = () => {
                   url: liveUrl,
                   summary: `${isVacantSeat ? t.winner2024Vacant : t.declaredWinnerLabel}: ${seat.leaderName} (${
                     seat.leaderParty
-                  })\n${t.marginLabel}: ${seat.margin}\n${t.sourceLabel}: ${seat.sourceName} (${seat.checkedAt})`,
+                  })\n${t.marginLabel}: ${marginText(seat.margin, lang)}\n${t.sourceLabel}: ${sourceText(
+                    seat.sourceName,
+                    lang
+                  )} (${checkedText(seat.checkedAt, lang)})`,
                 })
               }
               className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs font-bold transition shadow-xs"
@@ -555,7 +591,7 @@ export const SeatPage: React.FC = () => {
               {winnerProfileId ? (
                 <Link
                   to={`/neta/${winnerProfileId}`}
-                  className="font-editorial text-2xl font-semibold text-[#13233A] hover:text-[#C8501F] hover:underline block break-words"
+                  className="font-editorial text-2xl font-semibold text-[#13233A] hover:text-[#C8501F] hover:underline flex items-center min-h-[44px] break-words"
                 >
                   {seat.leaderName}
                 </Link>
@@ -571,7 +607,7 @@ export const SeatPage: React.FC = () => {
                 {winnerProfileId && (
                   <Link
                     to={`/neta/${winnerProfileId}`}
-                    className="font-bold text-[#C8501F] hover:underline"
+                    className="inline-flex items-center min-h-[44px] font-bold text-[#C8501F] hover:underline"
                   >
                     {seat.level === 'Lok Sabha' ? t.viewMpProfile : t.viewMlaProfile}
                   </Link>
@@ -582,18 +618,18 @@ export const SeatPage: React.FC = () => {
 
           <div className="md:col-span-3 border-t md:border-t-0 md:border-l border-[#E5DFD3] pt-3 md:pt-0 md:pl-5">
             <div className="text-xs text-[#526176]">{t.marginLabel}</div>
-            <div className="text-2xl font-extrabold text-[#0E7A57]">{seat.margin}</div>
+            <div className="text-2xl font-extrabold text-[#0E7A57] tabular">{marginText(seat.margin, lang)}</div>
             <div className="text-xs text-[#526176]">{marginSubText}</div>
           </div>
 
           <div className="md:col-span-4 border-t md:border-t-0 md:border-l border-[#E5DFD3] pt-3 md:pt-0 md:pl-5 space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#13233A]">
               <FileCheck2 className="w-4 h-4 text-[#0E7A57] shrink-0" />
-              <span>{seat.sourceName}</span>
+              <span>{sourceText(seat.sourceName, lang)}</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-[#526176]">
               <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span>{seat.checkedAt}</span>
+              <span>{checkedText(seat.checkedAt, lang)}</span>
             </div>
           </div>
         </div>
@@ -615,17 +651,17 @@ export const SeatPage: React.FC = () => {
             )}
             <Link
               to={villagesUrl}
-              className="inline-flex items-center gap-1.5 px-4 min-h-[42px] py-2 rounded-xl bg-white hover:bg-[#E6F4EE] border border-[#E5DFD3] hover:border-[#0E7A57] text-[#13233A] text-xs font-bold transition"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2 rounded-xl bg-white hover:bg-[#E6F4EE] border border-[#E5DFD3] hover:border-[#0E7A57] text-[#13233A] text-xs font-bold transition"
             >
               <MapPin className="w-3.5 h-3.5 text-[#0E7A57] shrink-0" />
               <span>{t.browseVillagesBtn(seat.title)}</span>
             </Link>
             <Link
               to={`/state/${seat.stateSlug}`}
-              className="inline-flex items-center gap-1.5 px-4 min-h-[42px] py-2 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#13233A] text-[#13233A] text-xs font-bold transition"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2 rounded-xl bg-white hover:bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#13233A] text-[#13233A] text-xs font-bold transition"
             >
               <Landmark className="w-3.5 h-3.5 text-[#13233A] shrink-0" />
-              <span>{t.allStateConstituenciesBtn(seat.state)}</span>
+              <span>{t.allStateConstituenciesBtn(stateName(seat.state, lang))}</span>
             </Link>
           </div>
         </div>
@@ -668,7 +704,7 @@ export const SeatPage: React.FC = () => {
                 href={safeAffidavitUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 min-h-[40px] py-1.5 rounded-lg bg-white border border-[#E5DFD3] hover:border-[#C8501F] font-bold text-[#13233A]"
+                className="inline-flex items-center gap-1.5 px-3 min-h-[44px] py-1.5 rounded-lg bg-white border border-[#E5DFD3] hover:border-[#C8501F] font-bold text-[#13233A]"
               >
                 {t.viewAffidavitPdf}
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -807,7 +843,7 @@ export const SeatPage: React.FC = () => {
             {seat.validationPassed ? t.sumVerified : t.heldForReview}
           </strong>
         </span>
-        <Link to="/methodology#correction" className="font-bold text-[#C8501F] hover:underline">
+        <Link to="/methodology#correction" className="inline-flex items-center min-h-[44px] font-bold text-[#C8501F] hover:underline">
           {t.reportCorrection}
         </Link>
       </div>
@@ -817,7 +853,7 @@ export const SeatPage: React.FC = () => {
         <section className="bg-white border border-[#E5DFD3] rounded-3xl p-5 sm:p-7 shadow-2xs space-y-4 min-w-0">
           <div>
             <h2 className="font-editorial text-2xl font-semibold text-[#13233A]">
-              {t.neighborsTitle(seat.state)}
+              {t.neighborsTitle(stateName(seat.state, lang))}
             </h2>
             <p className="text-xs sm:text-sm text-[#526176] mt-0.5">{t.neighborsSub}</p>
           </div>
@@ -832,7 +868,7 @@ export const SeatPage: React.FC = () => {
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#526176]">
                     <span className="truncate">
-                      {ns.level} {ns.year}
+                      {levelName(ns.level, lang)} {ns.year}
                       {ns.constituencyNo > 0 ? ` · #${ns.constituencyNo}` : ''}
                     </span>
                     <PartyBadge code={ns.leaderParty} size={22} className="shrink-0 max-w-[110px]" />
@@ -843,7 +879,7 @@ export const SeatPage: React.FC = () => {
                   <div className="text-xs text-[#526176] truncate">{ns.leaderName}</div>
                 </div>
                 <div className="pt-2 border-t border-[#E5DFD3] flex items-center justify-between gap-2 text-xs font-bold tabular">
-                  <span className="text-[#0E7A57] truncate">{ns.margin}</span>
+                  <span className="text-[#0E7A57] truncate">{marginText(ns.margin, lang)}</span>
                   <span className="inline-flex items-center gap-1 text-[#C8501F] shrink-0">
                     {t.viewSeatCta} <ArrowRight className="w-3 h-3" />
                   </span>
