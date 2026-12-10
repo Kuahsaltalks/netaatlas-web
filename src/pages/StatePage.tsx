@@ -204,6 +204,8 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
 
   const [pin, setPin] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
+  // Hover is for mice only: on a phone it would stay on after a tap, and the second tap could not switch the party off.
+  const [mouse] = useState(() => window.matchMedia('(hover: hover)').matches);
   const [q, setQ] = useState('');
   const [shown, setShown] = useState(PAGE);
   const query = useDeferredValue(q.trim());
@@ -301,7 +303,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
       title={long(code)}
       aria-pressed={pin === code}
       style={{ ['--c' as string]: code === '__o' ? '#64748B' : partyColour(code) }}
-      onMouseEnter={() => !pin && setHover(code)}
+      onMouseEnter={() => mouse && !pin && setHover(code)}
       onClick={() => toggle(code)}
     >
       {code === '__o' ? (
@@ -368,7 +370,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
               tally={m.tally}
               top={top}
               focus={focus}
-              canHover={!pin}
+              canHover={mouse && !pin}
               onHover={setHover}
               onToggle={toggle}
               name={long}

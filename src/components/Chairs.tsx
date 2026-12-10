@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PartySymbol } from './PartyBadge';
 import { partyColour } from '../data/party';
+import { seatAt } from '../lib/pullSeats';
 
 export interface Chair {
   party: string;
@@ -104,8 +105,13 @@ export const Chairs: React.FC<Props> = ({ chairs, tally, top, focus, canHover, o
   }, [place]);
 
   const hit = (c: string) => focus !== null && group(c) === focus;
+  // A tap on a seat, or in the small gap next to it, lights up its party. The symbols round the edge have their own click.
+  const tap = (e: React.MouseEvent) => {
+    const el = svgRef.current && !(e.target as Element).closest('button') ? seatAt(svgRef.current, e) : null;
+    if (el?.dataset.p) onToggle(group(el.dataset.p));
+  };
   return (
-    <div className={`fig ${focus ? 'f' : ''} ${on ? 'in' : ''}`} ref={figRef} onMouseLeave={() => canHover && onHover(null)}>
+    <div className={`fig ${focus ? 'f' : ''} ${on ? 'in' : ''}`} ref={figRef} onClick={tap} onMouseLeave={() => canHover && onHover(null)}>
       <svg ref={svgRef} viewBox="-1.04 -1.04 2.08 1.1" role="img" aria-label={label}>
         <defs>
           <symbol id="chair" viewBox="-10 -10 20 20">
@@ -124,6 +130,7 @@ export const Chairs: React.FC<Props> = ({ chairs, tally, top, focus, canHover, o
           return (
             <use
               key={k}
+              data-p={s.party}
               href="#chair"
               x={s.x.toFixed(4)}
               y={s.y.toFixed(4)}
@@ -131,7 +138,6 @@ export const Chairs: React.FC<Props> = ({ chairs, tally, top, focus, canHover, o
               height={size}
               className={hit(s.party) ? 'hit' : undefined}
               style={{ color: c, fill: c, ['--d' as string]: `${s.d}ms` }}
-              onClick={() => onToggle(group(s.party))}
             >
               <title>{s.title}</title>
             </use>
