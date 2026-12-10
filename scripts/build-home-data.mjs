@@ -2,6 +2,7 @@
 // (handoff Part B; data rules 1 and 2). Run before `vite build`.
 //
 //   node scripts/build-home-data.mjs
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -75,7 +76,23 @@ for (const { s, m } of withMargin) {
 const under500 = withMargin.filter((x) => x.m < 500).length;
 const under1000 = withMargin.filter((x) => x.m < 1000).length;
 
-// State tiles: MPs, MLAs, assembly year and who holds the assembly (latest result per seat).
+// HP15: the Chief Minister of each state, from data/chief-ministers.json (update that file the day a CM changes).
+// The photo's address carries a fingerprint of the picture, so nobody sees an old photo kept by their browser.
+const { chiefMinisters } = JSON.parse(fs.readFileSync('data/chief-ministers.json', 'utf8'));
+const cmPhoto = (slug) => {
+  const file = path.join('public', 'img', 'cm', `${slug}.webp`);
+  if (!fs.existsSync(file)) {
+    console.warn(`home.json: no photo for the Chief Minister of ${slug}, the card shows initials (run python3 scripts/cm_photos.py ${slug})`);
+    return null;
+  }
+  return `/img/cm/${slug}.webp?v=${createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 8)}`;
+};
+const chiefMinister = (slug) => {
+  const c = chiefMinisters[slug];
+  return c ? { n: c.name, p: c.party, since: c.since, img: cmPhoto(slug) } : null;
+};
+
+// State cards: MPs, MLAs, assembly year and who holds the assembly (latest result per seat).
 const stateList = Object.values(statesSummary)
   .map((st) => {
     const rows = latestRows.filter((r) => r.stateSlug === st.stateSlug);
@@ -107,6 +124,7 @@ const stateList = Object.values(statesSummary)
     return {
       name: st.state,
       slug: st.stateSlug,
+      cm: chiefMinister(st.stateSlug),
       ls: ls || st.lsSeats || 0,
       vs: asm.length,
       yr,
@@ -118,6 +136,16 @@ const stateList = Object.values(statesSummary)
     };
   })
   .sort((a, b) => a.name.localeCompare(b.name));
+
+// Checks: every Chief Minister belongs to a state we show, every assembly has one, every state is in one region.
+for (const slug of Object.keys(chiefMinisters)) {
+  const s = stateList.find((x) => x.slug === slug);
+  if (!s?.vs) throw new Error(`data/chief-ministers.json: "${slug}" is not a state with an assembly`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(chiefMinisters[slug].since)) throw new Error(`data/chief-ministers.json: ${slug} needs "since" as YYYY-MM-DD`);
+}
+for (const s of stateList) if (s.vs && !s.cm) console.warn(`home.json: ${s.name} has an assembly but no Chief Minister in data/chief-ministers.json`);
+const inRegions = [...fs.readFileSync('src/data/regions.ts', 'utf8').matchAll(/'([a-z-]+)'/g)].map((m) => m[1]).sort();
+if (inRegions.join() !== stateList.map((s) => s.slug).sort().join()) throw new Error('src/data/regions.ts must list every state exactly once');
 
 // Lok Sabha chart: parties by seats, plus vacant seats.
 const parties = [...sansad.parties]
@@ -177,7 +205,27 @@ const out = {
 };
 
 fs.writeFileSync(path.join(DATA, 'home.json'), JSON.stringify(out));
+// The credit line of every Chief Minister photo, for the box under the cards and the Sources page.
+// Only these free licences may be used; a photo under any other licence stops the build.
+const LICENCES = {
+  'GODL-India': 'https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf',
+  CC0: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/',
+  'CC BY 3.0': 'https://creativecommons.org/licenses/by/3.0/',
+  'CC BY 4.0': 'https://creativecommons.org/licenses/by/4.0/',
+  'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/',
+  'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
+  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
+};
+const credits = stateList.filter((s) => s.cm).map((s) => {
+  const c = chiefMinisters[s.slug];
+  if (!LICENCES[c.licence]) throw new Error(`data/chief-ministers.json: ${s.slug} has a photo under "${c.licence}", which is not a licence we may use`);
+  if (!c.credit || !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.photo)) throw new Error(`data/chief-ministers.json: ${s.slug} needs a credit and the photo's Wikimedia Commons page`);
+  return { slug: s.slug, place: s.name, n: c.name, by: c.credit, lic: c.licence, src: c.photo };
+});
+const used = Object.fromEntries(Object.entries(LICENCES).filter(([l]) => credits.some((c) => c.lic === l)));
+fs.writeFileSync(path.join(DATA, 'cm_credits.json'), JSON.stringify({ licences: used, credits }));
 const up = stateList.find((s) => s.slug === 'uttar-pradesh');
 console.log(
-  `home.json: ${parties.length} parties, ${close.length} close fights (under 500: ${under500}, under 1,000: ${under1000}), ${stateList.length} states; UP ${up?.top?.[0]?.join(' ')} of ${up?.vs}`
+  `home.json: ${parties.length} parties, ${close.length} close fights (under 500: ${under500}, under 1,000: ${under1000}), ${stateList.length} states, ${credits.length} Chief Ministers (${stateList.filter((s) => s.cm?.img).length} photos); UP ${up?.top?.[0]?.join(' ')} of ${up?.vs}`
 );

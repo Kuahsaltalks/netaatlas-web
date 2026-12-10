@@ -8,8 +8,10 @@ import {
   Copy,
   ExternalLink,
   AlertCircle,
+  Camera,
   Scale,
 } from 'lucide-react';
+import { CmCredits } from '../components/CmCredits';
 import { useApp } from '../context/AppContext';
 import { apiHealth, apiSubmitCorrection } from '../services/api';
 import { loadMeta, MetaSnapshot, safeHttpUrl } from '../services/dataLoader';
@@ -35,6 +37,10 @@ const COPY = {
       'Chunav Plus is an independent public civic information platform and is not affiliated with, endorsed by, or an official portal of the Election Commission of India, Parliament of India, or any State Election Commission.',
       'Party symbols are reserved by the Election Commission of India and shown only to help identify parties. Chunav Plus is independent; no party is linked to or endorses this site.',
     ],
+    photoEyebrow: 'Photo credits',
+    photoTitle: 'Chief Minister photos',
+    photoBody:
+      'The photos of the Chief Ministers on the home page come from Wikimedia Commons, under free licences. We keep our own copy of each one, cut to the face and made smaller. Every Chief Minister gets a photo of the same size and style.',
     correctionTitle: 'Report a Correction',
     savedTicket: (id: number) => `Saved ticket #${id}`,
     staticNoticeTitle: 'Read-only static deployment',
@@ -76,6 +82,10 @@ const COPY = {
       'Chunav Plus एक स्वतंत्र नागरिक सूचना मंच है और भारत निर्वाचन आयोग, भारत की संसद या किसी भी राज्य निर्वाचन आयोग से संबद्ध या आधिकारिक पोर्टल नहीं है।',
       'दल चिह्न भारत निर्वाचन आयोग द्वारा आरक्षित हैं और केवल दलों की पहचान के लिए दिखाए गए हैं। चुनाव प्लस स्वतंत्र है; कोई भी दल इस साइट से जुड़ा नहीं है।',
     ],
+    photoEyebrow: 'फ़ोटो का श्रेय',
+    photoTitle: 'मुख्यमंत्रियों की फ़ोटो',
+    photoBody:
+      'होम पेज पर मुख्यमंत्रियों की फ़ोटो Wikimedia Commons से हैं और मुफ़्त लाइसेंस के तहत इस्तेमाल की गई हैं। हम हर फ़ोटो की अपनी कॉपी रखते हैं, चेहरे तक काटी हुई और छोटी की हुई। हर मुख्यमंत्री की फ़ोटो एक जैसे आकार और रूप में है।',
     correctionTitle: 'डेटा सुधार रिपोर्ट करें',
     savedTicket: (id: number) => `टिकट #${id} सहेजा गया`,
     staticNoticeTitle: 'रीड-ऑनली स्टैटिक डिप्लॉयमेंट',
@@ -276,6 +286,18 @@ export const MethodologyPage: React.FC = () => {
             <li key={i}>{pt}</li>
           ))}
         </ul>
+      </section>
+
+      <section id="photo-credits" className="scroll-mt-20 bg-white border border-[#E5DFD3] rounded-2xl p-6 space-y-3 shadow-xs">
+        <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0E7A57]">
+          <Camera className="w-4 h-4" /> {t.photoEyebrow}
+        </div>
+        <h2 className="font-editorial text-2xl font-semibold text-[#13233A]">{t.photoTitle}</h2>
+        <p className="text-xs sm:text-sm text-[#526176] leading-relaxed">{t.photoBody}</p>
+        <CmCredits
+          lang={lang === 'hi' ? 'hi' : 'en'}
+          className="space-y-3 text-xs sm:text-sm text-[#526176] leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1.5 [&_a]:text-[#A8411A] [&_a]:underline"
+        />
       </section>
 
       <form

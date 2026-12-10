@@ -9,6 +9,7 @@ import {
   IconBolt,
   IconBuildingArch,
   IconBuildingBank,
+  IconBuildingCommunity,
   IconBuildingCottage,
   IconChecklist,
   IconChevronLeft,
@@ -28,8 +29,10 @@ import { useApp } from '../context/AppContext';
 import { categoryName, districtName } from '../data/localNamesHi';
 import { hasHindi, hindiKey } from '../lib/match';
 import { loadHindiNames, type HindiNames } from '../services/hindiNames';
+import { CmCredits } from '../components/CmCredits';
 import { PartySymbol } from '../components/PartyBadge';
 import { partyColour, partyShort } from '../data/party';
+import { REGIONS } from '../data/regions';
 import { normHi, stateName } from '../data/stateNamesHi';
 import { marginLine } from '../data/localWords';
 import { bestLocal, loadAllLocal, type LocalRow } from '../services/panchayat';
@@ -108,12 +111,23 @@ const COPY = {
     lvS: { L: 'Lok Sabha', A: 'Assembly', P: 'Panchayat' } as Record<string, string>,
     bye: 'by-election',
     sT: 'Pick your state',
-    sS: 'Who holds the assembly today — latest result for every seat, by-elections included.',
+    sS: 'Every state and UT with its Chief Minister, its MPs and MLAs, and how the assembly seats are split.',
     sF: 'Type your state',
+    regs: ['All', 'North', 'South', 'East', 'West', 'Central', 'North-East'],
+    regL: 'Region',
+    cmL: (y: string) => `Chief Minister since ${y}`,
+    noCM: 'No Chief Minister',
+    noCMs: 'Union Territory, run by the Centre',
+    noCMnow: 'No Chief Minister right now',
+    asmL: (y: string) => `Assembly seats · ${y} election`,
+    mjK: (m: number) => `${m} for majority`,
+    noA2: 'No assembly here: people elect only an MP.',
+    sMore: (n: number) => `Show all ${n} states and UTs`,
+    sNone: 'No state or UT by that name.',
+    phC: 'Chief Minister photos: Wikimedia Commons, free licences. Credits',
     mps: 'MPs',
     mp1: 'MP',
     mlas: 'MLAs',
-    noA: 'No assembly',
     stL: 'State',
     pT: 'Your village, your sarpanch',
     pS: 'Gram panchayat results straight from the State Election Commission — with the reserved seat type and the margin.',
@@ -235,12 +249,23 @@ const COPY = {
     lvS: { L: 'लोकसभा', A: 'विधानसभा', P: 'पंचायत' } as Record<string, string>,
     bye: 'उपचुनाव',
     sT: 'अपना राज्य चुनें',
-    sS: 'आज विधानसभा में किसकी कितनी सीटें — हर सीट का ताज़ा नतीजा, उपचुनाव समेत।',
+    sS: 'हर राज्य और केंद्र शासित प्रदेश: मुख्यमंत्री, सांसद और विधायक, और विधानसभा में किसकी कितनी सीटें।',
     sF: 'राज्य का नाम लिखें',
+    regs: ['सभी', 'उत्तर', 'दक्षिण', 'पूर्व', 'पश्चिम', 'मध्य', 'पूर्वोत्तर'],
+    regL: 'क्षेत्र',
+    cmL: (y: string) => `${y} से मुख्यमंत्री`,
+    noCM: 'मुख्यमंत्री नहीं',
+    noCMs: 'केंद्र शासित प्रदेश, केंद्र सरकार चलाती है',
+    noCMnow: 'अभी कोई मुख्यमंत्री नहीं',
+    asmL: (y: string) => `विधानसभा सीटें · ${y} चुनाव`,
+    mjK: (m: number) => `बहुमत ${m}`,
+    noA2: 'यहाँ विधानसभा नहीं: लोग सिर्फ़ सांसद चुनते हैं।',
+    sMore: (n: number) => `सभी ${n} राज्य और केंद्र शासित प्रदेश देखें`,
+    sNone: 'इस नाम का कोई राज्य नहीं मिला।',
+    phC: 'मुख्यमंत्री की फ़ोटो: Wikimedia Commons, मुफ़्त लाइसेंस। श्रेय',
     mps: 'सांसद',
     mp1: 'सांसद',
     mlas: 'विधायक',
-    noA: 'विधानसभा नहीं',
     stL: 'राज्य',
     pT: 'आपका गाँव, आपका सरपंच',
     pS: 'ग्राम पंचायत के नतीजे सीधे राज्य चुनाव आयोग से — आरक्षण और जीत के अंतर के साथ।',
@@ -1506,17 +1531,120 @@ const CloseFights: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang 
   );
 };
 
-/* ---------- B7: pick your state ---------- */
-const StateTiles: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
+/* ---------- B7, HP15: pick your state, one card per state with its Chief Minister ---------- */
+type HomeState = HomeSnapshot['states'][number];
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((w) => w.charAt(0))
+    .join('')
+    .slice(0, 3)
+    .toUpperCase();
+
+const StateCard: React.FC<{ s: HomeState; lang: Lang }> = ({ s, lang }) => {
+  const T = COPY[lang];
+  const [noPhoto, setNoPhoto] = useState(false);
+  const cm = s.cm;
+  const maj = Math.floor(s.vs / 2) + 1;
+  return (
+    <Link className="stc" to={`/state/${s.slug}`} style={{ ['--c' as string]: cm ? partyColour(cm.p) : '#94A3B8' }}>
+      <div className="sth">
+        {cm ? (
+          <span className="cmp">
+            {cm.img && !noPhoto ? (
+              <img src={cm.img} alt={cm.n} width={64} height={64} loading="lazy" decoding="async" onError={() => setNoPhoto(true)} />
+            ) : (
+              <span className="ini" aria-hidden="true">
+                {initials(cm.n)}
+              </span>
+            )}
+            <PartySymbol code={cm.p} size={24} />
+          </span>
+        ) : (
+          <span className="cmp ut">
+            <IconBuildingCommunity size={32} stroke={1.7} aria-hidden="true" />
+          </span>
+        )}
+        <div>
+          <h3>{stateName(s.name, lang)}</h3>
+          <div className="cmw">
+            <b>{cm ? cm.n : s.vs ? T.noCMnow : T.noCM}</b>
+            {cm ? <small>{T.cmL(cm.since.slice(0, 4))}</small> : s.vs ? null : <small>{T.noCMs}</small>}
+          </div>
+        </div>
+      </div>
+      <div className="sn">
+        <span>
+          <IconBuildingBank size={19} stroke={2} aria-hidden="true" />
+          <b>{s.ls}</b>
+          {s.ls === 1 ? T.mp1 : T.mps}
+        </span>
+        {s.vs > 0 && (
+          <span>
+            <IconBuildingArch size={19} stroke={2} aria-hidden="true" />
+            <b>{s.vs}</b>
+            {T.mlas}
+          </span>
+        )}
+      </div>
+      {s.vs > 0 ? (
+        <div>
+          <div className="sal">
+            <span>{T.asmL(s.yr ?? '')}</span>
+            <span className="mjk">{T.mjK(maj)}</span>
+          </div>
+          {/* seats by party, with a black tick where the majority starts */}
+          <div className="bar" aria-hidden="true" style={{ ['--mj' as string]: `${((maj / s.vs) * 100).toFixed(2)}%` }}>
+            {s.top.map(([c, n]) => (
+              <i key={c} style={{ width: `${(n / s.vs) * 100}%`, background: partyColour(c) }} />
+            ))}
+            {s.oth > 0 && <i style={{ width: `${(s.oth / s.vs) * 100}%`, background: '#CBD5E1' }} />}
+          </div>
+          <div className="sk">
+            {s.top.slice(0, 3).map(([c, n]) => (
+              <span key={c}>
+                <i style={{ background: partyColour(c) }} />
+                {partyShort(c, lang)} <b>{n}</b>
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="nas">{T.noA2}</p>
+      )}
+    </Link>
+  );
+};
+
+const StateCards: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
   const T = COPY[lang];
   const [f, setF] = useState('');
+  const [region, setRegion] = useState(0); // 0 = all
+  const [all, setAll] = useState(false);
+  const [credits, setCredits] = useState(false);
   const [ref, inView] = useInView<HTMLDivElement>(0.05);
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 600px)').matches);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 600px)');
+    const on = () => setPhone(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+
+  // Biggest first, by number of MPs.
+  const sorted = useMemo(() => [...data.states].sort((a, b) => b.ls - a.ls || a.slug.localeCompare(b.slug)), [data.states]);
   const fh = normHi(f);
   const hiF = /[ऀ-ॿ]/.test(fh);
   const fn = norm(f);
-  const list = data.states.filter((s) =>
-    hiF ? normHi(stateName(s.name, 'hi')).includes(fh) : !fn || norm(stateName(s.name, 'en')).includes(fn)
+  const list = sorted.filter(
+    (s) =>
+      (!region || REGIONS[region - 1].includes(s.slug)) &&
+      (hiF ? normHi(stateName(s.name, 'hi')).includes(fh) : !fn || norm(stateName(s.name, 'en')).includes(fn))
   );
+  // With no filter: 9 cards on a computer, 6 on a phone, then the button. A region or a search shows all its matches.
+  const first = phone ? 6 : 9;
+  const cut = !all && !region && !f.trim() && list.length > first;
+  const withCm = data.states.filter((s) => s.cm).length;
   return (
     <section className="band" id="states" style={{ paddingTop: 0 }}>
       <div className="wrap">
@@ -1530,43 +1658,33 @@ const StateTiles: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }
             <input type="search" value={f} placeholder={T.sF} aria-label={T.sF} onChange={(e) => setF(e.target.value)} />
           </label>
         </Reveal>
-        <div className={`grid ${inView ? 'in' : ''}`} ref={ref}>
-          {list.map((s) => {
-            const lead = s.top[0];
-            return (
-              <Link key={s.slug} className="tile" to={`/state/${s.slug}`}>
-                <div>
-                  <h3>{stateName(s.name, lang)}</h3>
-                  <div className="n">
-                    {s.ls} {s.ls === 1 ? T.mp1 : T.mps}
-                    {s.vs ? ` · ${s.vs} ${T.mlas}${s.yr ? ` · ${s.yr}` : ''}` : ''}
-                  </div>
-                </div>
-                {s.vs && lead ? (
-                  <>
-                    <div className="bar" aria-hidden="true">
-                      {s.top.map(([c, n]) => (
-                        <i key={c} style={{ width: `${(n / s.vs) * 100}%`, background: partyColour(c) }} />
-                      ))}
-                      {s.oth > 0 && <i style={{ width: `${(s.oth / s.vs) * 100}%`, background: '#CBD5E1' }} />}
-                    </div>
-                    <div className="lead">
-                      <PartySymbol code={lead[0]} size={26} />
-                      <span>
-                        <b>{partyShort(lead[0], lang)}</b> {lead[1]} / {s.vs}
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="bar" style={{ background: '#F1F0EC' }} aria-hidden="true" />
-                    <div className="lead n">{T.noA}</div>
-                  </>
-                )}
-              </Link>
-            );
-          })}
+        <div className="sreg" role="group" aria-label={T.regL}>
+          {T.regs.map((r, i) => (
+            <button key={r} type="button" aria-pressed={i === region} onClick={() => setRegion(i)}>
+              {r}
+            </button>
+          ))}
         </div>
+        <div className={`sgr ${inView ? 'in' : ''}`} ref={ref}>
+          {(cut ? list.slice(0, first) : list).map((s) => (
+            <StateCard key={s.slug} s={s} lang={lang} />
+          ))}
+        </div>
+        {list.length === 0 && <p className="nas">{T.sNone}</p>}
+        {cut && (
+          <button type="button" className="smore" onClick={() => setAll(true)}>
+            {T.sMore(list.length)}
+          </button>
+        )}
+        {withCm > 0 && (
+          <details className="pcr" onToggle={(e) => setCredits(e.currentTarget.open)}>
+            <summary>
+              {T.phC} ({withCm})
+            </summary>
+            {/* the list is loaded only when someone opens the box */}
+            {credits && <CmCredits lang={lang} />}
+          </details>
+        )}
       </div>
     </section>
   );
@@ -1714,7 +1832,7 @@ export const HomePage: React.FC = () => {
       <Stats data={data} lang={L} />
       <LokSabhaChairs data={data} lang={L} />
       <CloseFights data={data} lang={L} />
-      <StateTiles data={data} lang={L} />
+      <StateCards data={data} lang={L} />
       <Sarpanch data={data} lang={L} />
       <Sources data={data} lang={L} />
     </div>

@@ -24,3 +24,5 @@ __pycache__/
 public/data/hi/
 # Sarpanch result files made from data/sarpanch/ at build time
 public/data/panchayat/
+# Credits of the Chief Minister photos, made from data/chief-ministers.json at build time
+public/data/cm_credits.json

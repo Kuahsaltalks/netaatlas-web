@@ -347,6 +347,8 @@ export interface HomeSnapshot {
   states: {
     name: string;
     slug: string;
+    /** Chief Minister: name, party code, sworn-in date, photo. null for the 5 UTs without an assembly. */
+    cm: { n: string; p: string; since: string; img: string | null } | null;
     ls: number;
     vs: number;
     yr: string | null;
@@ -373,3 +375,15 @@ export interface HomeSnapshot {
 
 /** Everything the home page shows, made at build time by scripts/build-home-data.mjs. */
 export const loadHome = () => fetchJson<HomeSnapshot>('/data/home.json');
+
+/** Credit line of a Chief Minister photo: name, state, photographer or source, licence, page on Wikimedia Commons. */
+export interface CmCredit {
+  slug: string;
+  place: string;
+  n: string;
+  by: string;
+  lic: string;
+  src: string;
+}
+/** licences: name -> page with the licence text */
+export const loadCmCredits = () => fetchJson<{ licences: Record<string, string>; credits: CmCredit[] }>('/data/cm_credits.json');

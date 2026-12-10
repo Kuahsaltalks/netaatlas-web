@@ -25,6 +25,7 @@ const mlas = read("data/mlas.json").mlas;
 const states = Object.values(read("data/states_summary.json"));
 const HOUSE_SIZE = { meghalaya: 60 }; // official size where one result is still missing (same as src/data/assemblies.ts)
 const homeStates = Object.fromEntries(read("data/home.json").states.map((s) => [s.slug, s])); // latest result per seat, by party
+const CM_CREDITS = read("data/cm_credits.json");
 const UPDATED = meta.generatedAt; // ISO time of the last data refresh
 const CHECKED = meta.checkedLabel || ""; // e.g. "Verified 03 Dec 2026"
 const n = (x) => Number(x).toLocaleString("en-IN");
@@ -254,6 +255,12 @@ function build(lang) {
     .map((s) => `<li><a href="${href(`/state/${s.stateSlug}`)}">${esc(stateNm(s.stateSlug, s.state))}</a> (${seatsOf(s)})</li>`)
     .join("");
 
+  // The home page list also names the Chief Minister (HP15); CM names stay in English on Hindi pages.
+  const homeLinks = Object.values(homeStates)
+    .sort((a, b) => b.ls - a.ls || a.slug.localeCompare(b.slug))
+    .map((s) => `<li><a href="${href(`/state/${s.slug}`)}">${esc(stateNm(s.slug, s.name))}</a> (${seatsOf({ lsSeats: s.ls, vsSeats: s.vs })})${s.cm ? `, ${tr("Chief Minister", "मुख्यमंत्री")}: ${esc(s.cm.n)} (${esc(party(s.cm.p))})` : ""}</li>`)
+    .join("");
+
   page({
     url: "/",
     title: tr(`${BRAND} — who is your Sarpanch, MLA and MP?`, "चुनाव प्लस — आपका सरपंच, विधायक और सांसद कौन है?"),
@@ -265,7 +272,7 @@ function build(lang) {
     body: tr(
       `<p>${n(T.mps)} sitting MPs, ${n(T.mlas)} MLAs from ${T.assemblies} assemblies and ${n(T.sarpanch)} sarpanch results, each linked to its official source.</p><h2>Find your state</h2>`,
       `<p>${n(T.mps)} मौजूदा सांसद, ${T.assemblies} विधानसभाओं के ${n(T.mlas)} विधायक और ${n(T.sarpanch)} सरपंच नतीजे, हर नतीजा सरकारी स्रोत के साथ।</p><h2>अपना राज्य चुनें</h2>`
-    ) + `<ul>${stateLinks}</ul>`,
+    ) + `<ul>${homeLinks}</ul>`,
   });
 
   // Every MP by name; MLAs by state (4,122 names would make one very heavy page, each has its own page).
@@ -278,6 +285,9 @@ function build(lang) {
     .map((s) => `<li><a href="${href(`/vidhayak?state=${s.stateSlug}`)}">${esc(stateNm(s.stateSlug, s.state))}</a>: ${cnt(s.vsSeats, tr("MLA", "विधायक"), tr("MLAs", "विधायक"))}</li>`)
     .join("")}</ul>`;
   const hubList = LOCAL.map((L) => `<h2>${esc(stateNm(L.s.slug, L.s.state))} ${L.s.year}</h2><ul>${L.s.districts.map((d) => `<li><a href="${href(`/panchayat/${L.s.slug}/${d.slug}`)}">${esc(distNm(d.name))}</a> (${n(d.n)})</li>`).join("")}</ul>`).join("");
+  const creditList = `<h2>${tr("Chief Minister photos", "मुख्यमंत्रियों की फ़ोटो")}</h2><ul>${CM_CREDITS.credits
+    .map((c) => `<li>${esc(c.n)}, ${esc(stateNm(c.slug, c.place))}: ${esc(c.by)}, ${esc(c.lic)} · <a href="${esc(c.src)}" rel="noopener">Commons</a></li>`)
+    .join("")}</ul>`;
   const simple = [
     ["/sansad", tr(`All ${T.mps} Lok Sabha MPs: seat, party, age and declared cases | ${BRAND}`, `लोकसभा के सभी ${T.mps} सांसद: सीट, पार्टी, उम्र और बताए गए केस | ${BRAND}`), tr(`All ${T.mps} sitting Lok Sabha MPs: seat, state, party, age, terms, education, winning margin and court cases as declared by the MP.`, `लोकसभा के सभी ${T.mps} मौजूदा सांसद: सीट, राज्य, दल, उम्र, पढ़ाई, जीत का अंतर और सांसद के अपने हलफ़नामे में बताए केस।`), tr("Lok Sabha MPs", "लोकसभा सांसद"), mpList],
     ["/vidhayak", tr(`All ${n(T.mlas)} MLAs: seat, party and how much they won by | ${BRAND}`, `सभी ${n(T.mlas)} विधायक: सीट, पार्टी और जीत का अंतर | ${BRAND}`), tr(`All ${n(T.mlas)} MLAs of ${T.assemblies} Vidhan Sabhas: seat, party, votes, vote share and winning margin. See who holds each assembly and the closest wins.`, `${T.assemblies} विधानसभाओं के सभी ${n(T.mlas)} विधायक: सीट, दल, वोट, वोट हिस्सा और जीत का अंतर। किस विधानसभा में किसका बहुमत है और सबसे करीबी जीत।`), tr("MLAs", "विधायक"), mlaList],
@@ -285,7 +295,7 @@ function build(lang) {
     ["/elections", tr(`Election results: Lok Sabha 2024 and ${T.assemblies} assemblies`, `चुनाव नतीजे: लोकसभा 2024 और ${T.assemblies} विधानसभाएँ`), tr(`Lok Sabha 2024 and ${T.assemblies} Vidhan Sabha results seat by seat: winner, party and margin, checked against ECI records.`, `लोकसभा 2024 और ${T.assemblies} विधानसभाओं के सीटवार नतीजे: विजेता, दल और जीत का अंतर, चुनाव आयोग के रिकॉर्ड से मिलाए हुए।`), tr("Elections", "चुनाव")],
     ["/panchayat", tr(`Sarpanch election results: Rajasthan and Telangana | ${BRAND}`, `सरपंच चुनाव के नतीजे: राजस्थान और तेलंगाना | ${BRAND}`), tr(`${n(T.sarpanch)} sarpanch results: every gram panchayat of Rajasthan (Oct-Nov 2026) and Telangana (2019), with the winner, the margin and who could stand.`, `${n(T.sarpanch)} सरपंच नतीजे: राजस्थान (अक्टूबर-नवंबर 2026) और तेलंगाना (2019) की हर ग्राम पंचायत, विजेता, जीत का अंतर और आरक्षण के साथ।`), tr("Sarpanch", "सरपंच"), hubList],
     ["/villages", tr("Village search: find your sarpanch result", "गाँव खोजें: अपने सरपंच का नतीजा देखें"), tr(`Search your village or gram panchayat to see the sarpanch result, margin and source. ${n(T.sarpanch)} results so far.`, `अपना गाँव या ग्राम पंचायत खोजें और सरपंच का नतीजा, जीत का अंतर और स्रोत देखें। अब तक ${n(T.sarpanch)} नतीजे।`), tr("Villages", "गाँव")],
-    ["/methodology", tr(`How ${BRAND} checks every result`, "चुनाव प्लस हर नतीजे की जाँच कैसे करता है"), tr("Where our data comes from (ECI, SEC, Sansad, LGD), how vote totals are checked before publishing, and how to report a correction.", "हमारा डेटा कहाँ से आता है (चुनाव आयोग, राज्य चुनाव आयोग, संसद, LGD), वोटों का जोड़ कैसे जाँचा जाता है और गलती कैसे बताएँ।"), tr("Methodology", "तरीका")],
+    ["/methodology", tr(`How ${BRAND} checks every result`, "चुनाव प्लस हर नतीजे की जाँच कैसे करता है"), tr("Where our data comes from (ECI, SEC, Sansad, LGD), how vote totals are checked before publishing, and how to report a correction.", "हमारा डेटा कहाँ से आता है (चुनाव आयोग, राज्य चुनाव आयोग, संसद, LGD), वोटों का जोड़ कैसे जाँचा जाता है और गलती कैसे बताएँ।"), tr("Methodology", "तरीका"), creditList],
     ["/disclaimer", tr(`Disclaimer | ${BRAND}`, "अस्वीकरण | चुनाव प्लस"), tr(`${BRAND} is an independent website, not run by any election commission, government or party. Every result links to its official source.`, "चुनाव प्लस एक स्वतंत्र वेबसाइट है; इसे कोई चुनाव आयोग, सरकार या दल नहीं चलाता। हर नतीजे के साथ सरकारी स्रोत का लिंक है।"), tr("Disclaimer", "अस्वीकरण")],
     ["/privacy", tr(`Privacy Policy | ${BRAND}`, "गोपनीयता नीति | चुनाव प्लस"), tr("No accounts and no personal details needed. What is saved on your device, what the server logs, and your rights under the DPDP Act, 2023.", "न खाता चाहिए, न निजी जानकारी। आपके फ़ोन पर क्या सेव होता है, सर्वर क्या देखता है और 2023 के डेटा कानून में आपके अधिकार।"), tr("Privacy", "गोपनीयता")],
     ["/terms", tr(`Terms of Use | ${BRAND}`, "उपयोग की शर्तें | चुनाव प्लस"), tr(`The rules for using ${BRAND}: sharing and quoting figures, no official status, and how to reach the Grievance Officer.`, "चुनाव प्लस के उपयोग के नियम: आंकड़े शेयर और उद्धृत करना, सरकारी दर्जा नहीं, और शिकायत अधिकारी से संपर्क।"), tr("Terms", "शर्तें")],
