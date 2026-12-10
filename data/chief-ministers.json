@@ -3,7 +3,8 @@
     "Chief Ministers on the home page state cards (phase 3, HP15). Keys are the state addresses (/state/<key>). The 5 Union Territories without an assembly have no Chief Minister and are not listed.",
     "WHEN A CHIEF MINISTER CHANGES, UPDATE THIS FILE THE SAME DAY: name (spelt as on the state government's own website), party, since, photo, licence, credit. Then run: python3 scripts/cm_photos.py <state> , build, upload.",
     "since = the day the current unbroken time in office began; winning again does not reset it. photo = the picture's page on Wikimedia Commons, with a licence that allows reuse. crop = [left, top, size] of the square around the face, as parts of the picture's width, height and width.",
-    "If a state has no Chief Minister for a while (President's Rule), delete its line: the card then says so."
+    "If a state has no Chief Minister for a while (President's Rule), delete its line: the card then says so.",
+    "scripts/check_chief_ministers.py compares this file and the website with Wikipedia several times a day (on GitHub) and writes to the owner when something differs. Is our site right and Wikipedia wrong? Add wikipediaSays to the state's line, with the text that script prints: that difference is then not reported any more."
   ],
   "checked": "2026-12-10",
   "chiefMinisters": {

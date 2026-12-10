@@ -30,4 +30,5 @@ npm run dev:api
 ## Architecture
 
 - **Option A Static Snapshots (`public/data/`)**: Automated GitHub Actions workflow (`.github/workflows/refresh-data.yml`) collects and sum-checks ECI/Sansad/SEC releases into static CDN JSON snapshots.
+- **Chief Minister check**: `.github/workflows/check-chief-ministers.yml` compares the Chief Ministers on the live site with Wikipedia several times a day and opens a GitHub issue when one differs. It never changes data (`scripts/check_chief_ministers.py`).
 - **SQLite FTS5 / Cloudflare D1 Layer (`migrations/0001_schema.sql`, `server/index.mjs`)**: Powers prefix search across 677k+ LGD villages, pincodes, 23k+ Sarpanch results, persistent Follow Seat alerts, and editorial correction reports.

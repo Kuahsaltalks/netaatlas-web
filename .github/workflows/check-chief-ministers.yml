@@ -1,0 +1,35 @@
+name: Check the Chief Ministers
+
+# Compares the Chief Ministers on chunavplus.com with Wikipedia and writes to the owner (a GitHub issue, which GitHub
+# mails) when one differs. It never changes the website or the data. How it works: scripts/check_chief_ministers.py
+
+on:
+  schedule:
+    # 8:10, 12:10, 16:10, 19:10 and 22:10 in India. GitHub starts timed jobs late, often by hours, and skips some, so
+    # a single run a day would not be sure to happen every day. The same warning is still sent only once a day.
+    - cron: '40 2,6,10,13,16 * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Only send a test message
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-chief-ministers
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compare our Chief Ministers with Wikipedia
+        run: python3 -u scripts/check_chief_ministers.py --send ${{ inputs.test && '--test' || '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
