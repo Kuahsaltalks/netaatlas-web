@@ -12,6 +12,8 @@ import {
 import { loadSansad, SansadSnapshot } from '../services/dataLoader';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { useApp } from '../context/AppContext';
+import { matchesText } from '../lib/match';
+import { partyShort } from '../data/party';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 const COPY = {
@@ -60,7 +62,8 @@ const COPY = {
     votesLabel: 'Votes',
     mpProfile: 'MP Profile →',
     seatResult: 'Seat Result',
-    colPc: 'PC #',
+    colPc: 'Seat no.',
+    seatNo: (n: number) => `Seat ${n}`,
     colMp: 'Member of Parliament',
     colSeatState: 'Constituency & State',
     colParty: 'Party',
@@ -121,7 +124,8 @@ const COPY = {
     votesLabel: 'मत',
     mpProfile: 'सांसद प्रोफ़ाइल →',
     seatResult: 'सीट परिणाम',
-    colPc: 'लो.स. #',
+    colPc: 'सीट नं.',
+    seatNo: (n: number) => `सीट ${n}`,
     colMp: 'सांसद',
     colSeatState: 'निर्वाचन क्षेत्र व राज्य',
     colParty: 'दल',
@@ -218,11 +222,7 @@ export const SansadPage: React.FC = () => {
   const filtered = mps.filter((m) => {
     const q = query.trim().toLowerCase();
     const matchesQ =
-      !q ||
-      m.name.toLowerCase().includes(q) ||
-      m.seat.toLowerCase().includes(q) ||
-      m.state.toLowerCase().includes(q) ||
-      m.party.toLowerCase().includes(q);
+      !q || matchesText(q, [m.name, m.seat, m.state, m.party, partyShort(m.party, lang === 'hi' ? 'hi' : 'en')], m.searchEn);
     const matchesState =
       resolvedStateFilter === 'ALL' ||
       m.state.toLowerCase() === resolvedStateFilter.toLowerCase() ||
@@ -347,7 +347,7 @@ export const SansadPage: React.FC = () => {
                   url: liveUrl,
                   summary: `${t.waStatus(sittingCount, vacantCount)}\n${parties
                     .slice(0, 6)
-                    .map((p) => `${p.code} ${p.seats}`)
+                    .map((p) => `${partyShort(p.code, lang)} ${p.seats}`)
                     .join(' · ')}\n${t.waMargin}\nSource: sansad.in & ECI 2024 Statistical Report`,
                 })
               }
@@ -460,7 +460,7 @@ export const SansadPage: React.FC = () => {
                 }`}
               >
                 <PartySymbol code={p.code} size={22} />
-                <span>{p.code}</span>
+                <span>{partyShort(p.code, lang)}</span>
                 <strong className="opacity-80">{p.seats}</strong>
               </button>
             ))}
@@ -490,12 +490,12 @@ export const SansadPage: React.FC = () => {
                   <div className="text-xs font-bold text-[#13233A] flex items-center gap-1.5 min-w-0">
                     <AlertCircle className="w-4 h-4 text-[#C8501F] shrink-0" />
                     <span className="truncate">
-                      PC #{v.constituencyNo} · {v.seat}
+                      {t.seatNo(v.constituencyNo)} · {v.seat}
                     </span>
                   </div>
                   <div className="text-xs text-[#526176] truncate">{v.state}</div>
                   <div className="text-xs text-[#526176] pt-1 border-t border-[#E5DFD3]">
-                    {t.winner2024} <strong>{v.formerMember}</strong> ({v.formerParty})
+                    {t.winner2024} <strong>{v.formerMember}</strong> ({partyShort(v.formerParty, lang)})
                   </div>
                 </Link>
               ))}
@@ -549,7 +549,7 @@ export const SansadPage: React.FC = () => {
               <option value="ALL">{t.allParties}</option>
               {parties.map((p) => (
                 <option key={p.code} value={p.code}>
-                  {p.code} ({p.seats})
+                  {partyShort(p.code, lang === 'hi' ? 'hi' : 'en')} ({p.seats})
                 </option>
               ))}
             </select>
@@ -625,7 +625,7 @@ export const SansadPage: React.FC = () => {
                   <div className="flex items-start justify-between gap-2 min-w-0">
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-[#526176] tabular truncate">
-                        {m.constituencyNo ? `PC #${m.constituencyNo} · ` : ''}
+                        {m.constituencyNo ? `${t.seatNo(m.constituencyNo)} · ` : ''}
                         {m.state}
                       </div>
                       {m.seatSlug ? (
@@ -644,7 +644,7 @@ export const SansadPage: React.FC = () => {
                       className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4EFE6] text-xs font-bold text-[#13233A] shrink-0 max-w-[135px] truncate"
                     >
                       <PartySymbol code={m.party} size={22} />
-                      <span className="truncate">{m.party}</span>
+                      <span className="truncate">{partyShort(m.party, lang)}</span>
                     </span>
                   </div>
 
@@ -711,7 +711,7 @@ export const SansadPage: React.FC = () => {
                     <div className="flex items-start justify-between gap-2 min-w-0">
                       <div className="min-w-0 flex-1">
                         <div className="text-xs font-mono text-[#526176] truncate">
-                          PC #{m.constituencyNo} · {m.seat}, {m.state}
+                          {t.seatNo(m.constituencyNo)} · {m.seat}, {m.state}
                         </div>
                         <Link
                           to={`/neta/${m.id}`}
@@ -725,7 +725,7 @@ export const SansadPage: React.FC = () => {
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#F4EFE6] text-xs font-bold shrink-0 max-w-[130px] truncate"
                       >
                         <PartySymbol code={m.party} size={22} />
-                        <span className="truncate">{m.party}</span>
+                        <span className="truncate">{partyShort(m.party, lang)}</span>
                       </span>
                     </div>
 
@@ -794,7 +794,7 @@ export const SansadPage: React.FC = () => {
                           <td className="px-4 py-3">
                             <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#F4EFE6] text-xs font-bold">
                               <PartySymbol code={m.party} size={22} />
-                              {m.party}
+                              {partyShort(m.party, lang)}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right font-mono text-xs">{m.votes ?? '—'}</td>

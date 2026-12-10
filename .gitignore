@@ -19,3 +19,6 @@ __pycache__/
 .DS_Store
 .env
 .env.*
+
+# Hindi name files cut from data/names_hi.json at build time
+public/data/hi/

@@ -22,6 +22,9 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { useApp } from '../context/AppContext';
+import { categoryName, districtName } from '../data/localNamesHi';
+import { hasHindi, hindiKey } from '../lib/match';
+import { loadHindiNames, type HindiNames } from '../services/hindiNames';
 import { PartySymbol } from '../components/PartyBadge';
 import { partyColour, partyShort } from '../data/party';
 import { STATE_NAMES_HI, normHi, stateName } from '../data/stateNamesHi';
@@ -104,11 +107,6 @@ const COPY = {
         <b>Pincode search</b> comes with the full village list. For now, type a seat or leader name.
       </>
     ),
-    hiq: (
-      <>
-        <b>Hindi search</b> comes with the Hindi names. For now, type the name in English.
-      </>
-    ),
     more: (n: number) => `${num(n)} more — press Enter to open the first`,
     loading: 'Loading seats…',
     chips: [
@@ -143,7 +141,7 @@ const COPY = {
       </>
     ),
     sub: 'किसने जीता, कितने वोट से, उनकी संपत्ति और केस। हर आंकड़ा सरकारी रिकॉर्ड से। मुफ़्त।',
-    ph: ['गाँव या पंचायत (अंग्रेज़ी में)', 'विधानसभा सीट या विधायक (अंग्रेज़ी में)', 'लोकसभा सीट या सांसद (अंग्रेज़ी में)'],
+    ph: ['सीट, नेता या राज्य का नाम', 'विधानसभा सीट या विधायक', 'लोकसभा सीट या सांसद'],
     go: 'खोजें',
     trust: (v: string) => `जाँचा गया ${v} · चुनाव आयोग · संसद · राज्य चुनाव आयोग`,
     credit: 'फ़ोटो: Unsplash',
@@ -182,9 +180,9 @@ const COPY = {
     ex: (e: NonNullable<HomeSnapshot['local']['example']>) => (
       <>
         <b>
-          {e.panchayat}, {e.district}
+          {e.panchayat === 'Bornadi' ? 'बोरनाडी' : e.panchayat}, {districtName(e.district, 'hi')}
         </b>{' '}
-        — {e.winner} {e.unopposed || !e.margin ? 'निर्विरोध चुने गए' : `${num(e.margin)} वोट से जीते`} ({e.category})।
+        — {e.winner} {e.unopposed || !e.margin ? 'निर्विरोध चुने गए' : `${num(e.margin)} वोट से जीते`} ({categoryName(e.category, 'hi')})।
       </>
     ),
     exL: 'सरकारी नतीजा (PDF)',
@@ -196,34 +194,29 @@ const COPY = {
       ['भारत की संसद', 'मौजूदा सांसद और उनकी जानकारी।', 'sansad.in', 'https://sansad.in'],
       ['राज्य चुनाव आयोग', 'राजस्थान और तेलंगाना के सरपंच नतीजे।', 'sec.rajasthan.gov.in', 'https://sec.rajasthan.gov.in'],
     ],
-    none: 'इस नाम की कोई सीट या नेता अभी नहीं मिला। सीट का नाम (जैसे Varanasi) या नेता का नाम लिखें।',
+    none: 'इस नाम की कोई सीट या नेता अभी नहीं मिला। सीट का नाम (जैसे वाराणसी) या नेता का नाम लिखें।',
     pin: (
       <>
         <b>पिनकोड से खोज</b> गाँवों की पूरी सूची के साथ आएगी। अभी सीट या नेता का नाम लिखें।
-      </>
-    ),
-    hiq: (
-      <>
-        <b>हिंदी में खोज</b> हिंदी नामों के साथ आएगी। अभी नाम अंग्रेज़ी में लिखें।
       </>
     ),
     more: (n: number) => `${num(n)} और — पहला खोलने के लिए Enter दबाएँ`,
     loading: 'सीटें लोड हो रही हैं…',
     chips: [
       [
-        ['Bornadi', 'q'],
+        ['बोरनाडी', 'q'],
         ['राजस्थान सरपंच', '#sarpanch'],
         ['तेलंगाना सरपंच', '#sarpanch'],
       ],
       [
-        ['Tiruppattur', 'q'],
-        ['Jhunjhunu', 'q'],
-        ['Kursi', 'q'],
+        ['तिरुपत्तूर', 'q'],
+        ['झुंझुनू', 'q'],
+        ['कुर्सी', 'q'],
       ],
       [
-        ['Varanasi', 'q'],
-        ['Rae Bareli', 'q'],
-        ['Amethi', 'q'],
+        ['वाराणसी', 'q'],
+        ['रायबरेली', 'q'],
+        ['अमेठी', 'q'],
       ],
     ],
     searchLabel: 'सीट, सांसद या विधायक खोजें',
@@ -373,6 +366,24 @@ function findSeats(ix: IndexRow[], q: string) {
   }
   out.sort((a, b) => b[0] - a[0]);
   return out.map((x) => x[1]);
+}
+
+/** Same scoring for Hindi typing, on the Hindi names. */
+function findSeatsHindi(ix: IndexRow[], q: string, names: HindiNames) {
+  const out: [number, SeatIndexEntry][] = [];
+  for (const { r } of ix) {
+    const t = hindiKey(names.seats[r.slug] || r.title);
+    const l = hindiKey(names.people[r.leader] || r.leader);
+    let sc = 0;
+    if (t === q) sc = 120;
+    else if (t.startsWith(q)) sc = 100;
+    else if ((' ' + t).includes(' ' + q)) sc = 85;
+    else if (l.startsWith(q)) sc = 80;
+    else if ((' ' + l).includes(' ' + q)) sc = 70;
+    else if (q.length > 3 && (t.includes(q) || l.includes(q))) sc = 40;
+    if (sc) out.push([sc + (r.level === 'Lok Sabha' ? 6 : 0) + (r.slug.includes('-bye-') ? -3 : 0) + ((Number(r.year) || 2020) - 2020) * 0.4, r]);
+  }
+  return out.sort((a, b) => b[0] - a[0]).map((x) => x[1]);
 }
 
 const Mark: React.FC<{ text: string; q: string }> = ({ text, q }) => {
@@ -625,7 +636,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
     if (index || loadingIndex.current) return;
     loadingIndex.current = true;
     loadSeatsIndex()
-      .then((rows) => setIndex(rows.map((r) => ({ r, t: norm(r.title), l: norm(r.leader), s: norm(r.state) }))))
+      .then((rows) => setIndex(rows.map((r) => ({ r, t: norm(r.titleEn || r.title), l: norm(r.leaderEn || r.leader), s: norm(r.stateSlug) }))))
       .catch(() => setIndex([]));
   }, [index]);
 
@@ -635,10 +646,18 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
     return SEARCH_ALIASES[n] || n;
   }, [raw]);
   const isPin = /^\d{3,6}$/.test(raw);
-  const isHindi = /[ऀ-ॿ]/.test(raw);
+  const isHindi = hasHindi(raw);
+  const [hiNames, setHiNames] = useState<HindiNames | null>(null);
+  useEffect(() => {
+    if (isHindi && !hiNames) loadHindiNames('names').then(setHiNames);
+  }, [isHindi, hiNames]);
   const allHits = useMemo(
-    () => (index && raw.length >= 2 && !isPin && !isHindi && qn ? findSeats(index, qn) : []),
-    [index, raw, qn, isPin, isHindi]
+    () => {
+      if (!index || raw.length < 2 || isPin) return [];
+      if (isHindi) return hiNames ? findSeatsHindi(index, hindiKey(raw), hiNames) : [];
+      return qn ? findSeats(index, qn) : [];
+    },
+    [index, raw, qn, isPin, isHindi, hiNames]
   );
   const hits = allHits.slice(0, 7);
   const hiStates = useMemo(() => {
@@ -656,7 +675,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
     return () => document.removeEventListener('click', close);
   }, []);
 
-  const results = isHindi ? hiStates.map((s) => `/state/${s.slug}`) : hits.map((r) => `/seat/${r.slug}`);
+  const results = [...(isHindi ? hiStates.map((s) => `/state/${s.slug}`) : []), ...hits.map((r) => `/seat/${r.slug}`)];
   const onSearchKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') setOpen(false);
     if (!results.length) return;
@@ -783,7 +802,9 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
               <div className="sug" id="home-sug" role="listbox">
                 {isPin ? (
                   <div className="note">{T.pin}</div>
-                ) : isHindi ? (
+                ) : !index || (isHindi && !hiNames) ? (
+                  <div className="note">{T.loading}</div>
+                ) : results.length ? (
                   <>
                     {hiStates.map((s, k) => (
                       <Link
@@ -805,13 +826,10 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                         </span>
                       </Link>
                     ))}
-                    <div className="note">{T.hiq}</div>
-                  </>
-                ) : !index ? (
-                  <div className="note">{T.loading}</div>
-                ) : hits.length ? (
-                  <>
-                    {hits.map((r, k) => {
+                    {hits.map((r, j) => {
+                      const k = j + hiStates.length;
+                      const title = (isHindi && hiNames?.seats[r.slug]) || r.title;
+                      const leader = (isHindi && hiNames?.people[r.leader]) || r.leader;
                       const m = marginOf(r.margin);
                       const lv = r.level === 'Lok Sabha' ? 'L' : r.level === 'Assembly' ? 'A' : 'P';
                       return (
@@ -825,7 +843,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                           <PartySymbol code={r.party} size={34} />
                           <span>
                             <b>
-                              <Mark text={r.title} q={qn} />
+                              <Mark text={title} q={qn} />
                             </b>
                             <small>
                               {T.lvS[lv]} · {stateName(r.state, lang)} · {r.year}
@@ -834,7 +852,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                           </span>
                           <span className="sgw">
                             <b>
-                              <Mark text={r.leader} q={qn} />
+                              <Mark text={leader} q={qn} />
                             </b>
                             <small>
                               {partyShort(r.party, lang)}
@@ -1318,7 +1336,7 @@ const SarpanchBox: React.FC<{
       <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4, color: '#526176' }}>{T.top}</div>
       {o.top.map(([d, n]) => (
         <div className="dr" key={d}>
-          <span>{d}</span>
+          <span>{districtName(d, lang)}</span>
           <span className="t" aria-hidden="true">
             <i style={{ width: `${(n / mx) * 100}%` }} />
           </span>

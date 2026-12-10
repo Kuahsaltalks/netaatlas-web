@@ -14,7 +14,10 @@ import {
   Building2,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { STATE_NAMES_HI, normHi } from '../data/stateNamesHi';
+import { partyShort } from '../data/party';
+import { stateName } from '../data/stateNamesHi';
+import { hasHindi, hindiKey, matchesText } from '../lib/match';
+import { loadHindiNames, type HindiNames } from '../services/hindiNames';
 import {
   loadMlas,
   loadSansad,
@@ -70,7 +73,7 @@ function closestTitles(query: string, seats: SeatIndexEntry[]): string[] {
   const seen = new Set<string>();
   const scored: [number, string][] = [];
   for (const s of seats) {
-    const t = s.title.replace(/\s*\((SC|ST)\)\s*$/i, '');
+    const t = (s.titleEn || s.title).replace(/\s*\((SC|ST)\)\s*$/i, '');
     const k = t.toLowerCase();
     if (seen.has(k)) continue;
     seen.add(k);
@@ -78,6 +81,11 @@ function closestTitles(query: string, seats: SeatIndexEntry[]): string[] {
     if (d <= Math.max(1, Math.floor(q.length / 3))) scored.push([d, t]);
   }
   return scored.sort((a, b) => a[0] - b[0]).slice(0, 5).map((x) => x[1]);
+}
+
+function levelShort(level: string, lang: string): string {
+  if (lang !== 'hi') return level;
+  return level === 'Lok Sabha' ? 'लोकसभा' : level === 'Assembly' ? 'विधानसभा' : level === 'Panchayat' ? 'पंचायत' : level;
 }
 
 export const GlobalSearchModal: React.FC = () => {
@@ -90,6 +98,7 @@ export const GlobalSearchModal: React.FC = () => {
   const [apiResults, setApiResults] = useState<UnifiedSearchResponse | null>(null);
   const [apiSearching, setApiSearching] = useState(false);
   const [isLiveApi, setIsLiveApi] = useState(false);
+  const [hiNames, setHiNames] = useState<HindiNames | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const reqIdRef = useRef(0);
 
@@ -146,18 +155,26 @@ export const GlobalSearchModal: React.FC = () => {
     return () => clearTimeout(t);
   }, [query, searchOpen]);
 
+  // Load the Hindi names the first time someone types in Hindi (on English pages too).
+  const typedHindi = hasHindi(query);
+  useEffect(() => {
+    if (searchOpen && typedHindi && !hiNames) loadHindiNames('names').then(setHiNames);
+  }, [searchOpen, typedHindi, hiNames]);
+
   const { stateHits, seatHits, mpHits, mlaHits } = useMemo(() => {
     const rawQ = query.trim();
     const lowered = rawQ.toLowerCase();
     const q = SEARCH_ALIASES[lowered] || lowered;
-    if (/[\u0900-\u097F]/.test(rawQ)) {
-      // Hindi typing: match the 36 state names now; seat and people names come with the Hindi names file.
-      const h = normHi(rawQ);
+    if (hasHindi(rawQ)) {
+      // Hindi typing: state names, then seats and winners from the Hindi names file.
+      const h = hindiKey(rawQ);
+      const inPerson = (en: string) => hindiKey(hiNames?.people[en] || en).includes(h);
+      const inSeat = (slug: string | null, t: string) => hindiKey((slug && hiNames?.seats[slug]) || t).includes(h);
       return {
-        stateHits: statesList.filter((st) => normHi(STATE_NAMES_HI[st.state] || '').includes(h)).slice(0, 5),
-        seatHits: [] as SeatIndexEntry[],
-        mpHits: [] as RealMP[],
-        mlaHits: [] as RealMLA[],
+        stateHits: statesList.filter((st) => hindiKey(stateName(st.state, 'hi')).includes(h)).slice(0, 4),
+        seatHits: seatsIdx.filter((x) => inSeat(x.slug, x.title)).slice(0, 8),
+        mpHits: mpsList.filter((m) => inPerson(m.name)).slice(0, 6),
+        mlaHits: mlasList.filter((m) => inPerson(m.name)).slice(0, 6),
       };
     }
     if (!q) {
@@ -172,36 +189,27 @@ export const GlobalSearchModal: React.FC = () => {
       };
     }
     return {
-      stateHits: statesList.filter((st) => st.state.toLowerCase().includes(q)).slice(0, 4),
+      stateHits: statesList.filter((st) => matchesText(q, [st.state, st.stateSlug.replace(/-/g, ' ')])).slice(0, 4),
       seatHits: seatsIdx
         .filter(
           (s) =>
-            s.title.toLowerCase().includes(q) ||
-            s.state.toLowerCase().includes(q) ||
-            s.leader.toLowerCase().includes(q) ||
-            (s.party || '').toLowerCase().includes(q),
+            matchesText(q, [s.title, s.state, s.leader, s.party], s.searchEn),
         )
         .slice(0, 8),
       mpHits: mpsList
         .filter(
           (m) =>
-            m.name.toLowerCase().includes(q) ||
-            m.seat.toLowerCase().includes(q) ||
-            m.state.toLowerCase().includes(q) ||
-            m.party.toLowerCase().includes(q),
+            matchesText(q, [m.name, m.seat, m.state, m.party], m.searchEn),
         )
         .slice(0, 6),
       mlaHits: mlasList
         .filter(
           (m) =>
-            m.name.toLowerCase().includes(q) ||
-            m.seat.toLowerCase().includes(q) ||
-            m.state.toLowerCase().includes(q) ||
-            m.party.toLowerCase().includes(q),
+            matchesText(q, [m.name, m.seat, m.state, m.party], m.searchEn),
         )
         .slice(0, 6),
     };
-  }, [query, seatsIdx, mpsList, mlasList, statesList]);
+  }, [query, seatsIdx, mpsList, mlasList, statesList, hiNames]);
 
   if (!searchOpen) return null;
 
@@ -382,7 +390,7 @@ export const GlobalSearchModal: React.FC = () => {
                   <Globe className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#13233A] truncate">{st.state}</div>
+                  <div className="text-sm font-semibold text-[#13233A] truncate">{stateName(st.state, lang)}</div>
                   <div className="text-xs text-[#526176] truncate">
                     {st.lsSeats} {lang === 'hi' ? 'लोक सभा' : 'Lok Sabha'} · {st.vsSeats}{' '}
                     {lang === 'hi' ? 'विधान सभा' : 'Assembly'} · {st.totalRecords} {lang === 'hi' ? 'कुल सीटें' : 'total seats'}
@@ -409,12 +417,12 @@ export const GlobalSearchModal: React.FC = () => {
                 <div className="min-w-0">
                   <div className="text-sm font-semibold text-[#13233A] truncate">{s.title}</div>
                   <div className="text-xs text-[#526176] truncate">
-                    {s.level} {s.year} · {s.state} · {s.leader}
+                    {levelShort(s.level, lang)} {s.year} · {stateName(s.state, lang)} · {s.leader}
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[#C8501F] shrink-0">
-                <span>{s.party}</span>
+                <span>{partyShort(s.party, lang)}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </div>
             </Link>
@@ -439,7 +447,7 @@ export const GlobalSearchModal: React.FC = () => {
                 </div>
               </div>
               <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A] shrink-0">
-                {lang === 'hi' ? 'सांसद' : 'Sansad MP'} · {m.party}
+                {lang === 'hi' ? 'सांसद' : 'Sansad MP'} · {partyShort(m.party, lang)}
               </span>
             </Link>
           ))}
@@ -463,20 +471,14 @@ export const GlobalSearchModal: React.FC = () => {
                 </div>
               </div>
               <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A] shrink-0">
-                {lang === 'hi' ? 'विधायक' : 'MLA'} · {l.party}
+                {lang === 'hi' ? 'विधायक' : 'MLA'} · {partyShort(l.party, lang)}
               </span>
             </Link>
           ))}
 
           {!hasAny && !apiSearching && (
             <div className="px-4 py-5 space-y-3 text-sm text-[#526176]">
-              {/[\u0900-\u097F]/.test(query) ? (
-                <p>
-                  {lang === 'hi'
-                    ? 'हिंदी में खोज हिंदी नामों के साथ आएगी। अभी सीट या नेता का नाम अंग्रेज़ी में लिखें।'
-                    : 'Hindi search comes with the Hindi names. For now, type the name in English.'}
-                </p>
-              ) : /^\d{3,6}$/.test(query.trim()) ? (
+              {/^\d{3,6}$/.test(query.trim()) ? (
                 <p>
                   {lang === 'hi'
                     ? 'पिनकोड से खोज गाँवों की पूरी सूची के साथ आएगी। अभी सीट या नेता का नाम लिखें।'

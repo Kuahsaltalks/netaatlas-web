@@ -25,6 +25,8 @@ import {
 } from '../services/dataLoader';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { useApp } from '../context/AppContext';
+import { partyShort } from '../data/party';
+import { localPath } from '../lib/lang';
 import { stateName } from '../data/stateNamesHi';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
@@ -181,8 +183,8 @@ const HI_MONTHS: Record<string, string> = {
 /** "+1,52,513 votes" -> "1,52,513 votes" / "1,52,513 वोट"; unopposed is never "won by 0 votes" (data rule 4). */
 function marginText(m: string, lang: string): string {
   const raw = String(m || '').trim();
-  if (/unopposed/i.test(raw)) return lang === 'hi' ? 'निर्विरोध चुने गए' : 'Elected unopposed';
-  const n = raw.replace(/^\+/, '').replace(/\s*votes?$/i, '');
+  if (/unopposed|निर्विरोध/i.test(raw)) return lang === 'hi' ? 'निर्विरोध चुने गए' : 'Elected unopposed';
+  const n = raw.replace(/^\+/, '').replace(/\s*(votes?|वोट)$/i, '');
   if (!/\d/.test(n)) return raw || '—';
   return lang === 'hi' ? `${n} वोट` : `${n} ${n === '1' ? 'vote' : 'votes'}`;
 }
@@ -360,7 +362,7 @@ export const SeatPage: React.FC = () => {
   }
 
   const isVacantSeat = Boolean(vacantEntry) || seat.status === 'vacant';
-  const liveUrl = `https://chunavplus.com/seat/${seat.slug}`;
+  const liveUrl = `https://chunavplus.com${localPath(`/seat/${seat.slug}`)}`;
   const safeAffidavitUrl = seat.affidavit?.affidavitUrl ? safeHttpUrl(seat.affidavit.affidavitUrl) : null;
   // Number candidates 1..n by votes; NOTA comes last with no number (data rule 6).
   const isNotaRow = (c: { isNota?: boolean; party: string }) =>
@@ -384,7 +386,7 @@ export const SeatPage: React.FC = () => {
   const marginSubText =
     seat.marginPct && seat.marginPct !== '—'
       ? `${seat.marginPct} ${t.ofValidVotes}`
-      : seat.margin === 'Unopposed' || seat.status === 'unopposed'
+      : seat.status === 'unopposed'
       ? t.electedUnopposed
       : t.marginUnavailable;
 
@@ -543,7 +545,7 @@ export const SeatPage: React.FC = () => {
             <div className="space-y-1">
               <div className="font-bold text-sm">{t.vacantBannerTitle}</div>
               <p className="leading-relaxed">
-                {t.vacantBannerBody(vacantEntry.formerMember, vacantEntry.formerParty)}
+                {t.vacantBannerBody(vacantEntry.formerMember, partyShort(vacantEntry.formerParty, lang))}
               </p>
             </div>
           </div>

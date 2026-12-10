@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useParams } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
+import { BASENAME } from './lib/lang';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { GlobalSearchModal, WhatsAppShareModal, ToastNotification } from './components/Modals';
@@ -112,7 +113,7 @@ const Layout: React.FC = () => {
 
 export function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={BASENAME}>
       <AppProvider>
         <Layout />
       </AppProvider>

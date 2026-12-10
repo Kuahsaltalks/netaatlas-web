@@ -8,6 +8,7 @@ import {
   SansadParty,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { partyShort } from '../data/party';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 const LOK_SABHA_HISTORY = [
@@ -394,7 +395,7 @@ export const ElectionsPage: React.FC = () => {
               {topParties.map((p) => (
                 <span key={p.code} className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: p.color }} />
-                  <strong>{p.code}</strong> {p.seats}
+                  <strong>{partyShort(p.code, lang)}</strong> {p.seats}
                 </span>
               ))}
               {othersSeats > 0 && (
@@ -433,7 +434,7 @@ export const ElectionsPage: React.FC = () => {
                 >
                   {simParties.map((p) => (
                     <option key={p.code} value={p.code} disabled={p.code === toParty}>
-                      {p.code} ({p.seats})
+                      {partyShort(p.code, lang)} ({p.seats})
                     </option>
                   ))}
                 </select>
@@ -448,7 +449,7 @@ export const ElectionsPage: React.FC = () => {
                 >
                   {simParties.map((p) => (
                     <option key={p.code} value={p.code} disabled={p.code === fromParty}>
-                      {p.code} ({p.seats})
+                      {partyShort(p.code, lang)} ({p.seats})
                     </option>
                   ))}
                 </select>
@@ -480,7 +481,7 @@ export const ElectionsPage: React.FC = () => {
               {simulatedSeats.map((p) => (
                 <div key={p.code} className="space-y-1">
                   <div className="flex justify-between text-xs font-semibold">
-                    <span>{p.code}</span>
+                    <span>{partyShort(p.code, lang)}</span>
                     <span>
                       <strong>{p.simSeats}</strong> {t.seatsUnit}
                       {p.simSeats !== p.seats && (
@@ -554,7 +555,7 @@ export const ElectionsPage: React.FC = () => {
                     <td className="px-5 py-3 font-bold text-[#13233A]">{row.year}</td>
                     <td className="px-5 py-3 text-right">{row.seats}</td>
                     <td className="px-5 py-3 text-right">{row.turnout}</td>
-                    <td className="px-5 py-3 font-semibold">{row.largest}</td>
+                    <td className="px-5 py-3 font-semibold">{row.largest === 'Janata (BLD)' && lang === 'hi' ? 'जनता पार्टी' : partyShort(row.largest, lang)}</td>
                     <td className="px-5 py-3 text-right font-bold">{row.won}</td>
                     <td className="px-5 py-3 text-right text-[#526176]">{row.votePct}</td>
                   </tr>

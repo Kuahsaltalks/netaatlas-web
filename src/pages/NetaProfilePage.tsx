@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { loadMlas, loadSansad, RealMLA, RealMP, safeHttpUrl } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { localPath } from '../lib/lang';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
@@ -347,7 +348,7 @@ export const NetaProfilePage: React.FC = () => {
   const targetColor = mp ? mp.color : mla!.color;
   const targetSeatSlug = mp ? mp.seatSlug : mla!.seatSlug;
   const cleanSeatName = getCleanSeatName(targetSeat);
-  const stateNetasUrl = `/netas?state=${encodeURIComponent(targetState)}`;
+  const stateNetasUrl = `/netas?state=${targetStateSlug}`;
   const partyNetasUrl = `/netas?q=${encodeURIComponent(targetParty)}`;
   const areaVillagesUrl = `/villages?state=${targetStateSlug}&q=${encodeURIComponent(cleanSeatName)}`;
 
@@ -407,9 +408,7 @@ export const NetaProfilePage: React.FC = () => {
   const hasMlaGender = Boolean(mla?.gender && mla.gender !== '—');
 
   const liveProfileUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/neta/${targetId}`
-      : `https://chunavplus.com/neta/${targetId}`;
+`https://chunavplus.com${localPath(`/neta/${targetId}`)}`;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-12 space-y-6 min-w-0">
@@ -422,7 +421,7 @@ export const NetaProfilePage: React.FC = () => {
         </Link>
         {mp ? (
           <Link
-            to={`/sansad?state=${encodeURIComponent(targetState)}`}
+            to={`/sansad?state=${targetStateSlug}`}
             className="inline-flex items-center min-h-[44px] text-xs font-bold text-[#C8501F] hover:underline"
           >
             {t.sansadDirectoryLink}
@@ -745,7 +744,7 @@ export const NetaProfilePage: React.FC = () => {
                       {nl.name}
                     </div>
                     <div className="text-xs text-[#526176] truncate">
-                      #{nl.constituencyNo} {nl.seat}
+                      {lang === 'hi' ? 'सीट' : 'Seat'} {nl.constituencyNo} · {nl.seat}
                     </div>
                   </div>
                   <PartyBadge code={nl.party} size={22} className="shrink-0 max-w-[130px]" />

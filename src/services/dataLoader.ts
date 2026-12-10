@@ -1,4 +1,5 @@
 import { applyPartyRules } from '../data/party';
+import { IS_HINDI, loadHindiNames, localizeData, namesFileFor } from './hindiNames';
 export interface MetaSnapshot {
   generatedAt: string;
   checkedLabel: string;
@@ -28,6 +29,8 @@ export interface AffidavitCase {
 }
 
 export interface RealMP {
+  /** English originals, only on Hindi pages (for search). */
+  searchEn?: string;
   id: string;
   mpsno: number;
   constituencyNo: number;
@@ -57,6 +60,8 @@ export interface RealMP {
 }
 
 export interface RealMLA {
+  /** English originals, only on Hindi pages (for search). */
+  searchEn?: string;
   id: string;
   constituencyNo: number;
   name: string;
@@ -116,6 +121,8 @@ export interface LocalHighlightsSnapshot {
 }
 
 export interface VacantSeat {
+  /** English originals, only on Hindi pages (for search). */
+  searchEn?: string;
   constituencyNo: number;
   seat: string;
   state: string;
@@ -136,6 +143,10 @@ export interface SansadSnapshot {
 }
 
 export interface SeatIndexEntry {
+  titleEn?: string;
+  leaderEn?: string;
+  /** English originals, only on Hindi pages (for search). */
+  searchEn?: string;
   slug: string;
   title: string;
   state: string;
@@ -164,6 +175,8 @@ export interface RealCandidate {
 }
 
 export interface RealSeatRecord {
+  /** English originals, only on Hindi pages (for search). */
+  searchEn?: string;
   slug: string;
   permalink: string;
   title: string;
@@ -236,12 +249,16 @@ export function safeHttpUrl(url: string | null | undefined, requirePdf = false):
 
 const cache: Record<string, unknown> = {};
 
-async function fetchJson<T>(path: string): Promise<T> {
-  if (cache[path]) return cache[path] as T;
+async function fetchJson<T>(path: string, opts: { rawNames?: boolean } = {}): Promise<T> {
+  const key = opts.rawNames ? `${path}#raw` : path;
+  if (cache[key]) return cache[key] as T;
   const res = await fetch(path);
   if (!res.ok) throw new Error(`Failed to fetch ${path}: ${res.status}`);
-  const data = applyPartyRules((await res.json()) as T);
-  cache[path] = data;
+  let raw = (await res.json()) as T;
+  const namesFile = IS_HINDI && !opts.rawNames ? namesFileFor(path) : null;
+  if (namesFile !== null) raw = localizeData(raw, await loadHindiNames(namesFile));
+  const data = applyPartyRules(raw);
+  cache[key] = data;
   return data;
 }
 
@@ -277,7 +294,8 @@ const FRIENDLY_ALIASES: Record<string, string> = {
 
 export async function findSeatBySlug(rawSlug: string): Promise<RealSeatRecord | null> {
   const slug = FRIENDLY_ALIASES[rawSlug] || rawSlug;
-  const idx = await loadSeatsIndex();
+  // Only the slug and state are needed here, so the big names file is not loaded for a single seat page.
+  const idx = await fetchJson<SeatIndexEntry[]>('/data/seats_index.json', { rawNames: true });
   const exact = idx.find((item) => item.slug === slug);
   if (!exact) return null;
   const bundle = await loadStateBundle(exact.stateSlug);

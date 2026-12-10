@@ -3,6 +3,7 @@
 // party_symbols.json: top 30 parties + Independent, with the ECI-reserved symbol.
 import coloursFile from './party_colours.json';
 import symbolsFile from './party_symbols.json';
+import namesHiFile from './party_names_hi.json';
 
 export interface PartyInfo {
   code: string;
@@ -59,6 +60,8 @@ const FULL_NAMES: Record<string, string> = {
   NOTA: 'None of the Above',
 };
 
+const NAMES_HI: Record<string, string> = (namesHiFile as { names: Record<string, string> }).names;
+
 const UNREADABLE = new Set(['YGATLSIP', 'APNDLK']);
 
 const GREY = '#64748B';
@@ -84,9 +87,9 @@ export function partyInfo(code: string | null | undefined): PartyInfo {
 export function partyShort(code: string | null | undefined, lang: 'en' | 'hi' = 'en'): string {
   const c = normalizePartyCode(code);
   if (c === 'IND') return lang === 'hi' ? 'निर्दलीय' : 'Independent';
-  if (c === 'NOTA') return 'NOTA';
+  if (c === 'NOTA') return lang === 'hi' ? 'नोटा' : 'NOTA';
   const s = SYMBOLS[c];
-  if (lang === 'hi' && s?.hi) return s.hi;
+  if (lang === 'hi' && (s?.hi || NAMES_HI[c])) return s?.hi || NAMES_HI[c];
   // Codes nobody understands get their full name instead.
   if (UNREADABLE.has(c)) return FULL_NAMES[c] || c;
   return c;

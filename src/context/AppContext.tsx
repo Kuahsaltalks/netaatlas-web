@@ -1,7 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiListAlerts, apiToggleAlert } from '../services/api';
+import { PAGE_LANG, type Language } from '../lib/lang';
 
-export type Language = 'en' | 'hi';
+export type { Language };
+
 export type DayMode = 'regular' | 'counting';
 
 export interface WaSharePayload {
@@ -12,7 +14,6 @@ export interface WaSharePayload {
 
 interface AppContextValue {
   lang: Language;
-  setLang: (l: Language) => void;
   dayMode: DayMode;
   setDayMode: (m: DayMode) => void;
   followedSeats: string[];
@@ -29,20 +30,9 @@ interface AppContextValue {
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
-const LANG_STORAGE_KEY = 'netaatlas_lang';
-
-function readInitialLang(): Language {
-  try {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    if (saved === 'hi' || saved === 'en') return saved;
-  } catch {
-    // ignore storage errors
-  }
-  return 'en';
-}
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLangState] = useState<Language>(readInitialLang);
+  const lang = PAGE_LANG; // from the address, never from storage
   const [dayMode, setDayMode] = useState<DayMode>('regular');
   const [followedSeats, setFollowedSeats] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -54,15 +44,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 3200);
-  }, []);
-
-  const setLang = useCallback((nextLang: Language) => {
-    setLangState(nextLang);
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, nextLang);
-    } catch {
-      // ignore storage errors
-    }
   }, []);
 
   useEffect(() => {
@@ -138,7 +119,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         lang,
-        setLang,
         dayMode,
         setDayMode,
         followedSeats,

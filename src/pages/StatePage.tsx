@@ -14,6 +14,7 @@ import {
   StateSummaryMeta,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { matchesText } from '../lib/match';
 import { partyColour, partyShort } from '../data/party';
 import { stateName as stateNameIn } from '../data/stateNamesHi';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
@@ -255,9 +256,7 @@ export const StatePage: React.FC = () => {
     const matchesLevel = levelTab === 'ALL' || s.level === levelTab;
     const matchesQ =
       !q ||
-      s.title.toLowerCase().includes(q) ||
-      s.leaderName.toLowerCase().includes(q) ||
-      s.leaderParty.toLowerCase().includes(q);
+      matchesText(q, [s.title, s.leaderName, s.leaderParty], s.searchEn);
     return matchesLevel && matchesQ;
   });
 
@@ -336,7 +335,7 @@ export const StatePage: React.FC = () => {
       descHi: `${stateName} के सभी वर्तमान लोकसभा सांसद (फॉर्म-26 मामलों सहित) और विधानसभा विधायकों की प्रोफ़ाइल देखें।`,
       ctaEn: `View ${stateName} Leaders`,
       ctaHi: `${stateName} के नेता देखें`,
-      to: `/netas?state=${encodeURIComponent(stateName)}`,
+      to: `/netas?state=${slug}`,
       accent: 'navy',
     },
   ];

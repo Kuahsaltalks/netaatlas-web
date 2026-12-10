@@ -3,11 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Search, Users, Landmark, Award, Scale, MapPinned, RefreshCw, ArrowRight } from 'lucide-react';
 import { loadMlas, loadSansad, RealMLA, RealMP } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { matchesText } from '../lib/match';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 interface UnifiedLeaderCard {
   id: string;
+  searchEn?: string;
   house: 'MP' | 'MLA';
   name: string;
   seat: string;
@@ -191,6 +193,7 @@ export const NetasPage: React.FC = () => {
       year: '2024',
       declaredCases: m.declaredCases,
       hasSeriousDeclared: m.hasSeriousDeclared,
+      searchEn: m.searchEn,
     }));
     const mlaCards: UnifiedLeaderCard[] = mlas.map((a) => ({
       id: a.id,
@@ -204,6 +207,7 @@ export const NetasPage: React.FC = () => {
       color: a.color,
       margin: a.margin,
       year: a.year,
+      searchEn: a.searchEn,
     }));
     return [...mpCards, ...mlaCards];
   }, [mps, mlas]);
@@ -232,12 +236,7 @@ export const NetasPage: React.FC = () => {
       }
       if (casesOnly && !(l.declaredCases && l.declaredCases > 0)) return false;
       if (!q) return true;
-      return (
-        l.name.toLowerCase().includes(q) ||
-        l.seat.toLowerCase().includes(q) ||
-        l.state.toLowerCase().includes(q) ||
-        l.party.toLowerCase().includes(q)
-      );
+      return matchesText(q, [l.name, l.seat, l.state, l.party], l.searchEn);
     });
   }, [allLeaders, houseFilter, resolvedStateFilter, casesOnly, query]);
 
@@ -554,7 +553,7 @@ export const NetasPage: React.FC = () => {
                         {l.name}
                       </div>
                       <div className="text-xs text-[#526176] truncate">
-                        #{l.constituencyNo} {l.seat}, {l.state}
+                        {lang === 'hi' ? 'सीट' : 'Seat'} {l.constituencyNo} · {l.seat}, {l.state}
                       </div>
                     </div>
                     <PartyBadge code={l.party} size={30} showFull={false} className="shrink-0 max-w-[150px]" />

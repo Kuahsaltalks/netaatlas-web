@@ -44,15 +44,16 @@ import {
   StateSummaryMeta,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { partyShort } from '../data/party';
+import { districtName } from '../data/localNamesHi';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 const QUICK_CHIPS = [
-  { label: '306103', query: '306103', matchValues: ['306103'] },
-  { label: 'Bornadi / Bornari', query: 'Bornadi', matchValues: ['bornadi', 'bornari', 'bornadi / bornari'] },
-  { label: 'Kotputli', query: 'Kotputli', matchValues: ['kotputli'] },
-  { label: 'Rae Bareli', query: 'Rae Bareli', matchValues: ['rae bareli', 'raebareli'] },
-  { label: 'Varanasi', query: 'Varanasi', matchValues: ['varanasi'] },
-  { label: 'Andheri', query: 'Andheri', matchValues: ['andheri'] },
+  { label: 'Bornadi / Bornari', labelHi: 'बोरनाडी', query: 'Bornadi', matchValues: ['bornadi', 'bornari', 'bornadi / bornari'] },
+  { label: 'Kotputli', labelHi: 'कोटपूतली', query: 'Kotputli', matchValues: ['kotputli'] },
+  { label: 'Rae Bareli', labelHi: 'रायबरेली', query: 'Rae Bareli', matchValues: ['rae bareli', 'raebareli'] },
+  { label: 'Varanasi', labelHi: 'वाराणसी', query: 'Varanasi', matchValues: ['varanasi'] },
+  { label: 'Andheri', labelHi: 'अंधेरी', query: 'Andheri', matchValues: ['andheri'] },
 ] as const;
 
 const COPY = {
@@ -503,7 +504,7 @@ export const VillagesPage: React.FC = () => {
         score:
           stFilter && seat.stateSlug !== stFilter
             ? 0
-            : scoreFields([seat.title, seat.leader, seat.state, seat.slug, seat.party], terms),
+            : scoreFields([seat.title, seat.leader, seat.state, seat.slug, seat.party, seat.searchEn || ''], terms),
       }))
       .filter((item) => item.score > 0)
       .sort((a, b) => b.score - a.score)
@@ -531,7 +532,7 @@ export const VillagesPage: React.FC = () => {
     if (sansad?.mps) {
       for (const mp of sansad.mps) {
         if (stFilter && mp.stateSlug !== stFilter) continue;
-        const sc = scoreFields([mp.name, mp.seat, mp.state, mp.party], terms);
+        const sc = scoreFields([mp.name, mp.seat, mp.state, mp.party, mp.searchEn || ''], terms);
         if (sc > 0) {
           leaderHitsScored.push({
             score: sc + 15,
@@ -561,7 +562,7 @@ export const VillagesPage: React.FC = () => {
     if (mlasSnap?.mlas) {
       for (const mla of mlasSnap.mlas) {
         if (stFilter && mla.stateSlug !== stFilter) continue;
-        const sc = scoreFields([mla.name, mla.seat, mla.state, mla.party], terms);
+        const sc = scoreFields([mla.name, mla.seat, mla.state, mla.party, mla.searchEn || ''], terms);
         if (sc > 0) {
           leaderHitsScored.push({
             score: sc,
@@ -1138,7 +1139,7 @@ export const VillagesPage: React.FC = () => {
               {translateHouse(leader.house)} {leader.year}
             </span>
             <span className="px-2 py-0.5 rounded-full bg-[#F4EFE6] text-[#13233A]">
-              {leader.party}
+              {partyShort(leader.party, lang)}
             </span>
           </div>
 
@@ -1226,7 +1227,7 @@ export const VillagesPage: React.FC = () => {
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#13233A] break-words">{seat.leader}</span>
             <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-xs font-bold text-[#526176] shrink-0">
-              {seat.party}
+              {partyShort(seat.party, lang)}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular text-[#526176]">
@@ -1329,7 +1330,7 @@ export const VillagesPage: React.FC = () => {
         'अपने राज्य के वर्तमान सांसदों व विधायकों का फॉर्म-26 हलफनामा, शिक्षा व चुनावी अंतर देखें।',
       ctaEn: 'Browse MPs & MLAs',
       ctaHi: 'सांसद व विधायक देखें',
-      to: `/netas${targetStateMeta ? `?state=${encodeURIComponent(targetStateMeta.state)}` : ''}`,
+      to: `/netas${targetStateMeta ? `?state=${targetStateMeta.stateSlug}` : ''}`,
       accent: 'orange',
     },
   ];
@@ -1490,7 +1491,7 @@ export const VillagesPage: React.FC = () => {
                       : 'bg-white/12 hover:bg-white/22 border-white/20 text-white'
                   }`}
                 >
-                  {chip.label}
+                  {lang === 'hi' ? chip.labelHi : chip.label}
                 </button>
               );
             })}
@@ -2045,7 +2046,7 @@ export const VillagesPage: React.FC = () => {
                     <option value="">{c.selectDistrictPrompt}</option>
                     {browseDistricts.map((d) => (
                       <option key={d} value={d}>
-                        {d}
+                        {districtName(d, lang)}
                       </option>
                     ))}
                   </select>

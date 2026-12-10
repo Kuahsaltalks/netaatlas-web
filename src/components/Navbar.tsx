@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { localPath, saveLang, savedLang, twinPath } from '../lib/lang';
 import { translations } from '../i18n/translations';
 import {
   IconHomeCourtyard,
@@ -22,10 +23,13 @@ interface NavLinkItem {
 }
 
 export const Navbar: React.FC = () => {
-  const { lang, setLang, dayMode, setSearchOpen } = useApp();
+  const { lang, dayMode, setSearchOpen } = useApp();
   const t = translations[lang];
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const picked = savedLang();
+  const homeHref = localPath('/', picked || lang);
 
   const navLinks: NavLinkItem[] = [
     { to: '/', label: t.navHome, icon: <IconHomeCourtyard className="w-4 h-4 shrink-0" /> },
@@ -54,9 +58,14 @@ export const Navbar: React.FC = () => {
     <>
       <header className="sticky top-0 z-40 bg-[#FAF8F4]/95 backdrop-blur-md border-b border-[#E5DFD3]">
         <div className="max-w-[1400px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          {/* Logo */}
-          <Link
-            to="/"
+          {/* Logo: opens home in the language the reader last picked */}
+          <a
+            href={homeHref}
+            onClick={(e) => {
+              if (homeHref !== localPath('/', lang) || e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              navigate('/');
+            }}
             className="flex items-center gap-2.5 min-h-[44px] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded-lg"
           >
             <ChunavPlusMark className="w-9 h-9 shrink-0 shadow-2xs rounded-xl" />
@@ -66,7 +75,7 @@ export const Navbar: React.FC = () => {
               </div>
               <div className="text-xs text-[#526176] hidden 2xl:block max-w-[230px] truncate">{t.brandSub}</div>
             </div>
-          </Link>
+          </a>
 
           {/* Desktop Navigation with custom civic icons */}
           <nav
@@ -116,38 +125,50 @@ export const Navbar: React.FC = () => {
               </kbd>
             </button>
 
-            {/* Language Switcher */}
+            {/* Language switch: opens the same page at its other address (/seat/x <-> /hi/seat/x) */}
             <div
               role="group"
               aria-label={lang === 'hi' ? 'भाषा चुनें' : 'Select language'}
               className="flex items-center bg-[#F2EEE7] p-0.5 rounded-xl border border-[#E5DFD3] text-xs font-bold"
             >
-              <button
-                type="button"
-                aria-pressed={lang === 'hi'}
-                onClick={() => setLang('hi')}
-                className={`px-3 py-1.5 min-h-[44px] rounded-lg transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
-                  lang === 'hi' ? 'bg-white text-[#13233A] shadow-2xs' : 'text-[#526176] hover:text-[#13233A]'
-                }`}
-              >
-                हिन्दी
-              </button>
-              <button
-                type="button"
-                aria-pressed={lang === 'en'}
-                onClick={() => setLang('en')}
-                className={`px-3 py-1.5 min-h-[44px] rounded-lg transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
-                  lang === 'en' ? 'bg-white text-[#13233A] shadow-2xs' : 'text-[#526176] hover:text-[#13233A]'
-                }`}
-              >
-                EN
-              </button>
+              {(['hi', 'en'] as const).map((l) => (
+                <a
+                  key={l}
+                  href={twinPath(location.pathname, location.search, location.hash, l)}
+                  hrefLang={l === 'hi' ? 'hi-IN' : 'en-IN'}
+                  lang={l}
+                  aria-current={lang === l ? 'true' : undefined}
+                  onClick={(e) => {
+                    saveLang(l);
+                    if (lang === l) e.preventDefault();
+                  }}
+                  className={`inline-flex items-center px-3 py-1.5 min-h-[44px] rounded-lg transition whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] ${
+                    lang === l ? 'bg-white text-[#13233A] shadow-2xs' : 'text-[#526176] hover:text-[#13233A]'
+                  }`}
+                >
+                  {l === 'hi' ? 'हिन्दी' : 'EN'}
+                </a>
+              ))}
             </div>
           </div>
         </div>
 
         {/* The trust ribbon and the counting-day switch are hidden until counting day (handoff C4).
             Each result shows its own source line instead. */}
+
+        {/* A reader who picked Hindi before but landed on an English page: a link, never an automatic redirect */}
+        {lang === 'en' && picked === 'hi' && (
+          <div className="bg-[#FDF0E9] border-t border-[#E5DFD3] text-center">
+            <a
+              href={twinPath(location.pathname, location.search, location.hash, 'hi')}
+              hrefLang="hi-IN"
+              lang="hi"
+              className="inline-flex items-center min-h-[44px] px-4 text-sm font-bold text-[#A63E14] hover:underline"
+            >
+              यह पेज हिंदी में देखें →
+            </a>
+          </div>
+        )}
 
         {/* Optional Counting Day Strip */}
         {dayMode === 'counting' && (

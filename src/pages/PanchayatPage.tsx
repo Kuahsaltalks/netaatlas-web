@@ -28,6 +28,8 @@ import {
   safeHttpUrl,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { partyShort } from '../data/party';
+import { categoryName, districtName } from '../data/localNamesHi';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
 type StateTab = 'rajasthan' | 'telangana';
@@ -653,7 +655,7 @@ export const PanchayatPage: React.FC = () => {
                 row.category
               )}`}
             >
-              {cleanText(row.category) || c.generalCategory}
+              {categoryName(cleanText(row.category), lang) || c.generalCategory}
             </span>
             <div className="flex items-center gap-1.5">
               {row.unopposed === 1 && (
@@ -672,7 +674,7 @@ export const PanchayatPage: React.FC = () => {
               {row.panchayat}
             </h3>
             <p className="text-xs text-[#526176] mt-0.5 break-words">
-              {row.block} · <strong className="text-[#13233A]">{row.district}</strong>
+              {row.block} · <strong className="text-[#13233A]">{districtName(row.district, lang)}</strong>
             </p>
           </div>
 
@@ -752,7 +754,7 @@ export const PanchayatPage: React.FC = () => {
               to={`/villages?state=${row.state_slug || activeState}&q=${encodeURIComponent(row.district)}`}
               className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] hover:text-[#A63E14] flex items-center justify-between gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
             >
-              <span className="truncate">{c.seeDistrictFunnel(row.district)}</span>
+              <span className="truncate">{c.seeDistrictFunnel(districtName(row.district, lang))}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           )}
@@ -807,7 +809,7 @@ export const PanchayatPage: React.FC = () => {
                 s.category
               )}`}
             >
-              {cleanText(s.category) || c.generalCategory}
+              {categoryName(cleanText(s.category), lang) || c.generalCategory}
             </span>
             <div className="flex items-center gap-1.5">
               {isUnopposed && (
@@ -828,7 +830,7 @@ export const PanchayatPage: React.FC = () => {
               {s.panchayat}
             </h4>
             <p className="text-xs text-[#526176] break-words">
-              {s.block} · <strong className="text-[#13233A]">{s.district}</strong>
+              {s.block} · <strong className="text-[#13233A]">{districtName(s.district, lang)}</strong>
             </p>
           </div>
 
@@ -837,7 +839,7 @@ export const PanchayatPage: React.FC = () => {
               <span className="text-sm font-extrabold text-[#13233A] break-words">{s.winner}</span>
               {s.party && (
                 <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-xs font-bold text-[#526176] shrink-0">
-                  {s.party}
+                  {partyShort(s.party, lang)}
                 </span>
               )}
             </div>
@@ -881,7 +883,7 @@ export const PanchayatPage: React.FC = () => {
               to={`/villages?state=${stateSlug}&q=${encodeURIComponent(s.district)}`}
               className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#FAF8F4] hover:bg-[#FDF0E9] border border-[#E5DFD3] hover:border-[#C8501F] text-xs font-bold text-[#13233A] hover:text-[#A63E14] flex items-center justify-between gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
             >
-              <span className="truncate">{c.seeDistrictFunnel(s.district)}</span>
+              <span className="truncate">{c.seeDistrictFunnel(districtName(s.district, lang))}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           )}
@@ -954,7 +956,7 @@ export const PanchayatPage: React.FC = () => {
       descHi: `${activeStateNameHi} के सांसदों व विधायकों का फॉर्म-26 हलफनामा, शिक्षा व चुनावी रिकॉर्ड देखें।`,
       ctaEn: `View ${activeStateNameEn} Leaders`,
       ctaHi: `${activeStateNameHi} के नेता देखें`,
-      to: `/netas?state=${encodeURIComponent(activeStateNameEn)}`,
+      to: `/netas?state=${activeState}`,
       accent: 'orange',
     },
   ];
@@ -1208,7 +1210,7 @@ export const PanchayatPage: React.FC = () => {
                             : 'bg-[#FAF8F4] text-[#13233A] border-[#E5DFD3] hover:border-[#C8501F]'
                         }`}
                       >
-                        <span>{d.district}</span>
+                        <span>{districtName(d.district, lang)}</span>
                         <span
                           className={`text-xs font-bold ${
                             selected ? 'text-amber-300' : 'text-[#526176]'
@@ -1258,7 +1260,7 @@ export const PanchayatPage: React.FC = () => {
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1 text-xs font-bold text-[#13233A]">
-                          <span className="truncate">{cat.category}</span>
+                          <span className="truncate">{categoryName(cat.category, lang)}</span>
                           <span>{cat.count.toLocaleString('en-IN')}</span>
                         </div>
                         <div className="h-1.5 rounded-full bg-[#E5DFD3] mt-1.5 overflow-hidden">
@@ -1316,7 +1318,7 @@ export const PanchayatPage: React.FC = () => {
                 <option value="">{c.allDistricts}</option>
                 {districtOptions.map((d) => (
                   <option key={d} value={d}>
-                    {d}
+                    {districtName(d, lang)}
                   </option>
                 ))}
               </select>
