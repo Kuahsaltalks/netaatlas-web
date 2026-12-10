@@ -316,8 +316,8 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
         {
           h: '10 December 2026 — votes in 41 assembly seats',
           p: [
-            'For nine states our 2022 and 2023 assembly figures came from candidate lists made before the count was final. We compared them with the Election Commission’s final Statistical Reports. The winner was right everywhere, but vote counts were wrong in 41 seats, 8 of them by more than 1,000 votes. The largest: Dhuri (Punjab) showed a winning margin of 29,707 and the final figure is 58,206; Devadurga (Karnataka) showed 13,234 and the final figure is 34,256. All 41 now show the final numbers.',
-            'The same reports filled what was missing in 11 states: voters on the list and turnout, the sex of each candidate, the full candidate lists of Gujarat and Himachal Pradesh, and the result of Sohiong (Meghalaya).',
+            'For 11 states our 2022 and 2023 assembly figures came from early lists, some made before the count was final. We compared them with the Election Commission’s final Statistical Reports. The winner was right everywhere, but vote counts were wrong in 41 seats, 8 of them by more than 1,000 votes. The largest: Dhuri (Punjab) showed a winning margin of 29,707 and the final figure is 58,206; Devadurga (Karnataka) showed 13,234 and the final figure is 34,256. All 41 now show the final numbers.',
+            'The same reports filled what was missing in these states: voters on the list and turnout, the sex of each candidate, the full candidate lists of Gujarat and Himachal Pradesh, and the result of Sohiong (Meghalaya).',
           ],
         },
         {
@@ -368,8 +368,8 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
         {
           h: '10 दिसंबर 2026 — 41 विधानसभा सीटों के वोट',
           p: [
-            'नौ राज्यों के 2022 और 2023 के हमारे विधानसभा आंकड़े उन सूचियों से आए थे जो गिनती पूरी होने से पहले बनी थीं। हमने उन्हें चुनाव आयोग की अंतिम सांख्यिकी रिपोर्ट से मिलाया। विजेता हर जगह सही था, पर 41 सीटों में वोटों की गिनती गलत थी, 8 सीटों में 1,000 से ज़्यादा वोट का फ़र्क था। सबसे बड़ी गलतियाँ: धूरी (पंजाब) में जीत का अंतर 29,707 दिखता था, अंतिम आंकड़ा 58,206 है; देवदुर्ग (कर्नाटक) में 13,234 दिखता था, अंतिम आंकड़ा 34,256 है। अब सभी 41 सीटों पर अंतिम आंकड़े हैं।',
-            'इन्हीं रिपोर्टों से 11 राज्यों की छूटी हुई जानकारी भी भरी गई: कुल मतदाता और मतदान प्रतिशत, उम्मीदवार महिला हैं या पुरुष, गुजरात और हिमाचल प्रदेश के सभी उम्मीदवारों की सूची, और सोहियोंग (मेघालय) का नतीजा।',
+            '11 राज्यों के 2022 और 2023 के हमारे विधानसभा आंकड़े शुरुआती सूचियों से आए थे, जिनमें से कुछ गिनती पूरी होने से पहले बनी थीं। हमने उन्हें चुनाव आयोग की अंतिम सांख्यिकी रिपोर्ट से मिलाया। विजेता हर जगह सही था, पर 41 सीटों में वोटों की गिनती गलत थी, 8 सीटों में 1,000 से ज़्यादा वोट का फ़र्क था। सबसे बड़ी गलतियाँ: धूरी (पंजाब) में जीत का अंतर 29,707 दिखता था, अंतिम आंकड़ा 58,206 है; देवदुर्ग (कर्नाटक) में 13,234 दिखता था, अंतिम आंकड़ा 34,256 है। अब सभी 41 सीटों पर अंतिम आंकड़े हैं।',
+            'इन्हीं रिपोर्टों से इन राज्यों की छूटी हुई जानकारी भी भरी गई: कुल मतदाता और मतदान प्रतिशत, उम्मीदवार महिला हैं या पुरुष, गुजरात और हिमाचल प्रदेश के सभी उम्मीदवारों की सूची, और सोहियोंग (मेघालय) का नतीजा।',
           ],
         },
         {
