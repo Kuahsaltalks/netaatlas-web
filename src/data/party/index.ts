@@ -32,6 +32,8 @@ const FULL_NAMES: Record<string, string> = {
   APNDLK: 'Apna Dal (Kamerawadi)',
   BSP: 'Bahujan Samaj Party',
   AGP: 'Asom Gana Parishad',
+  ADAL: 'Apna Dal (Soneylal)',
+  ASPKR: 'Aazad Samaj Party (Kanshi Ram)',
   CPI: 'Communist Party of India',
   SAD: 'Shiromani Akali Dal',
   AIMIM: 'All India Majlis-E-Ittehadul Muslimeen',
@@ -45,7 +47,7 @@ const FULL_NAMES: Record<string, string> = {
   MNF: 'Mizo National Front',
   NPF: 'Naga Peoples Front',
   SBSP: 'Suheldev Bharatiya Samaj Party',
-  NISHAD: 'Nishad Party',
+  NISHAD: 'Nirbal Indian Shoshit Hamara Aam Dal',
   'ASP (KR)': 'Aazad Samaj Party (Kanshi Ram)',
   'CPI(ML)L': 'Communist Party of India (Marxist-Leninist) Liberation',
   HAM: 'Hindustani Awam Morcha (Secular)',
@@ -155,6 +157,7 @@ export function neatName(name: string): string {
   return String(name ?? '')
     .split(/(\s+)/)
     .map((w) => {
+      if (/^([A-Z]\.)+[A-Z]?$/.test(w)) return w; // initials like "K.P." stay
       const letters = w.replace(/[^A-Za-z]/g, '');
       if (letters.length >= 2 && letters === letters.toUpperCase()) {
         return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();

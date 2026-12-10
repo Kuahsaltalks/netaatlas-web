@@ -1,4 +1,5 @@
 import { applyPartyRules } from '../data/party';
+import { STATE_NAMES_HI } from '../data/stateNamesHi';
 import { IS_HINDI, loadHindiNames, localizeData, namesFileFor } from './hindiNames';
 export interface MetaSnapshot {
   generatedAt: string;
@@ -292,14 +293,17 @@ const FRIENDLY_ALIASES: Record<string, string> = {
   haldwani: 'ae-2022-uttarakhand-haldwani',
 };
 
+const STATE_SLUGS = Object.keys(STATE_NAMES_HI)
+  .map((n) => n.toLowerCase().replace(/&/g, 'and').replace(/\s+/g, '-'))
+  .sort((a, b) => b.length - a.length);
+
 export async function findSeatBySlug(rawSlug: string): Promise<RealSeatRecord | null> {
   const slug = FRIENDLY_ALIASES[rawSlug] || rawSlug;
-  // Only the slug and state are needed here, so the big names file is not loaded for a single seat page.
-  const idx = await fetchJson<SeatIndexEntry[]>('/data/seats_index.json', { rawNames: true });
-  const exact = idx.find((item) => item.slug === slug);
-  if (!exact) return null;
-  const bundle = await loadStateBundle(exact.stateSlug);
-  return bundle.seats.find((s) => s.slug === exact.slug) || null;
+  // The state is part of the address (ls-2024-uttar-pradesh-varanasi), so only that state's file is loaded.
+  const state = STATE_SLUGS.find((s) => slug.includes(`-${s}-`));
+  if (!state) return null;
+  const bundle = await loadStateBundle(state);
+  return bundle.seats.find((s) => s.slug === slug) || null;
 }
 
 export interface HomeSnapshot {

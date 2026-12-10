@@ -76,8 +76,9 @@ const stateBySlug = Object.fromEntries(states.map((s) => [s.stateSlug, s]));
 
 // ---------- one page = head tags + readable body ----------
 const pages = [];
-function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical }) {
-  pages.push({ lang: LANG, checked: checked(), url, title: fit(60, title), desc: cut(desc, 155), h1, body, crumbs, noindex, canonical });
+// longTitle: the inner pages of phase 2 have agreed titles that may be longer than 60 characters (the important words come first).
+function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, longTitle = false }) {
+  pages.push({ lang: LANG, checked: checked(), url, longTitle, title: longTitle ? title : fit(60, title), desc: cut(desc, 155), h1, body, crumbs, noindex, canonical });
 }
 
 function headTags(p) {
@@ -275,9 +276,16 @@ function build(lang) {
     const who = person(x.leader);
     const pt = party(x.party);
     const w = wonBy(x.margin, ex.sex);
+    const bye = x.slug.includes("-bye-");
+    const bare = place.replace(/\s*\((SC|ST|BL|एससी|एसटी|बीएल)\)$/, "");
     page({
       url: `/seat/${x.slug}`,
-      title: fit(60, `${place} ${x.year}: ${who} (${pt}) ${w}`, `${place} ${x.year}: ${who} ${w}`, tr(`${place} ${x.year} result: ${who}`, `${place} ${x.year} नतीजा: ${who}`)),
+      // S12: "Varanasi Lok Sabha result 2024: Narendra Modi (BJP) won by 1,52,513 votes | Chunav Plus"
+      title:
+        x.level === "Panchayat"
+          ? fit(60, `${place} ${x.year}: ${who} (${pt}) ${w}`, `${place} ${x.year}: ${who} ${w}`, tr(`${place} ${x.year} result: ${who}`, `${place} ${x.year} नतीजा: ${who}`))
+          : tr(`${bare} ${x.level}${bye ? " by-election" : ""} result ${x.year}: ${who} (${pt}) ${w} | Chunav Plus`, `${bare} ${lv}${bye ? " उपचुनाव" : ""} नतीजा ${x.year}: ${who} (${pt}) ${w} | Chunav Plus`),
+      longTitle: x.level !== "Panchayat",
       desc: tr(
         `${place} (${st}) ${lv} ${x.year} result: ${who} of ${pt} ${w}. ${ex.desc || `Seat no. ${x.no}.`} Official source linked.`,
         `${place} (${st}) ${lv} ${x.year} का नतीजा: ${who} (${pt}) ${w}। ${ex.desc || `सीट नंबर ${x.no}।`} सरकारी स्रोत का लिंक साथ में।`
@@ -384,5 +392,5 @@ fs.writeFileSync(
   `# ${BRAND}: search engines and AI answer bots are welcome\nUser-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`
 );
 
-const long = pages.filter((p) => p.title.length > 60 || p.desc.length > 155).length;
+const long = pages.filter((p) => (!p.longTitle && p.title.length > 60) || p.desc.length > 155).length;
 console.log(`make-pages: ${seen.size} pages (${pages.filter((p) => p.lang === "hi").length} Hindi), ${urls.length} in sitemap, ${long} over length limits, site ${SITE}`);
