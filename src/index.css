@@ -134,3 +134,37 @@ body {
     opacity: 1 !important;
   }
 }
+
+/* Display font for big titles and key numbers (phase 2, HP3). Hindi keeps Noto Sans Devanagari. */
+:root {
+  --fd: 'Bricolage Grotesque', 'Noto Sans Devanagari', system-ui, sans-serif;
+}
+
+/* Party badge (phase 2, HP9): white symbol on the solid party colour. */
+.pbd {
+  width: var(--s);
+  height: var(--s);
+  flex: none;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  color: #fff;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 70%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(15, 23, 42, 0.2);
+  font-weight: 800;
+  font-size: max(12px, calc(var(--s) * 0.34));
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.pbd > svg:not(.tabler-icon) {
+  width: 70%;
+  height: 70%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pbd svg .f { fill: currentColor; stroke: none; }
+.pbd svg .k { stroke: var(--c); stroke-width: 0.85; fill: none; }
+.pbd svg .kf { fill: var(--c); stroke: none; }
