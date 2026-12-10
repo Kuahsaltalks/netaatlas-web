@@ -20,6 +20,7 @@ import {
   IconMapPin,
   IconSearch,
   IconShieldCheck,
+  IconUsersGroup,
 } from '@tabler/icons-react';
 import { useApp } from '../context/AppContext';
 import { categoryName, districtName } from '../data/localNamesHi';
@@ -70,14 +71,12 @@ const COPY = {
     lsT: 'Lok Sabha today',
     lsE: '18th Lok Sabha · elected June 2024',
     lsS: 'Who sits in Parliament right now. Tap any party to light up its seats.',
-    jdS: 'seats',
     jdH: 'Jaadui aankda',
     jdE: '· the magic number',
-    jdP: (all: number) => `Seats needed to form the government: half of ${all}, plus one.`,
-    jdF: (p: string, n: number, maj: number) =>
-      n >= maj
-        ? `${p} has ${n}, a majority on its own.`
-        : `${p} has the most, ${n}. No single party has ${maj} on its own, so parties join hands (an alliance) to cross it.`,
+    jdHas: (p: string) => `${p} has`,
+    jdShort: (n: number, maj: number) => (n >= maj ? 'a majority on its own' : `${maj - n} short of ${maj}`),
+    jdW: (p: string, n: number, maj: number) =>
+      n >= maj ? `${p} has ${n}, a majority on its own.` : `${p} is ${maj - n} short, so parties team up to cross ${maj}.`,
     spk: 'Speaker',
     spkT: (mps: number) => `The Speaker’s chair. The Speaker is one of the ${mps} MPs.`,
     mjl: (maj: number) => `${maj} · majority`,
@@ -186,14 +185,12 @@ const COPY = {
     lsT: 'लोकसभा आज',
     lsE: '18वीं लोकसभा · जून 2024 में चुनी गई',
     lsS: 'अभी संसद में कौन बैठा है। किसी भी पार्टी पर टैप करें, उसकी सीटें चमक उठेंगी।',
-    jdS: 'सीटें',
     jdH: 'जादुई आंकड़ा',
     jdE: '· सरकार बनाने का नंबर',
-    jdP: (all: number) => `सरकार बनाने के लिए इतनी सीटें चाहिए: ${all} का आधा, और एक।`,
-    jdF: (p: string, n: number, maj: number) =>
-      n >= maj
-        ? `${p} के पास ${n} सीटें हैं, अपने दम पर बहुमत।`
-        : `सबसे ज़्यादा सीटें ${p} के पास हैं: ${n}। किसी एक पार्टी के पास अपने दम पर ${maj} नहीं हैं, इसलिए पार्टियाँ मिलकर (गठबंधन बनाकर) यह आंकड़ा पार करती हैं।`,
+    jdHas: (p: string) => `${p} के पास`,
+    jdShort: (n: number, maj: number) => (n >= maj ? 'अपने दम पर बहुमत' : `${maj} से ${maj - n} कम`),
+    jdW: (p: string, n: number, maj: number) =>
+      n >= maj ? `${p} के पास ${n} सीटें, अपने दम पर बहुमत।` : `${p} को ${maj - n} सीटें कम हैं, इसलिए पार्टियाँ मिलकर ${maj} पार करती हैं।`,
     spk: 'अध्यक्ष',
     spkT: (mps: number) => `लोकसभा अध्यक्ष की कुर्सी। अध्यक्ष भी ${mps} सांसदों में से एक हैं।`,
     mjl: (maj: number) => `${maj} · बहुमत`,
@@ -1036,6 +1033,55 @@ const Stats: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => 
   );
 };
 
+/* ---------- HP12: Jaadui aankda, the meter ---------- */
+/** A half circle for all the seats: the biggest party's part in its colour, the majority zone in green. */
+const JaaduiMeter: React.FC<{ code: string; n: number; all: number; maj: number; lang: Lang }> = ({ code, n, all, maj, lang }) => {
+  const T = COPY[lang];
+  const p = partyShort(code, lang);
+  const at = (seat: number, r: number) => {
+    const a = Math.PI * (1 - seat / all); // seat 0 is on the far left, the last seat on the far right
+    return { x: r * Math.cos(a), y: -r * Math.sin(a) };
+  };
+  const arc = (from: number, to: number) => {
+    const a = at(from, 1);
+    const b = at(to, 1);
+    return `M${a.x.toFixed(4)} ${a.y.toFixed(4)}A1 1 0 0 1 ${b.x.toFixed(4)} ${b.y.toFixed(4)}`;
+  };
+  const [m1, m2, label] = [at(maj, 0.84), at(maj, 1.17), at(maj, 1.32)];
+  return (
+    <div className="jd">
+      <div className="jdt">
+        {T.jdH} <em>{T.jdE}</em>
+      </div>
+      <div className="gau">
+        <svg viewBox="-1.12 -1.42 2.24 1.46" role="img" aria-label={`${p} ${n} / ${all}, ${maj}`}>
+          <path className="gt" d={arc(0, maj)} />
+          <path className="gz" d={arc(maj, all)} />
+          <path className="gf" d={arc(0, n)} style={{ stroke: partyColour(code) }} />
+          <line className="gk" x1={m1.x} y1={m1.y} x2={m2.x} y2={m2.y} />
+        </svg>
+        <span className="gl" style={{ left: `${(((label.x + 1.12) / 2.24) * 100).toFixed(2)}%`, top: `${(((label.y + 1.42) / 1.46) * 100).toFixed(2)}%` }}>
+          {maj} · {T.jdH}
+        </span>
+        <div className="gc">
+          <small>
+            <PartySymbol code={code} size={22} />
+            {T.jdHas(p)}
+          </small>
+          <b>{n}</b>
+          <span className={n >= maj ? 'ok' : undefined}>{T.jdShort(n, maj)}</span>
+        </div>
+      </div>
+      <p className="jdw">
+        <span className="jdw-ic" aria-hidden="true">
+          <IconUsersGroup size={18} stroke={2} />
+        </span>
+        <span>{T.jdW(p, n, maj)}</span>
+      </p>
+    </div>
+  );
+};
+
 /* ---------- B5: Lok Sabha, MPs on chairs ---------- */
 const SEAT = 0.044;
 const GAP = 0.032; // a small walkway between parties, in radians (HP10)
@@ -1202,26 +1248,7 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
               <IconHandFinger size={21} aria-hidden="true" />
               <span>{T.lsS}</span>
             </p>
-            <div className="jd">
-              <div className="jdn">
-                <b>{maj}</b>
-                <span>{T.jdS}</span>
-              </div>
-              <div className="jdt">
-                <div className="jdh">
-                  {T.jdH} <em>{T.jdE}</em>
-                </div>
-                <p>{T.jdP(all)}</p>
-                <div className="jdb" role="img" aria-label={`${partyShort(lead.code, lang)} ${lead.n} / ${all}, ${maj}`}>
-                  <i style={{ width: `${((lead.n / all) * 100).toFixed(1)}%`, background: partyColour(lead.code) }} />
-                  <s style={{ left: `${((maj / all) * 100).toFixed(2)}%` }} />
-                </div>
-                <p className="jdf">
-                  <PartySymbol code={lead.code} size={24} />
-                  <span>{T.jdF(partyShort(lead.code, lang), lead.n, maj)}</span>
-                </p>
-              </div>
-            </div>
+            <JaaduiMeter code={lead.code} n={lead.n} all={all} maj={maj} lang={lang} />
           </div>
           <div>
             <div className={`fig ${focus ? 'f' : ''}`} ref={figRef} onMouseLeave={() => setHover(null)}>

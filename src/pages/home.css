@@ -113,18 +113,25 @@
 .hp .lsl h2 { font-family: var(--fd); font-size: clamp(34px, 4vw, 52px); line-height: 1.02; letter-spacing: -0.03em; margin: 0 0 12px; font-weight: 800; }
 .hp .lss { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: #334155; font-size: 16.5px; font-weight: 500; }
 .hp .lss svg { color: var(--sa); flex: none; margin-top: 2px; }
-/* HP8: the Jaadui aankda box */
-.hp .jd { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; margin: 20px 0 4px; padding: 16px 18px; border-radius: 18px; background: linear-gradient(135deg, #fff7ed, #ffedd5); border: 1px solid #fed7aa; }
-.hp .jdn { text-align: center; padding-right: 16px; border-right: 1px solid #fed7aa; }
-.hp .jdn b { display: block; font-family: var(--fd); font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; color: #c2410c; }
-.hp .jdn span { display: block; font-size: 12.5px; font-weight: 700; color: #9a3412; margin-top: 2px; }
-.hp .jdh { font-family: var(--fd); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
-.hp .jdh em { font-style: normal; font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif; font-weight: 600; font-size: 14px; color: #9a3412; }
-.hp .jdt p { margin: 3px 0 0; font-size: 14.5px; color: #57534e; line-height: 1.45; }
-.hp .jdb { position: relative; height: 10px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px #fed7aa; margin: 12px 0 8px; }
-.hp .jdb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
-.hp .jdb s { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
-.hp .jdt .jdf { display: flex; gap: 8px; align-items: center; font-size: 14px; color: #334155; }
+/* HP12: the Jaadui aankda meter */
+.hp .jd { margin: 22px 0 4px; padding: 18px 20px; border-radius: 20px; background: linear-gradient(135deg, #fff7ed, #ffedd5); border: 1px solid #fed7aa; }
+.hp .jdt { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; font-family: var(--fd); font-size: 20px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+.hp .jdt em { font-style: normal; font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0; color: #9a3412; }
+.hp .gau { position: relative; max-width: 320px; margin: 10px auto 0; }
+.hp .gau > svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* only the meter's own drawing: the party badge inside it is an SVG too */
+.hp .gau > svg path { fill: none; stroke-width: 0.17; }
+.hp .gau > svg .gt { stroke: #fff; }
+.hp .gau > svg .gz { stroke: #bbf7d0; }
+.hp .gau > svg .gk { stroke: var(--ink); stroke-width: 0.03; stroke-linecap: round; }
+.hp .gl { position: absolute; transform: translate(-50%, -50%); font-size: 13px; font-weight: 800; background: var(--ink); color: #fff; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+.hp .gc { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; }
+.hp .gc small { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: #7c2d12; }
+.hp .gc b { display: block; font-family: var(--fd); font-size: 48px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.hp .gc > span { display: block; font-size: 14px; font-weight: 700; color: #b91c1c; }
+.hp .gc > span.ok { color: #15803d; }
+.hp .jdw { display: flex; gap: 10px; align-items: center; margin: 14px 0 0; font-size: 14.5px; font-weight: 600; color: #334155; line-height: 1.4; }
+.hp .jdw-ic { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #c2410c; box-shadow: 0 0 0 1px #fed7aa; }
 .hp .fig { position: relative; aspect-ratio: 2 / 1.08; margin: 46px 0 6px; }
 .hp .fig svg.hemi { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .hp .fig use { transform-box: fill-box; transform-origin: 50% 100%; transform: translateY(-30%) scale(0); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.2) var(--d, 0ms), opacity 0.25s; cursor: pointer; }
@@ -241,9 +248,7 @@
   .hp .st-ic { width: 40px; height: 40px; }
   .hp .ey { font-size: clamp(13px, 3.95vw, 15px); gap: 8px; padding: 5px 12px 5px 5px; margin-bottom: 16px; text-wrap: balance; }
   .hp .ey-ic { width: 26px; height: 26px; }
-  .hp .jd { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .hp .jdn { display: flex; align-items: baseline; gap: 8px; border-right: 0; padding-right: 0; text-align: left; }
-  .hp .jdn b { font-size: 40px; }
+  .hp .jd { padding: 16px; }
   .hp .lgd { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .hp .lg { padding: 6px 10px 8px 6px; gap: 8px; font-size: 14px; }
   .hp .lg .nm { white-space: normal; line-height: 1.2; }
@@ -255,6 +260,9 @@
   .hp .dr { grid-template-columns: 90px minmax(0, 1fr) 46px; }
   .hp .filter, .hp .filter input { width: 100%; }
   .hp .credit { display: none; }
+}
+@media (max-width: 340px) {
+  .hp .gc b { font-size: 36px; } /* very small phones: the number stays clear of the 272 mark */
 }
 @media (prefers-reduced-motion: reduce) {
   .hp *, .hp *::before, .hp *::after { animation: none !important; transition: none !important; }
