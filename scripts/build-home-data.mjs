@@ -14,7 +14,7 @@ const seats = read('seats_index.json');
 const statesSummary = read('states_summary.json');
 const local = read('local_elections_highlights.json');
 
-const SS_ALIASES = { 'ShivSena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', 'Shiv Sena (Uddhav Balasaheb Thackeray)': 'SS(UBT)' };
+const SS_ALIASES = { 'ShivSena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', 'Shiv Sena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', NPEP: 'NPP' };
 const partyOf = (p) => SS_ALIASES[p] || p;
 const marginNum = (m) => {
   const n = Number(String(m ?? '').replace(/[^0-9]/g, ''));

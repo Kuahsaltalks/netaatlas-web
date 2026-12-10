@@ -1,845 +1,455 @@
+// MP list (phase 2, tasks M1-M9): all sitting Lok Sabha MPs, who they are, and every one of them findable.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
-  MessageCircle,
-  Copy,
-  Search,
-  ArrowRight,
-  AlertCircle,
-  CheckCircle2,
-  RefreshCw,
-} from 'lucide-react';
-import { loadSansad, SansadSnapshot } from '../services/dataLoader';
-import { PartyBadge, PartySymbol } from '../components/PartyBadge';
+  IconArmchair,
+  IconBrandWhatsapp,
+  IconCalendarUser,
+  IconChevronDown,
+  IconFileText,
+  IconListNumbers,
+  IconScale,
+  IconSchool,
+  IconSparkles,
+  IconUserCircle,
+  IconWoman,
+} from '@tabler/icons-react';
+import { CaseRow, Crumbs, PageMessage, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
+import { BandSearch, MoreButton, PersonCard, RemoveChip, Select, Tile, findPerson, useChoices, useListView } from '../components/PeopleList';
 import { useApp } from '../context/AppContext';
-import { matchesText } from '../lib/match';
 import { partyShort } from '../data/party';
-import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
+import { checkedDate, num, ordinal, pageUrl, pct1, toNum } from '../lib/seats';
+import { loadSansad, safeHttpUrl, type RealMP, type SansadSnapshot } from '../services/dataLoader';
+import './inner.css';
 
-const COPY = {
+type Flag = 'women' | 'first' | 'cases' | 'grad';
+const ORD_HI = ['', 'पहली', 'दूसरी', 'तीसरी', 'चौथी', 'पाँचवीं', 'छठी', 'सातवीं', 'आठवीं', 'नौवीं', 'दसवीं'];
+
+const T = {
   en: {
-    breadcrumbHome: 'Home',
-    breadcrumbIndia: 'India',
-    breadcrumbCurrent: 'Sansad MP List',
-    eyebrow: '18th Lok Sabha • Live Official Snapshot',
-    title: 'India MP List (Sansad)',
-    subtitle: (sitting: number, vacant: number) =>
-      `All ${sitting} sitting Lok Sabha MPs synced from Parliament of India (sansad.in) and joined with 2024 ECI Form-20 vote shares & margins; ${vacant} seats currently vacant.`,
-    shareWa: 'Share on WhatsApp',
-    copyLink: 'Copy link',
-    linkCopied: 'Sansad directory link copied!',
-    waTitle: 'India 18th Lok Sabha MP List — Chunav Plus',
-    waStatus: (sitting: number, vacant: number) => `${sitting} Sitting MPs • ${vacant} Vacant Seats`,
-    waMargin: '272 Majority Mark (of 543)',
-    tallyHeading: (sitting: number, total: number) =>
-      `Party-wise Seat Tally (${sitting} Sitting · ${total} Strength)`,
-    tallySub: 'Click any party below to filter MPs. Majority mark: 272 of 543.',
-    majorityBadge: '272 Majority',
-    verifiedSnapshot: 'Verified Snapshot',
-    allChip: (sitting: number) => `All (${sitting})`,
-    vacantLabel: 'Vacant',
-    vacantHeading: (count: number) => `Vacant Lok Sabha Seats (${count})`,
-    winner2024: '2024 Winner:',
-    searchPlaceholder: (sitting: number) =>
-      `Search any of ${sitting} MPs, constituency, or state...`,
-    allStates: (count: number) => `All States (${count})`,
-    allParties: 'All Parties',
-    cardsView: 'Cards',
-    tableView: 'Table',
-    showingPrefix: 'Showing',
-    ofWord: 'of',
-    sittingMpsSuffix: 'sitting MPs',
-    clearFilters: 'Clear filters',
-    loadingText: 'Loading sitting MP records...',
-    errorText: 'Unable to load the Sansad MP snapshot. Please try again.',
-    retryBtn: 'Retry',
-    emptyText: 'No sitting MPs matched your search or filter selection.',
-    termSingular: 'Term',
-    termPlural: 'Terms',
-    marginLabel: 'Margin',
-    voteShareLabel: 'Vote Share',
-    turnoutLabel: 'Turnout',
-    votesLabel: 'Votes',
-    mpProfile: 'MP Profile →',
-    seatResult: 'Seat Result',
-    colPc: 'Seat no.',
-    seatNo: (n: number) => `Seat ${n}`,
-    colMp: 'Member of Parliament',
-    colSeatState: 'Constituency & State',
-    colParty: 'Party',
-    colVotes: 'Votes',
-    colMargin: 'Margin',
-    colSeat: 'Seat',
-    viewSeat: 'View →',
-    scrollHint: 'Swipe table horizontally to see all columns →',
-    loadMore: 'Load 60 more',
-    showAll: (count: number) => `Show all ${count}`,
-    funnelGuideEn:
-      'Tap any party chip to filter MPs, then open an MP’s profile for Form 26 court cases or click their constituency to see every candidate’s votes.',
-    funnelGuideHi:
-      'नीचे किसी दल या राज्य पर क्लिक करके सांसद फ़िल्टर करें — फिर फॉर्म-26 मामले देखने के लिए सांसद प्रोफ़ाइल या पूरे वोट देखने के लिए सीट खोलें।',
+    india: 'India',
+    crumb: 'Lok Sabha MPs',
+    kick: (n: number, v: number) => `18th Lok Sabha · ${n} MPs · ${v} seat${v === 1 ? '' : 's'} vacant`,
+    h1: 'Your MPs in the Lok Sabha',
+    ph: 'Find your MP: name, seat or state',
+    who: (p: string, s: string) => (p && s ? `Who are the ${p} MPs from ${s}` : s ? `Who are the MPs from ${s}` : p ? `Who are the ${p} MPs` : 'Who are our MPs'),
+    whoS: 'Tap a box or a bar to see those MPs.',
+    tiles: { women: 'Women', first: 'First time in Lok Sabha', cases: 'Declared a court case', grad: 'Graduate or more' } as Record<Flag, string>,
+    age: 'Age',
+    ageS: (a: string, y: number, o: number) => `Average ${a} · youngest ${y} · oldest ${o}`,
+    st: 'State',
+    allSt: 'All states',
+    pt: 'Party',
+    allP: 'All parties',
+    so: 'Sort',
+    sorts: { seat: 'State and seat', name: 'Name A–Z', big: 'Biggest win', close: 'Closest win', young: 'Youngest first', old: 'Oldest first', terms: 'Most terms' } as Record<string, string>,
+    cnt: (a: number, b: number) => (
+      <>
+        <b>{num(b)}</b> MP{b === 1 ? '' : 's'}
+        {a < b ? ` · showing ${a}` : ''}
+      </>
+    ),
+    none: 'No MP matches. Check the spelling, or remove a filter.',
+    share: 'Share this list',
+    ageV: (a: number) => `Age ${a}`,
+    term: (n: number) => `${ordinal(n)} term`,
+    noC: 'No cases declared',
+    nC: (n: number) => `${n} case${n > 1 ? 's' : ''} declared`,
+    won: (m: number) => `won by ${num(m)}`,
+    uo: 'won unopposed',
+    edu: 'Education',
+    work: 'Work',
+    vs: 'Vote share',
+    to: 'Turnout',
+    casesT: 'Court cases',
+    casesS: 'as declared by the MP',
+    fine: 'A pending case is not a conviction.',
+    moreC: (n: number) => `See the other ${n} case${n > 1 ? 's' : ''}`,
+    full: 'Full result',
+    prof: 'Full profile',
+    doc: 'Source document (PDF)',
+    vacT: 'Vacant seats',
+    vacS: (p: string, n: string) => `Last MP: ${n} (${p})`,
+    src: 'Parliament of India (sansad.in) · Election Commission of India (Form-20) · court cases as declared in sworn affidavits (ADR summary)',
+    lbl: { '': 'All Lok Sabha MPs', women: 'Women MPs', first: 'First-time MPs', cases: 'MPs who declared a court case', grad: 'MPs who are graduates or more' } as Record<string, string>,
+    from: (s: string) => ` from ${s}`,
+    title: (n: number) => `All ${n} Lok Sabha MPs: seat, party, age and declared cases | Chunav Plus`,
+    loading: 'Loading the MPs…',
+    err: 'The list could not be loaded',
+    errS: 'Please check your internet and try again.',
+    retry: 'Try again',
   },
   hi: {
-    breadcrumbHome: 'होम',
-    breadcrumbIndia: 'भारत',
-    breadcrumbCurrent: 'संसद (सांसद सूची)',
-    eyebrow: '18वीं लोकसभा • आधिकारिक स्नैपशॉट',
-    title: 'भारत की लोकसभा — सभी वर्तमान सांसद',
-    subtitle: (sitting: number, vacant: number) =>
-      `भारत की संसद (sansad.in) और 2024 ECI फॉर्म-20 के मत प्रतिशत व जीत अंतर के साथ सभी ${sitting} वर्तमान लोकसभा सांसद; वर्तमान में ${vacant} सीटें रिक्त हैं।`,
-    shareWa: 'व्हाट्सएप पर साझा करें',
-    copyLink: 'लिंक कॉपी करें',
-    linkCopied: 'संसद निर्देशिका लिंक कॉपी किया गया!',
-    waTitle: 'भारत 18वीं लोकसभा सांसद सूची — Chunav Plus',
-    waStatus: (sitting: number, vacant: number) => `${sitting} वर्तमान सांसद • ${vacant} रिक्त सीटें`,
-    waMargin: '272 बहुमत का आंकड़ा (कुल 543)',
-    tallyHeading: (sitting: number, total: number) =>
-      `दल-वार सीट तालिका (${sitting} वर्तमान · ${total} कुल सदस्य)`,
-    tallySub: 'सांसद फ़िल्टर करने के लिए नीचे किसी भी दल पर क्लिक करें। बहुमत: 543 में से 272।',
-    majorityBadge: '272 बहुमत',
-    verifiedSnapshot: 'सत्यापित स्नैपशॉट',
-    allChip: (sitting: number) => `सभी (${sitting})`,
-    vacantLabel: 'रिक्त',
-    vacantHeading: (count: number) => `रिक्त लोकसभा सीटें (${count})`,
-    winner2024: '2024 विजेता:',
-    searchPlaceholder: (sitting: number) =>
-      `सभी ${sitting} सांसद, निर्वाचन क्षेत्र या राज्य खोजें...`,
-    allStates: (count: number) => `सभी राज्य (${count})`,
-    allParties: 'सभी दल',
-    cardsView: 'कार्ड',
-    tableView: 'तालिका',
-    showingPrefix: 'दिखाए जा रहे हैं',
-    ofWord: 'में से',
-    sittingMpsSuffix: 'वर्तमान सांसद',
-    clearFilters: 'फ़िल्टर हटाएँ',
-    loadingText: 'वर्तमान सांसद रिकॉर्ड लोड हो रहे हैं...',
-    errorText: 'संसद सांसद डेटा लोड नहीं हो सका। कृपया पुनः प्रयास करें।',
-    retryBtn: 'पुनः प्रयास करें',
-    emptyText: 'आपकी खोज या फ़िल्टर से कोई सांसद नहीं मिला।',
-    termSingular: 'कार्यकाल',
-    termPlural: 'कार्यकाल',
-    marginLabel: 'जीत अंतर',
-    voteShareLabel: 'वोट शेयर',
-    turnoutLabel: 'मतदान',
-    votesLabel: 'मत',
-    mpProfile: 'सांसद प्रोफ़ाइल →',
-    seatResult: 'सीट परिणाम',
-    colPc: 'सीट नं.',
-    seatNo: (n: number) => `सीट ${n}`,
-    colMp: 'सांसद',
-    colSeatState: 'निर्वाचन क्षेत्र व राज्य',
-    colParty: 'दल',
-    colVotes: 'मत',
-    colMargin: 'जीत अंतर',
-    colSeat: 'सीट',
-    viewSeat: 'देखें →',
-    scrollHint: 'सभी कॉलम देखने के लिए तालिका दाएँ-बाएँ स्क्रॉल करें →',
-    loadMore: '60 और दिखाएँ',
-    showAll: (count: number) => `सभी ${count} दिखाएँ`,
-    funnelGuideEn:
-      'Tap any party chip to filter MPs, then open an MP’s profile for Form 26 court cases or click their constituency to see every candidate’s votes.',
-    funnelGuideHi:
-      'नीचे किसी दल या राज्य पर क्लिक करके सांसद फ़िल्टर करें — फिर फॉर्म-26 मामले देखने के लिए सांसद प्रोफ़ाइल या पूरे वोट देखने के लिए सीट खोलें।',
+    india: 'भारत',
+    crumb: 'लोकसभा सांसद',
+    kick: (n: number, v: number) => `18वीं लोकसभा · ${n} सांसद · ${v} ${v === 1 ? 'सीट' : 'सीटें'} खाली`,
+    h1: 'लोकसभा में आपके सांसद',
+    ph: 'अपना सांसद खोजें: नाम, सीट या राज्य',
+    who: (p: string, s: string) => (p && s ? `${s} में ${p} के सांसद कौन हैं` : s ? `${s} के सांसद कौन हैं` : p ? `${p} के सांसद कौन हैं` : 'हमारे सांसद कौन हैं'),
+    whoS: 'किसी डिब्बे या पट्टी पर टैप करें, वे सांसद दिखेंगे।',
+    tiles: { women: 'महिलाएँ', first: 'पहली बार लोकसभा में', cases: 'कोर्ट केस बताया', grad: 'स्नातक या ज़्यादा पढ़े' } as Record<Flag, string>,
+    age: 'उम्र',
+    ageS: (a: string, y: number, o: number) => `औसत ${a} · सबसे कम ${y} · सबसे ज़्यादा ${o}`,
+    st: 'राज्य',
+    allSt: 'सभी राज्य',
+    pt: 'पार्टी',
+    allP: 'सभी पार्टियाँ',
+    so: 'क्रम',
+    sorts: { seat: 'राज्य और सीट', name: 'नाम के क्रम से', big: 'सबसे बड़ी जीत', close: 'सबसे करीबी जीत', young: 'सबसे कम उम्र पहले', old: 'सबसे ज़्यादा उम्र पहले', terms: 'सबसे ज़्यादा बार जीते' } as Record<string, string>,
+    cnt: (a: number, b: number) => (
+      <>
+        <b>{num(b)}</b> सांसद{a < b ? ` · ${a} दिखा रहे` : ''}
+      </>
+    ),
+    none: 'कोई सांसद नहीं मिला। स्पेलिंग जाँचें या कोई फ़िल्टर हटाएँ।',
+    share: 'यह सूची भेजें',
+    ageV: (a: number) => `उम्र ${a}`,
+    term: (n: number) => `${ORD_HI[n] || `${n}वीं`} बार`,
+    noC: 'कोई केस नहीं बताया',
+    nC: (n: number) => `${n} केस बताए`,
+    won: (m: number) => `${num(m)} वोट से जीत`,
+    uo: 'निर्विरोध जीत',
+    edu: 'पढ़ाई',
+    work: 'काम',
+    vs: 'वोट हिस्सा',
+    to: 'मतदान',
+    casesT: 'कोर्ट केस',
+    casesS: 'सांसद के अपने हलफ़नामे के अनुसार',
+    fine: 'लंबित केस का मतलब सज़ा नहीं है।',
+    moreC: (n: number) => `बाकी ${n} केस देखें`,
+    full: 'पूरा नतीजा',
+    prof: 'पूरी प्रोफ़ाइल',
+    doc: 'असली दस्तावेज़ (PDF)',
+    vacT: 'खाली सीटें',
+    vacS: (p: string, n: string) => `पिछले सांसद: ${n} (${p})`,
+    src: 'भारत की संसद (sansad.in) · भारत निर्वाचन आयोग (फ़ॉर्म-20) · कोर्ट केस शपथ-पत्र के अनुसार (ADR सारांश)',
+    lbl: { '': 'लोकसभा के सभी सांसद', women: 'महिला सांसद', first: 'पहली बार के सांसद', cases: 'कोर्ट केस बताने वाले सांसद', grad: 'स्नातक या ज़्यादा पढ़े सांसद' } as Record<string, string>,
+    from: (s: string) => ` · ${s}`,
+    title: (n: number) => `लोकसभा के सभी ${n} सांसद: सीट, पार्टी, उम्र और बताए गए केस | Chunav Plus`,
+    loading: 'सांसदों की सूची लोड हो रही है…',
+    err: 'सूची लोड नहीं हो सकी',
+    errS: 'अपना इंटरनेट देखें और दोबारा कोशिश करें।',
+    retry: 'दोबारा कोशिश करें',
   },
-} as const;
+};
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || 'MP';
-}
+type Row = RealMP & { mg: number | null; uo: boolean; grad: boolean; woman: boolean; seatN: string; res: string; stateEn?: string; seatEn?: string; qualificationEn?: string };
+
+const GRAD = new Set(['Graduate', 'Post Graduate', 'Professional Post Graduate', 'Doctorate', 'Professional Graduate']);
+const FLAGS: Record<Flag, { test: (m: Row) => boolean; colour: string; icon: typeof IconScale }> = {
+  women: { test: (m) => m.woman, colour: '#BE185D', icon: IconWoman },
+  first: { test: (m) => m.noOfTerms === 1, colour: '#0891B2', icon: IconSparkles },
+  cases: { test: (m) => (m.declaredCases || 0) > 0, colour: '#B45309', icon: IconScale },
+  grad: { test: (m) => m.grad, colour: '#4338CA', icon: IconSchool },
+};
+const BINS: [number, number, string][] = [
+  [0, 34, '25–34'],
+  [35, 44, '35–44'],
+  [45, 54, '45–54'],
+  [55, 64, '55–64'],
+  [65, 74, '65–74'],
+  [75, 200, '75+'],
+];
+const bySeat = (a: Row, b: Row) => a.state.localeCompare(b.state) || a.constituencyNo - b.constituencyNo;
+const SORTS: Record<string, (a: Row, b: Row) => number> = {
+  seat: bySeat,
+  name: (a, b) => a.name.localeCompare(b.name),
+  big: (a, b) => (b.mg ?? -1) - (a.mg ?? -1),
+  close: (a, b) => (a.mg ?? 1e9) - (b.mg ?? 1e9),
+  young: (a, b) => (a.age || 999) - (b.age || 999),
+  old: (a, b) => (b.age || 0) - (a.age || 0),
+  terms: (a, b) => b.noOfTerms - a.noOfTerms || (a.age || 0) - (b.age || 0),
+};
 
 export const SansadPage: React.FC = () => {
-  const { setWaPayload, showToast, lang } = useApp();
-  const t = COPY[lang === 'hi' ? 'hi' : 'en'];
-  const [searchParams, setSearchParams] = useSearchParams();
-
+  const { lang } = useApp();
+  const t = T[lang];
   const [data, setData] = useState<SansadSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [query, setQuery] = useState('');
-  const [stateFilter, setStateFilter] = useState(() => (searchParams.get('state') || '').trim() || 'ALL');
-  const [partyFilter, setPartyFilter] = useState(() => (searchParams.get('party') || '').trim() || 'ALL');
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
-  const [limit, setLimit] = useState(36);
-
-  const fetchSansad = useCallback((isAlive: () => boolean) => {
-    setLoading(true);
-    setError(false);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
     loadSansad()
-      .then((res) => {
-        if (!isAlive()) return;
-        setData(res);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!isAlive()) return;
-        setError(true);
-        setLoading(false);
-      });
+      .then(setData)
+      .catch(() => setFailed(true));
   }, []);
+  useEffect(load, [load]);
 
-  useEffect(() => {
-    let alive = true;
-    fetchSansad(() => alive);
-    return () => {
-      alive = false;
-    };
-  }, [fetchSansad]);
+  const rows = useMemo<Row[]>(
+    () =>
+      (data?.mps || []).map((m) => ({
+        ...m,
+        mg: toNum(m.margin),
+        uo: /unopposed|निर्विरोध/i.test(m.margin),
+        grad: GRAD.has((m as Row).qualificationEn || m.qualification),
+        woman: m.gender === 'Female' || m.gender === 'महिला',
+        seatN: m.seat.replace(/\s*\((SC|ST|एससी|एसटी)\)$/, ''),
+        res: (m.seat.match(/\((SC|ST|एससी|एसटी)\)$/) || [])[1] || '',
+      })),
+    [data]
+  );
+  const view = useListView({
+    state: (v) => rows.some((m) => m.stateSlug === v),
+    party: (v) => rows.some((m) => m.party === v),
+    f: (v) => Object.hasOwn(FLAGS, v),
+    age: (v) => /^[0-5]$/.test(v),
+    sort: (v) => v !== 'seat' && Object.hasOwn(SORTS, v),
+    q: (v) => v.length <= 80,
+  }, rows.length > 0);
+  const state = view.get('state');
+  const party = view.get('party');
+  const flag = view.get('f') as Flag | '';
+  const ageBin = view.get('age');
+  const sort = view.get('sort') || 'seat';
+  const q = view.get('q');
+  const { states, parties } = useChoices(rows, state, party);
+  const base = useMemo(() => rows.filter((m) => (!state || m.stateSlug === state) && (!party || m.party === party)), [rows, state, party]);
+  const list = useMemo(() => {
+    let xs = base;
+    if (flag) xs = xs.filter(FLAGS[flag].test);
+    if (ageBin) xs = xs.filter((m) => (m.age || 0) >= BINS[+ageBin][0] && (m.age || 0) <= BINS[+ageBin][1]);
+    if (q) xs = xs.filter((m) => findPerson(q, m));
+    return [...xs].sort(SORTS[sort]);
+  }, [base, flag, ageBin, q, sort]);
+  const go = useGo(rows.length ? `${state}|${party}` : null);
+  usePageTitle(rows.length ? t.title(rows.length) : null);
 
-  useEffect(() => {
-    const p = (searchParams.get('party') || '').trim();
-    const st = (searchParams.get('state') || '').trim();
-    setPartyFilter(p || 'ALL');
-    setStateFilter(st || 'ALL');
-    setLimit(36);
-  }, [searchParams]);
-
-  const mps = data?.mps || [];
-  const parties = data?.parties || [];
-  const vacantSeats = data?.vacantSeats || [];
-  const sittingCount = data?.totalSitting ?? 540;
-  const vacantCount = data?.vacantCount ?? 3;
-  const totalStrength = sittingCount + vacantCount || 543;
-  const majorityPct = (272 / totalStrength) * 100;
-  const statesList = Array.from(new Set(mps.map((m) => m.state))).sort();
-
-  const resolvedStateFilter = useMemo(() => {
-    if (stateFilter === 'ALL') return 'ALL';
-    const low = stateFilter.trim().toLowerCase();
-    const match = mps.find(
-      (m) => m.state.toLowerCase() === low || m.stateSlug === low
+  if (failed) {
+    return (
+      <PageMessage title={t.err} text={t.errS}>
+        <button type="button" className="btn" onClick={load}>
+          {t.retry}
+        </button>
+      </PageMessage>
     );
-    return match ? match.state : stateFilter;
-  }, [stateFilter, mps]);
+  }
 
-  const resolvedPartyFilter = useMemo(() => {
-    if (partyFilter === 'ALL') return 'ALL';
-    const low = partyFilter.trim().toLowerCase();
-    const match = parties.find((p) => p.code.toLowerCase() === low);
-    return match ? match.code : partyFilter;
-  }, [partyFilter, parties]);
+  if (!data) {
+    return (
+      <div className="ip">
+        <section className="head lst">
+          <div className="wrap">
+            <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb }]} />
+            <p className="kick">{t.loading}</p>
+            <h1>{t.h1}</h1>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
-  const filtered = mps.filter((m) => {
-    const q = query.trim().toLowerCase();
-    const matchesQ =
-      !q || matchesText(q, [m.name, m.seat, m.state, m.party, partyShort(m.party, lang === 'hi' ? 'hi' : 'en')], m.searchEn);
-    const matchesState =
-      resolvedStateFilter === 'ALL' ||
-      m.state.toLowerCase() === resolvedStateFilter.toLowerCase() ||
-      m.stateSlug === resolvedStateFilter.toLowerCase();
-    const matchesParty =
-      resolvedPartyFilter === 'ALL' ||
-      m.party.toLowerCase() === resolvedPartyFilter.toLowerCase();
-    return matchesQ && matchesState && matchesParty;
-  });
+  const ages = base.map((m) => m.age || 0).filter(Boolean);
+  const bins = BINS.map(([a, b]) => ages.filter((x) => x >= a && x <= b).length);
+  const top = Math.max(1, ...bins);
+  const stName = states.find(([s]) => s === state)?.[1].replace(/ \(\d+\)$/, '') || '';
+  const pName = party ? partyShort(party, lang) : '';
+  const part = list.slice(0, view.shown);
 
-  const visibleMps = filtered.slice(0, limit);
-
-  const clearAllFilters = () => {
-    setStateFilter('ALL');
-    setPartyFilter('ALL');
-    setQuery('');
-    setLimit(36);
-    if (searchParams.toString()) {
-      setSearchParams({}, { replace: true });
-    }
-  };
-
-  const sansadNextStepCards: FunnelDestinationCard[] = [
-    {
-      badgeEn: 'FORM 26 AFFIDAVITS',
-      badgeHi: 'फॉर्म 26 हलफनामे',
-      titleEn: 'MPs with Declared Court Cases',
-      titleHi: 'घोषित मामलों वाले लोकसभा सांसद देखें',
-      descEn:
-        'Filter sitting Lok Sabha MPs who declared pending or convicted cases in their sworn ECI Form 26 affidavits.',
-      descHi:
-        'उन वर्तमान सांसदों की सूची देखें जिन्होंने अपने फॉर्म-26 शपथपत्र में लंबित या निर्णीत मामले घोषित किए हैं।',
-      ctaEn: 'Inspect Affidavit Disclosures',
-      ctaHi: 'घोषित मामले देखें',
-      to: '/netas?cases=true',
-      accent: 'orange',
-    },
-    {
-      badgeEn: '31 STATE ASSEMBLIES',
-      badgeHi: '31 राज्य विधानसभाएँ',
-      titleEn: 'Explore State Assembly & Map Archive',
-      titleHi: 'राज्य विधानसभा चुनाव और भारत मानचित्र देखें',
-      descEn:
-        'Switch from Parliament to any State Vidhan Sabha, explore the interactive India map, or test the seat-transfer simulator.',
-      descHi:
-        'संसद से राज्यों की विधानसभाओं, भारत के इंटरैक्टिव मानचित्र और ऐतिहासिक आम चुनाव आंकड़ों पर जाएँ।',
-      ctaEn: 'Open Elections Archive',
-      ctaHi: 'चुनाव अभिलेखागार खोलें',
-      to: '/elections',
-      accent: 'navy',
-    },
-    {
-      badgeEn: 'VILLAGE & PINCODE',
-      badgeHi: 'गाँव व पिनकोड खोज',
-      titleEn: 'Find Your Village, MLA & MP Seat',
-      titleHi: 'अपने गाँव से विधायक व सांसद की सीट खोजें',
-      descEn:
-        'Enter your village, Gram Panchayat, or 6-digit pincode to jump directly to your local MLA and Lok Sabha MP seat.',
-      descHi:
-        'अपने गाँव, ग्राम पंचायत या पिनकोड से सीधे अपने विधायक व सांसद की सीट का पूरा रिकॉर्ड खोलें।',
-      ctaEn: 'Open Village Lookup',
-      ctaHi: 'गाँव खोज खोलें',
-      to: '/villages',
-      accent: 'green',
-    },
-  ];
-
-  const livePath =
-    typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/sansad';
-  const liveUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${livePath}`
-      : 'https://chunavplus.com/sansad';
-
-  const handleCopyUrl = () => {
-    navigator.clipboard?.writeText(liveUrl);
-    showToast(t.linkCopied);
-  };
+  // The message says what this list is, with its link.
+  const qs = new URLSearchParams();
+  for (const k of ['state', 'party', 'f', 'age', 'sort', 'q']) if (view.get(k)) qs.set(k, view.get(k));
+  const listUrl = `${pageUrl('/sansad')}${qs.toString() ? `?${qs}` : ''}`;
+  const label = `${t.lbl[flag]}${stName ? t.from(stName) : ''}${pName ? ` (${pName})` : ''}${ageBin ? ` · ${t.age} ${BINS[+ageBin][2]}` : ''}${q ? ` · “${q}”` : ''}`;
 
   return (
-    <div className="space-y-8 pb-12 min-w-0">
-      <section className="relative bg-[#13233A] text-white overflow-hidden">
-        <div className="absolute inset-0">
-          <img
-            src="/images/sansad-banner.jpg"
-            alt="Parliament House Samvidhan Sadan"
-            className="w-full h-full object-cover object-right opacity-80"
-          />
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(90deg, rgba(19,35,58,0.97) 0%, rgba(19,35,58,0.88) 55%, rgba(19,35,58,0.35) 100%)',
-            }}
-          />
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-5">
-          <div className="text-xs text-slate-300 flex items-center gap-2">
-            <Link to="/" className="inline-flex items-center min-h-[44px] hover:text-white">
-              {t.breadcrumbHome}
-            </Link>
-            <span>/</span>
-            <span>{t.breadcrumbIndia}</span>
-            <span>/</span>
-            <span className="text-amber-300 font-semibold">{t.breadcrumbCurrent}</span>
-          </div>
-
-          <div className="max-w-2xl space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#F5A56D]">{t.eyebrow}</div>
-            <h1 className="font-editorial text-[1.85rem] sm:text-[2.6rem] font-bold leading-[1.14] tracking-[-0.028em]">{t.title}</h1>
-            <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-              {t.subtitle(sittingCount, vacantCount)}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              onClick={() =>
-                setWaPayload({
-                  title: t.waTitle,
-                  url: liveUrl,
-                  summary: `${t.waStatus(sittingCount, vacantCount)}\n${parties
-                    .slice(0, 6)
-                    .map((p) => `${partyShort(p.code, lang)} ${p.seats}`)
-                    .join(' · ')}\n${t.waMargin}\nSource: sansad.in & ECI 2024 Statistical Report`,
-                })
-              }
-              className="inline-flex items-center gap-2 px-4 min-h-[44px] py-2 rounded-xl bg-[#128C7E] hover:bg-[#0f766a] text-white text-xs font-bold transition shadow-sm"
-            >
-              <MessageCircle className="w-4 h-4" />
-              {t.shareWa}
-            </button>
-            <button
-              onClick={handleCopyUrl}
-              className="inline-flex items-center gap-2 px-4 min-h-[44px] py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold backdrop-blur transition"
-            >
-              <Copy className="w-3.5 h-3.5" />
-              {t.copyLink}
-            </button>
-            <Link
-              to="/netas?house=MP&cases=true"
-              className="inline-flex items-center gap-2 px-4 min-h-[44px] py-2 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs font-bold transition shadow-sm"
-            >
-              {lang === 'hi' ? 'केस व फॉर्म-26 से फ़िल्टर करें →' : 'Filter by Criminal Cases & Affidavits →'}
-            </Link>
-          </div>
+    <div className={`ip ${go ? 'go' : ''}`}>
+      {/* M1 */}
+      <section className="head lst">
+        <div className="wrap">
+          <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb }]} />
+          <p className="kick">{t.kick(rows.length, data.vacantSeats.length)}</p>
+          <h1>{t.h1}</h1>
+          <BandSearch value={q} label={t.ph} onChange={(v) => view.set({ q: v })} />
         </div>
       </section>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8 min-w-0">
-        <CivicFunnelHeader
-          currentDepth={2}
-          trail={[
-            { labelEn: 'Home', labelHi: 'होम', to: '/' },
-            { labelEn: '18th Lok Sabha (Sansad)', labelHi: '18वीं लोकसभा (संसद)' },
-          ]}
-          guideEn={t.funnelGuideEn}
-          guideHi={t.funnelGuideHi}
-        />
-
-        {/* Party-Wise Stacked Bar */}
-        <section className="bg-white border border-[#E5DFD3] rounded-2xl p-5 sm:p-6 shadow-xs space-y-5 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-editorial text-2xl font-semibold text-[#13233A]">
-                {t.tallyHeading(sittingCount, totalStrength)}
-              </h2>
-              <p className="text-xs text-[#526176]">{t.tallySub}</p>
-            </div>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0E7A57]">
-              <CheckCircle2 className="w-3.5 h-3.5" /> {data?.generatedAt || t.verifiedSnapshot}
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="relative h-5 text-xs font-bold text-[#13233A] tabular">
-              <span
-                className="absolute -translate-x-1/2 whitespace-nowrap px-1.5 py-0.5 rounded bg-[#F4EFE6] border border-[#E5DFD3]"
-                style={{ left: `${majorityPct}%` }}
-              >
-                {t.majorityBadge}
-              </span>
-            </div>
-            {/* The bar only shows the split; the party chips below are the tap targets (44 px). */}
-            <div className="relative h-7 rounded-xl overflow-hidden flex bg-[#F4EFE6] border border-[#E5DFD3]" aria-hidden="true">
-              {parties.map((p) => (
-                <span
-                  key={p.code}
-                  title={`${p.code}: ${p.seats}`}
-                  style={{ width: `${(p.seats / totalStrength) * 100}%`, backgroundColor: p.color }}
-                  className="h-full border-r border-white/25 last:border-r-0"
+      <div className="wrap">
+        {/* M2 */}
+        <section className="card who">
+          <h2 className="t">{t.who(pName, stName)}</h2>
+          <p className="sub">{t.whoS}</p>
+          <div className="wgrid">
+            <div className="tiles">
+              {(Object.keys(FLAGS) as Flag[]).map((k) => (
+                <Tile
+                  key={k}
+                  icon={FLAGS[k].icon}
+                  label={t.tiles[k]}
+                  colour={FLAGS[k].colour}
+                  n={base.filter(FLAGS[k].test).length}
+                  of={base.length}
+                  on={flag === k}
+                  onClick={() => view.set({ f: flag === k ? '' : k })}
                 />
               ))}
-              {vacantCount > 0 && (
-                <div
-                  title={`${t.vacantLabel}: ${vacantCount}`}
-                  style={{ width: `${(vacantCount / totalStrength) * 100}%` }}
-                  className="h-full bg-[#CBD5E1]"
-                />
-              )}
-              <div
-                className="absolute top-0 bottom-0 w-0.5 bg-[#13233A] z-10 pointer-events-none"
-                style={{ left: `${majorityPct}%` }}
-                title={t.majorityBadge}
-              />
             </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2 text-xs tabular">
-            <button
-              onClick={() => {
-                setPartyFilter('ALL');
-                setLimit(36);
-              }}
-              className={`px-3 min-h-[44px] py-1.5 rounded-full border font-semibold transition inline-flex items-center ${
-                partyFilter === 'ALL'
-                  ? 'bg-[#13233A] text-white border-[#13233A]'
-                  : 'bg-[#FAF8F4] text-[#526176] border-[#E5DFD3]'
-              }`}
-            >
-              {t.allChip(sittingCount)}
-            </button>
-            {parties.slice(0, 18).map((p) => (
-              <button
-                key={p.code}
-                onClick={() => {
-                  setPartyFilter(resolvedPartyFilter === p.code ? 'ALL' : p.code);
-                  setLimit(36);
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 min-h-[44px] py-1.5 rounded-full border font-semibold transition ${
-                  resolvedPartyFilter === p.code
-                    ? 'bg-[#13233A] text-white border-[#13233A]'
-                    : 'bg-[#FAF8F4] text-[#13233A] border-[#E5DFD3] hover:border-[#13233A]'
-                }`}
-              >
-                <PartySymbol code={p.code} size={22} />
-                <span>{partyShort(p.code, lang)}</span>
-                <strong className="opacity-80">{p.seats}</strong>
-              </button>
-            ))}
-            {vacantCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-3 min-h-[44px] py-1.5 rounded-full border border-[#E5DFD3] bg-[#F8FAFC] text-[#526176] font-semibold">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#CBD5E1] shrink-0" />
-                <span>{t.vacantLabel}</span>
-                <strong>{vacantCount}</strong>
+            <div className="agec">
+              <span className="lab">
+                <IconCalendarUser size={19} aria-hidden="true" />
+                {t.age}
               </span>
-            )}
+              <p>{ages.length ? t.ageS((ages.reduce((a, b) => a + b, 0) / ages.length).toFixed(1), Math.min(...ages), Math.max(...ages)) : '—'}</p>
+              <div className="bars">
+                {BINS.map(([, , name], i) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={ageBin === String(i)}
+                    aria-label={`${t.age} ${name}: ${bins[i]}`}
+                    onClick={() => view.set({ age: ageBin === String(i) ? '' : String(i) })}
+                  >
+                    <b>{bins[i]}</b>
+                    <i style={{ ['--h' as string]: `${Math.max(bins[i] ? 3 : 0, (bins[i] / top) * 100).toFixed(1)}%`, ['--d' as string]: `${i * 80}ms` }} />
+                    <small>{name}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Vacant Seats Transparency Block */}
-        {vacantSeats.length > 0 && (
-          <section className="bg-white border border-[#E5DFD3] rounded-2xl p-5 sm:p-6 shadow-xs space-y-4 min-w-0">
-            <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-[#13233A]">
-              {t.vacantHeading(vacantSeats.length)}
-            </h2>
-            <div className="grid md:grid-cols-3 gap-4 min-w-0">
-              {vacantSeats.map((v) => (
-                <Link
-                  key={v.seatSlug}
-                  to={`/seat/${v.seatSlug}`}
-                  className="min-w-0 p-4 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] hover:border-[#C8501F] space-y-1.5 transition"
-                >
-                  <div className="text-xs font-bold text-[#13233A] flex items-center gap-1.5 min-w-0">
-                    <AlertCircle className="w-4 h-4 text-[#C8501F] shrink-0" />
-                    <span className="truncate">
-                      {t.seatNo(v.constituencyNo)} · {v.seat}
+        {/* M3, M4 */}
+        <div className="flt">
+          <Select id="mp-st" label={t.st} value={state} options={[['', t.allSt], ...states]} onChange={(v) => view.set({ state: v })} />
+          <Select id="mp-pt" label={t.pt} value={party} options={[['', t.allP], ...parties]} onChange={(v) => view.set({ party: v })} />
+          <Select id="mp-so" label={t.so} value={sort} options={Object.entries(t.sorts)} onChange={(v) => view.set({ sort: v === 'seat' ? '' : v })} />
+        </div>
+        <div className="bar2">
+          <p className="cnt" aria-live="polite">
+            {t.cnt(part.length, list.length)}
+          </p>
+          <div className="chipsr">
+            {flag && <RemoveChip label={t.tiles[flag]} onClick={() => view.set({ f: '' })} />}
+            {ageBin && <RemoveChip label={`${t.age} ${BINS[+ageBin][2]}`} onClick={() => view.set({ age: '' })} />}
+            {q && <RemoveChip label={`“${q}”`} onClick={() => view.set({ q: '' })} />}
+          </div>
+          <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(`${label}: ${list.length} — ${listUrl}`)}`} target="_blank" rel="noopener noreferrer">
+            <IconBrandWhatsapp size={20} aria-hidden="true" />
+            {t.share}
+          </a>
+        </div>
+
+        {/* M5 */}
+        <ul className="plist">
+          {part.map((m) => {
+            const one = (m.seatEn || m.seat).toLowerCase().replace(/&/g, 'and') === (m.stateEn || m.state).toLowerCase();
+            const cases = m.cases || [];
+            const pdf = safeHttpUrl(m.affidavitUrl);
+            return (
+              <PersonCard
+                key={m.id}
+                name={m.name}
+                party={m.party}
+                line={one ? m.state : `${m.seatN}${m.res ? ` (${m.res})` : ''} · ${m.state}`}
+                tags={
+                  <>
+                    {m.age ? <span className="f">{t.ageV(m.age)}</span> : null}
+                    <span className="f">{t.term(m.noOfTerms)}</span>
+                    <span className={`f ${m.declaredCases ? 'warnb' : 'okb'}`}>
+                      <IconScale size={14} aria-hidden="true" />
+                      {m.declaredCases ? t.nC(m.declaredCases) : t.noC}
                     </span>
-                  </div>
-                  <div className="text-xs text-[#526176] truncate">{v.state}</div>
-                  <div className="text-xs text-[#526176] pt-1 border-t border-[#E5DFD3]">
-                    {t.winner2024} <strong>{v.formerMember}</strong> ({partyShort(v.formerParty, lang)})
-                  </div>
-                </Link>
+                    {(m.uo || m.mg !== null) && <span className="f">{m.uo ? t.uo : t.won(m.mg!)}</span>}
+                  </>
+                }
+              >
+                {() => (
+                  <>
+                    <dl>
+                      <Field label={t.edu} value={m.qualification} />
+                      <Field label={t.work} value={m.profession} />
+                      <Field label={t.vs} value={toNum(m.voteShare) !== null ? `${pct1(toNum(m.voteShare)!)}%` : ''} />
+                      <Field label={t.to} value={toNum(m.turnout) !== null ? `${pct1(toNum(m.turnout)!)}%` : ''} />
+                    </dl>
+                    {cases.length > 0 && (
+                      <>
+                        <p className="chh">
+                          {t.casesT} <small>({t.casesS})</small>
+                        </p>
+                        <ul className="cases">
+                          {cases.slice(0, 3).map((k, i) => (
+                            <CaseRow key={i} k={k} />
+                          ))}
+                        </ul>
+                        {cases.length > 3 && (
+                          <details className="allc">
+                            <summary>
+                              <IconChevronDown size={16} aria-hidden="true" />
+                              {t.moreC(cases.length - 3)}
+                            </summary>
+                            <ul className="cases">
+                              {cases.slice(3).map((k, i) => (
+                                <CaseRow key={i} k={k} />
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+                        <p className="fine">{t.fine}</p>
+                      </>
+                    )}
+                    <div className="docs">
+                      {m.seatSlug && (
+                        <Link className="doc" to={`/seat/${m.seatSlug}`}>
+                          <IconListNumbers size={19} aria-hidden="true" />
+                          {t.full} →
+                        </Link>
+                      )}
+                      <Link className="doc" to={`/neta/${m.id}`}>
+                        <IconUserCircle size={19} aria-hidden="true" />
+                        {t.prof}
+                      </Link>
+                      {pdf && (
+                        <a className="doc" href={pdf} target="_blank" rel="noopener noreferrer">
+                          <IconFileText size={19} aria-hidden="true" />
+                          {t.doc}
+                        </a>
+                      )}
+                    </div>
+                  </>
+                )}
+              </PersonCard>
+            );
+          })}
+          {!part.length && <li className="none">{t.none}</li>}
+        </ul>
+        <MoreButton left={list.length - part.length} onClick={view.showMore} />
+
+        {/* M6 */}
+        {data.vacantSeats.length > 0 && (
+          <section className="sec">
+            <h2>
+              {t.vacT} ({data.vacantSeats.length})
+            </h2>
+            <ul className="vac">
+              {data.vacantSeats.map((v) => (
+                <li key={v.seatSlug}>
+                  <Link to={`/seat/${v.seatSlug}`}>
+                    <IconArmchair size={26} aria-hidden="true" />
+                    <span>
+                      <b>
+                        {v.seat} · {v.state}
+                      </b>
+                      <small>{t.vacS(partyShort(v.formerParty, lang), v.formerMember)}</small>
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
-        {/* Filter & Search Bar */}
-        <section className="space-y-4 min-w-0">
-          <div className="bg-white border border-[#E5DFD3] rounded-2xl p-4 flex flex-wrap items-center gap-3 shadow-xs">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-4 h-4 text-[#526176] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setLimit(36);
-                }}
-                placeholder={t.searchPlaceholder(sittingCount)}
-                className="w-full min-h-[44px] pl-9 pr-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs sm:text-sm focus:outline-none focus:border-[#C8501F]"
-              />
-            </div>
-
-            <select
-              value={resolvedStateFilter}
-              onChange={(e) => {
-                setStateFilter(e.target.value);
-                setLimit(36);
-              }}
-              aria-label={t.allStates(statesList.length)}
-              className="max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs font-semibold text-[#13233A]"
-            >
-              <option value="ALL">{t.allStates(statesList.length)}</option>
-              {statesList.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={resolvedPartyFilter}
-              onChange={(e) => {
-                setPartyFilter(e.target.value);
-                setLimit(36);
-              }}
-              aria-label={t.allParties}
-              className="max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] text-xs font-semibold text-[#13233A]"
-            >
-              <option value="ALL">{t.allParties}</option>
-              {parties.map((p) => (
-                <option key={p.code} value={p.code}>
-                  {partyShort(p.code, lang === 'hi' ? 'hi' : 'en')} ({p.seats})
-                </option>
-              ))}
-            </select>
-
-            <div className="flex items-center p-0.5 rounded-lg bg-[#F4EFE6] border border-[#E5DFD3] text-xs font-semibold">
-              <button
-                onClick={() => setViewMode('cards')}
-                className={`px-3 min-h-[44px] py-1.5 rounded-md transition ${
-                  viewMode === 'cards' ? 'bg-white text-[#13233A] shadow-2xs' : 'text-[#526176]'
-                }`}
-              >
-                {t.cardsView}
-              </button>
-              <button
-                onClick={() => setViewMode('table')}
-                className={`px-3 min-h-[44px] py-1.5 rounded-md transition ${
-                  viewMode === 'table' ? 'bg-white text-[#13233A] shadow-2xs' : 'text-[#526176]'
-                }`}
-              >
-                {t.tableView}
-              </button>
-            </div>
+        {/* M7 */}
+                  <div style={{ marginTop: 28 }}>
+            <SourceLine name={t.src} href="https://sansad.in/ls/members" checked={checkedDate(data.generatedAt)} />
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#526176] px-1">
-            <span>
-              {t.showingPrefix} <strong className="text-[#13233A]">{visibleMps.length}</strong> {t.ofWord}{' '}
-              <strong className="text-[#13233A]">{filtered.length}</strong> {t.sittingMpsSuffix}
-            </span>
-            {(resolvedStateFilter !== 'ALL' || resolvedPartyFilter !== 'ALL' || query) && (
-              <button
-                onClick={clearAllFilters}
-                className="min-h-[44px] px-2 font-bold text-[#C8501F] hover:underline"
-              >
-                {t.clearFilters}
-              </button>
-            )}
-          </div>
-
-          {loading ? (
-            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center text-sm text-[#526176]">
-              {t.loadingText}
-            </div>
-          ) : error ? (
-            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center space-y-3">
-              <p className="text-sm text-[#526176]">{t.errorText}</p>
-              <button
-                onClick={() => fetchSansad(() => true)}
-                className="inline-flex items-center gap-1.5 px-4 min-h-[44px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                {t.retryBtn}
-              </button>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="bg-white border border-[#E5DFD3] rounded-2xl p-8 text-center space-y-3">
-              <p className="text-sm text-[#526176]">{t.emptyText}</p>
-              <button
-                onClick={clearAllFilters}
-                className="inline-flex items-center px-4 min-h-[44px] py-2 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
-              >
-                {t.clearFilters}
-              </button>
-            </div>
-          ) : viewMode === 'cards' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 min-w-0">
-              {visibleMps.map((m) => (
-                <div
-                  key={m.id}
-                  className="min-w-0 bg-white border border-[#E5DFD3] rounded-2xl p-5 space-y-3.5 hover:shadow-md transition"
-                  style={{ borderLeft: `4px solid ${m.color}` }}
-                >
-                  <div className="flex items-start justify-between gap-2 min-w-0">
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[#526176] tabular truncate">
-                        {m.constituencyNo ? `${t.seatNo(m.constituencyNo)} · ` : ''}
-                        {m.state}
-                      </div>
-                      {m.seatSlug ? (
-                        <Link
-                          to={`/seat/${m.seatSlug}`}
-                          className="font-bold text-sm text-[#13233A] hover:text-[#C8501F] hover:underline flex items-center min-h-[44px] truncate"
-                        >
-                          {m.seat}
-                        </Link>
-                      ) : (
-                        <span className="font-bold text-sm text-[#13233A] block truncate">{m.seat}</span>
-                      )}
-                    </div>
-                    <span
-                      title={m.party}
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F4EFE6] text-xs font-bold text-[#13233A] shrink-0 max-w-[135px] truncate"
-                    >
-                      <PartySymbol code={m.party} size={22} />
-                      <span className="truncate">{partyShort(m.party, lang)}</span>
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className="w-11 h-11 rounded-full flex items-center justify-center font-extrabold text-sm text-white shrink-0"
-                      style={{ backgroundColor: m.color }}
-                    >
-                      {getInitials(m.name)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        to={`/neta/${m.id}`}
-                        className="font-editorial text-lg font-semibold text-[#13233A] hover:text-[#C8501F] flex items-center min-h-[44px] truncate"
-                      >
-                        {m.name}
-                      </Link>
-                      <div className="text-xs text-[#526176] truncate">
-                        {m.noOfTerms} {m.noOfTerms === 1 ? t.termSingular : t.termPlural} · {m.profession}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#E5DFD3] text-xs tabular">
-                    <div className="min-w-0">
-                      <div className="text-[#526176]">{t.marginLabel}</div>
-                      <div className="font-bold text-[#0E7A57] truncate">{m.margin || '—'}</div>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[#526176]">{t.voteShareLabel}</div>
-                      <div className="font-bold text-[#13233A] truncate">{m.voteShare || '—'}</div>
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[#526176]">{t.turnoutLabel}</div>
-                      <div className="font-bold text-[#13233A] truncate">{m.turnout || '—'}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1 text-xs font-bold gap-2">
-                    <Link
-                      to={`/neta/${m.id}`}
-                      className="text-[#13233A] hover:underline inline-flex items-center min-h-[44px]"
-                    >
-                      {t.mpProfile}
-                    </Link>
-                    {m.seatSlug && (
-                      <Link
-                        to={`/seat/${m.seatSlug}`}
-                        className="text-[#C8501F] hover:underline inline-flex items-center gap-1 min-h-[44px]"
-                      >
-                        {t.seatResult} <ArrowRight className="w-3 h-3" />
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="bg-white border border-[#E5DFD3] rounded-2xl overflow-hidden shadow-xs min-w-0">
-              {/* Mobile clean stacked view — zero horizontal clipping on 390px */}
-              <div className="sm:hidden divide-y divide-[#E5DFD3]">
-                {visibleMps.map((m) => (
-                  <div key={m.id} className="p-4 space-y-2.5 min-w-0">
-                    <div className="flex items-start justify-between gap-2 min-w-0">
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-mono text-[#526176] truncate">
-                          {t.seatNo(m.constituencyNo)} · {m.seat}, {m.state}
-                        </div>
-                        <Link
-                          to={`/neta/${m.id}`}
-                          className="font-bold text-sm text-[#13233A] hover:text-[#C8501F] flex items-center min-h-[44px] truncate"
-                        >
-                          {m.name}
-                        </Link>
-                      </div>
-                      <span
-                        title={m.party}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#F4EFE6] text-xs font-bold shrink-0 max-w-[130px] truncate"
-                      >
-                        <PartySymbol code={m.party} size={22} />
-                        <span className="truncate">{partyShort(m.party, lang)}</span>
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs tabular pt-1 border-t border-[#E5DFD3]/70">
-                      <div>
-                        <span className="text-[#526176]">{t.votesLabel}: </span>
-                        <span className="font-mono font-semibold text-[#13233A]">{m.votes ?? '—'}</span>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[#526176]">{t.marginLabel}: </span>
-                        <span className="font-semibold text-[#0E7A57]">{m.margin || '—'}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 text-xs font-bold">
-                      <Link
-                        to={`/neta/${m.id}`}
-                        className="inline-flex items-center min-h-[44px] px-3 rounded-lg bg-[#FAF8F4] border border-[#E5DFD3] text-[#13233A]"
-                      >
-                        {t.mpProfile}
-                      </Link>
-                      {m.seatSlug && (
-                        <Link
-                          to={`/seat/${m.seatSlug}`}
-                          className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-lg bg-[#FDF0E9] text-[#C8501F]"
-                        >
-                          {t.seatResult} <ArrowRight className="w-3 h-3" />
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Desktop & Tablet Table */}
-              <div className="hidden sm:block min-w-0">
-                <div className="md:hidden px-4 py-2 bg-[#FAF8F4] border-b border-[#E5DFD3] text-xs font-semibold text-[#526176]">
-                  {t.scrollHint}
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm tabular">
-                    <thead className="bg-[#F4EFE6] border-b border-[#E5DFD3] text-xs uppercase text-[#526176]">
-                      <tr>
-                        <th className="px-4 py-3 font-bold">{t.colPc}</th>
-                        <th className="px-4 py-3 font-bold">{t.colMp}</th>
-                        <th className="px-4 py-3 font-bold">{t.colSeatState}</th>
-                        <th className="px-4 py-3 font-bold">{t.colParty}</th>
-                        <th className="px-4 py-3 font-bold text-right">{t.colVotes}</th>
-                        <th className="px-4 py-3 font-bold text-right">{t.colMargin}</th>
-                        <th className="px-4 py-3 font-bold text-right">{t.colSeat}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E5DFD3]">
-                      {visibleMps.map((m) => (
-                        <tr key={m.id} className="hover:bg-[#FAF8F4] transition">
-                          <td className="px-4 py-3 font-mono text-xs text-[#526176]">{m.constituencyNo}</td>
-                          <td className="px-4 py-3 font-bold">
-                            <Link to={`/neta/${m.id}`} className="hover:text-[#C8501F] inline-flex items-center min-h-[44px]">
-                              {m.name}
-                            </Link>
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="font-semibold text-xs">{m.seat}</div>
-                            <div className="text-xs text-[#526176]">{m.state}</div>
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#F4EFE6] text-xs font-bold">
-                              <PartySymbol code={m.party} size={22} />
-                              {partyShort(m.party, lang)}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-right font-mono text-xs">{m.votes ?? '—'}</td>
-                          <td className="px-4 py-3 text-right font-semibold text-[#0E7A57] text-xs">
-                            {m.margin || '—'}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            {m.seatSlug && (
-                              <Link
-                                to={`/seat/${m.seatSlug}`}
-                                className="inline-flex items-center justify-end min-h-[44px] px-2 text-xs font-bold text-[#C8501F] hover:underline"
-                              >
-                                {t.viewSeat}
-                              </Link>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {!loading && !error && visibleMps.length < filtered.length && (
-            <div className="flex flex-wrap justify-center gap-3 pt-2">
-              <button
-                onClick={() => setLimit((l) => l + 60)}
-                className="px-5 min-h-[44px] py-2.5 rounded-xl bg-white border border-[#E5DFD3] hover:border-[#13233A] text-xs font-bold text-[#13233A] transition"
-              >
-                {t.loadMore}
-              </button>
-              <button
-                onClick={() => setLimit(filtered.length)}
-                className="px-5 min-h-[44px] py-2.5 rounded-xl bg-[#13233A] text-white text-xs font-bold hover:bg-[#1E3352] transition"
-              >
-                {t.showAll(filtered.length)}
-              </button>
-            </div>
-          )}
-        </section>
-
-        <CivicNextStepsSection cards={sansadNextStepCards} />
       </div>
     </div>
   );
 };
+
+/** A field is left out when it is blank in the data. */
+export const Field: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) =>
+  value && value !== '—' ? (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  ) : null;

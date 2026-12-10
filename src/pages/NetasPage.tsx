@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Users, Landmark, Award, Scale, MapPinned, RefreshCw, ArrowRight } from 'lucide-react';
 import { loadMlas, loadSansad, RealMLA, RealMP } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
@@ -118,6 +118,7 @@ function parseCasesParam(raw: string | null): boolean {
 }
 
 export const NetasPage: React.FC = () => {
+  const navigate = useNavigate();
   const { lang } = useApp();
   const t = COPY[lang === 'hi' ? 'hi' : 'en'];
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -360,6 +361,10 @@ export const NetasPage: React.FC = () => {
                   key={h}
                   type="button"
                   onClick={() => {
+                    if (h === 'MLA') {
+                      navigate('/vidhayak'); // MLAs have their own page now (MLA-A10)
+                      return;
+                    }
                     setHouseFilter(h);
                     if (h !== 'MP') setCasesOnly(false);
                     setLimit(48);
@@ -559,7 +564,7 @@ export const NetasPage: React.FC = () => {
                     <PartyBadge code={l.party} size={30} showFull={false} className="shrink-0 max-w-[150px]" />
                   </div>
                   <div className="pt-2 border-t border-[#E5DFD3]/70 flex items-center justify-between gap-2 text-xs font-bold text-[#C8501F] min-w-0">
-                    <span className="truncate">{t.viewCardHint}</span>
+                    <span className="truncate">{l.house === 'MLA' ? (lang === 'hi' ? 'प्रोफ़ाइल देखें' : 'View profile') : t.viewCardHint}</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition" aria-hidden="true" />
                   </div>
                 </Link>

@@ -41,8 +41,8 @@ export const Navbar: React.FC = () => {
     },
     { to: '/panchayat', label: t.navPanchayat, icon: <IconPanchayatCircle className="w-4 h-4 shrink-0" /> },
     { to: '/sansad', label: t.navSansad, icon: <IconSansadDome className="w-4 h-4 shrink-0" /> },
+    { to: '/vidhayak', label: t.navNetas, icon: <IconPoliticianLeaders className="w-4 h-4 shrink-0" /> },
     { to: '/elections', label: t.navElections, icon: <IconPoliticianElection className="w-4 h-4 shrink-0" /> },
-    { to: '/netas', label: t.navNetas, icon: <IconPoliticianLeaders className="w-4 h-4 shrink-0" /> },
     { to: '/methodology', label: t.navMethod, icon: <IconSourcesSeal className="w-4 h-4 shrink-0" /> },
   ];
 
@@ -310,7 +310,7 @@ export const Navbar: React.FC = () => {
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen((prev) => !prev)}
           className={`flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[44px] rounded-xl ${
-            mobileMenuOpen || isActive('/elections') || isActive('/netas') || isActive('/methodology')
+            mobileMenuOpen || isActive('/elections') || isActive('/vidhayak') || isActive('/netas') || isActive('/methodology')
               ? 'text-[#C8501F]'
               : 'text-[#526176]'
           }`}

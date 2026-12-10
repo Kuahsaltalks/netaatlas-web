@@ -22,11 +22,10 @@ import {
   IconUsers,
 } from '@tabler/icons-react';
 import { PartySymbol } from '../components/PartyBadge';
-import { Crumbs, PageMessage, ShareRow, SourceLine, TenPeople, useGo, usePageTitle } from '../components/InnerParts';
+import { CaseRow, Crumbs, PageMessage, ShareRow, SourceLine, TenPeople, useGo, usePageTitle } from '../components/InnerParts';
 import { useApp } from '../context/AppContext';
 import { partyColour, partyShort } from '../data/party';
 import { stateName } from '../data/stateNamesHi';
-import type { Language } from '../lib/lang';
 import {
   checkedDate,
   initials,
@@ -47,7 +46,6 @@ import {
   loadSansad,
   loadStateBundle,
   safeHttpUrl,
-  type AffidavitCase,
   type RealCandidate,
   type RealMP,
   type RealSeatRecord,
@@ -114,14 +112,10 @@ const T = {
     ser: 'Some are serious charges',
     conv: (n: number) => `${n} conviction${n > 1 ? 's' : ''} declared`,
     see: (n: number) => `See the ${n} case${n > 1 ? 's' : ''}`,
-    pend: 'Pending',
-    chg: 'charges framed',
-    noChg: 'charges not framed',
-    convd: 'Convicted',
-    ord: 'order dated',
     fine: 'A pending case is not a conviction.',
     doc: 'See the source document (PDF)',
     prof: 'Full profile',
+    all: (l: Level, s: string) => `All ${l === 'Lok Sabha' ? 'MPs' : 'MLAs'} from ${s}`,
     mla: 'Status',
     sit: 'Sitting MLA',
     notSit: 'Not the MLA today — see the later result above.',
@@ -208,14 +202,10 @@ const T = {
     ser: 'कुछ आरोप गंभीर हैं',
     conv: (n: number) => `${n} मामले में सज़ा बताई`,
     see: (n: number) => `${n} केस देखें`,
-    pend: 'लंबित',
-    chg: 'आरोप तय',
-    noChg: 'आरोप तय नहीं',
-    convd: 'सज़ा हुई',
-    ord: 'आदेश',
     fine: 'लंबित केस का मतलब सज़ा नहीं है।',
     doc: 'असली दस्तावेज़ देखें (PDF)',
     prof: 'पूरी प्रोफ़ाइल',
+    all: (l: Level, s: string) => `${s} के सभी ${l === 'Lok Sabha' ? 'सांसद' : 'विधायक'}`,
     mla: 'स्थिति',
     sit: 'मौजूदा विधायक',
     notSit: 'आज विधायक नहीं — ऊपर बाद का नतीजा देखें।',
@@ -255,18 +245,6 @@ const GENERIC = new Set(['new', 'north', 'south', 'east', 'west', 'central', 'ol
 const baseOf = (r: RealSeatRecord) => {
   const w = ((r as { titleEn?: string }).titleEn || r.title).split(/[\s-]/)[0];
   return w.length > 3 && !GENERIC.has(w.toLowerCase()) ? w.toLowerCase() : null;
-};
-
-const CaseRow: React.FC<{ k: AffidavitCase; t: (typeof T)[Language] }> = ({ k, t }) => {
-  const conv = /^(Convicted|दोषसिद्ध)/.test(k.status);
-  const date = conv ? (k.status.match(/(?:order dated|आदेश)\s+(.+)$/) || [])[1] : '';
-  const framed = k.chargesFramed || /charges framed|आरोप तय/.test(k.status);
-  return (
-    <li>
-      <b>{conv ? `${t.convd}${date ? ` · ${t.ord} ${date.replace(/^0/, '')}` : ''}` : `${t.pend} · ${framed ? t.chg : t.noChg}`}</b>
-      {[k.acts, k.court].filter(Boolean).join(' · ')}
-    </li>
-  );
 };
 
 interface Loaded {
@@ -684,7 +662,7 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
                             </summary>
                             <ul className="cases" style={{ fontWeight: 400 }}>
                               {aff.list.map((k, i) => (
-                                <CaseRow key={i} k={k} t={t} />
+                                <CaseRow key={i} k={k} />
                               ))}
                             </ul>
                           </details>
@@ -704,6 +682,10 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
                     {t.prof}
                   </Link>
                 )}
+                <Link className="doc" to={`/${r.level === 'Lok Sabha' ? 'sansad' : 'vidhayak'}?state=${r.stateSlug}`}>
+                  <IconUsers size={19} aria-hidden="true" />
+                  {t.all(r.level, st)}
+                </Link>
                 {pdf && (
                   <a className="doc" href={pdf} target="_blank" rel="noopener noreferrer">
                     <IconFileText size={19} aria-hidden="true" />

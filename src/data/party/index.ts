@@ -24,6 +24,8 @@ const SYMBOLS: Record<string, PartyInfo> = Object.fromEntries(
 const ALIASES: Record<string, string> = {
   'ShivSena (Uddhav Balasaheb Thackeray)': 'SS(UBT)',
   'Shiv Sena (Uddhav Balasaheb Thackeray)': 'SS(UBT)',
+  // National People's Party: ECI also writes it as NPEP (phase 2, D5).
+  NPEP: 'NPP',
 };
 
 /** Full names for short codes that readers can't decode (from ECI candidate lists). */
@@ -59,6 +61,36 @@ const FULL_NAMES: Record<string, string> = {
   MDMK: 'Marumalarchi Dravida Munnetra Kazhagam',
   BAP: 'Bharat Adivasi Party',
   RLP: 'Rashtriya Loktantrik Party',
+  // From ECI candidate lists, checked by the site owner's team (phase 2, MLA list).
+  TMP: 'Tipra Motha Party',
+  AINRC: 'All India N.R. Congress',
+  UDP: 'United Democratic Party',
+  BOPF: "Bodoland People's Front",
+  KEC: 'Kerala Congress',
+  HAMS: 'Hindustani Awam Morcha (Secular)',
+  RSHTLKM: 'Rashtriya Lok Morcha',
+  JKPDP: 'J&K Peoples Democratic Party',
+  JPC: 'J&K Peoples Conference',
+  VPP: 'Voice of the People Party',
+  PPA: "People's Party of Arunachal",
+  AIUDF: 'All India United Democratic Front',
+  MGP: 'Maharashtrawadi Gomantak Party',
+  GFP: 'Goa Forward Party',
+  RGP: 'Revolutionary Goans Party',
+  GGP: 'Gondvana Gantantra Party',
+  AJSUP: 'AJSU Party',
+  JLKM: 'Jharkhand Loktantrik Krantikari Morcha',
+  JSS: 'Jan Surajya Shakti',
+  RSPS: 'Rashtriya Samaj Paksha',
+  RSVA: 'Rajarshi Shahu Vikas Aghadi',
+  PWPI: 'Peasants and Workers Party of India',
+  SDF: 'Sikkim Democratic Front',
+  RMPOI: 'Revolutionary Marxist Party of India',
+  CMPKSC: 'CMP (Kerala State Committee)',
+  AMMK: 'Amma Makkal Munnetra Kazhagam',
+  IPFT: 'Indigenous People’s Front of Tripura',
+  'KEC(J)': 'Kerala Congress (Jacob)',
+  'CPI(ML)(L)': 'CPI (Marxist-Leninist) Liberation',
   NOTA: 'None of the Above',
 };
 
@@ -152,17 +184,22 @@ export function applyPartyRules<T>(data: T): T {
   return data;
 }
 
-/** "DR. NEELKANTH TIWARI" / "DR. Neelkanth" -> "Dr. Neelkanth"; single-letter initials stay as they are (handoff C10). */
+const DOT_TITLES = /^(dr|adv|prof|smt|shri|er|capt|col|km|miss|late|engr|mohd|shrimati)$/i;
+
+/**
+ * "DR. NEELKANTH TIWARI" -> "Dr. Neelkanth Tiwari"; initials like "K.P." stay as they are (handoff C10).
+ * Also tidies a title stuck to the name ("DR.Nimmala" -> "Dr. Nimmala") and dots after whole words
+ * ("Koujalagi. Mahantesh." -> "Koujalagi Mahantesh") (phase 2, D7). For display only.
+ */
 export function neatName(name: string): string {
   return String(name ?? '')
+    .replace(/\b(Dr|Adv|Prof|Smt|Er)\.(?=[A-Za-z])/gi, '$1. ')
     .split(/(\s+)/)
     .map((w) => {
-      if (/^([A-Z]\.)+[A-Z]?$/.test(w)) return w; // initials like "K.P." stay
+      if (/^([A-Z]\.)+[A-Z]?$/.test(w)) return w;
       const letters = w.replace(/[^A-Za-z]/g, '');
-      if (letters.length >= 2 && letters === letters.toUpperCase()) {
-        return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
-      }
-      return w;
+      const word = letters.length >= 2 && letters === letters.toUpperCase() ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w;
+      return /^[A-Za-z]{4,}\.$/.test(word) && !DOT_TITLES.test(word.slice(0, -1)) ? word.slice(0, -1) : word;
     })
     .join('');
 }

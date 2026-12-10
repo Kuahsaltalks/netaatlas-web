@@ -44,6 +44,11 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
             <li>
+              <Link to="/vidhayak" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+                {lang === 'hi' ? 'सभी विधायक' : 'All MLAs'}
+              </Link>
+            </li>
+            <li>
               <Link to="/elections" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {lang === 'hi' ? 'लोकसभा और विधानसभा नतीजे' : 'Lok Sabha & assembly results'}
               </Link>

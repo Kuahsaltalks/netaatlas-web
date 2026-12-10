@@ -104,3 +104,16 @@ export function sourceLine(name: string, lang: Language = PAGE_LANG): string {
   if (/Unopposed/i.test(name)) return hi ? `भारत की संसद और ${eci} — निर्विरोध चुनाव` : `Parliament of India and ${eci} — elected unopposed`;
   return name;
 }
+
+/**
+ * Court case text: the IPC sections and the "Other Details" (PMLA, Prevention of Corruption Act, POCSO, IT Act ...),
+ * then the court. More than half of the cases have other details, so both parts are always shown.
+ */
+export function caseText(acts: string, court: string): string {
+  const ipc = (acts.match(/IPC Sections\s*-\s*(.*?)\s*,\s*Other Details\s*-/) || [])[1] || '';
+  let other = (acts.match(/Other Details\s*-\s*(.*?)\s*,\s*Case No\.\s*-/) || [])[1] || '';
+  if (other.length > 120) other = `${other.slice(0, 118).replace(/\s+\S*$/, '')}…`;
+  const clean = (x: string) => x.replace(/^[\s,]+|[\s,]+$/g, '');
+  const law = [clean(ipc) ? `IPC ${clean(ipc)}` : '', clean(other)].filter(Boolean).join('; ');
+  return [law, clean(court)].filter(Boolean).join(' · ');
+}

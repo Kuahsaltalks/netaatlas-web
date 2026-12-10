@@ -18,6 +18,7 @@ import { Chairs } from '../components/Chairs';
 import { Crumbs, PageMessage, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
 import { PartySymbol } from '../components/PartyBadge';
 import { useApp } from '../context/AppContext';
+import { houseSize } from '../data/assemblies';
 import { partyColour, partyShort } from '../data/party';
 import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { matchesText } from '../lib/match';
@@ -73,8 +74,8 @@ const T = {
     src: (v: View, y: number, b: number) =>
       `Election Commission of India — ${v === 'L' ? `Lok Sabha ${y}` : y} results${b ? ', and by-election results' : ''}`,
     moreT: (s: string) => `More from ${s}`,
-    mps: 'All MPs from this state',
-    mlas: 'All MLAs from this state',
+    mps: (n: number, s: string) => `All ${n} MP${n > 1 ? 's' : ''} from ${s}`,
+    mlas: (n: number, s: string) => `All ${n} MLAs of ${s}`,
     vil: 'Find your village',
     sar: 'Sarpanch results',
     states: 'Other states',
@@ -127,8 +128,8 @@ const T = {
     src: (v: View, y: number, b: number) =>
       `भारत निर्वाचन आयोग — ${v === 'L' ? `लोकसभा ${y}` : y} के नतीजे${b ? ' और उपचुनाव के नतीजे' : ''}`,
     moreT: (s: string) => `${s} से और`,
-    mps: 'इस राज्य के सभी सांसद',
-    mlas: 'इस राज्य के सभी विधायक',
+    mps: (n: number, s: string) => `${s} के ${n > 1 ? `सभी ${n} ` : ''}सांसद`,
+    mlas: (n: number, s: string) => `${s} के सभी ${n} विधायक`,
     vil: 'अपना गाँव खोजें',
     sar: 'सरपंच नतीजे',
     states: 'दूसरे राज्य',
@@ -193,7 +194,10 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
   }, [slug, known]);
   useEffect(load, [load]);
 
-  const nA = useMemo(() => (all ? latestPerSeat(all, 'Assembly').length : 0), [all]);
+  const nA = useMemo(() => {
+    const n = all ? latestPerSeat(all, 'Assembly').length : 0;
+    return n ? houseSize(slug, n) : 0;
+  }, [all, slug]);
   const nL = useMemo(() => (all ? latestPerSeat(all, 'Lok Sabha').length : 0), [all]);
   const view: View = params.get('l') === 'L' || !nA ? 'L' : 'A';
   const m = useMemo(() => (all ? model(all, view) : null), [all, view]);
@@ -209,7 +213,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
   const long = (c: string) => (c === '__o' ? t.oth : partyLine(c, lang).main);
   const top = useMemo(() => (m ? m.tally.slice(0, TOP).map((p) => p.code) : []), [m]);
   const go = useGo(m ? `${slug}-${view}` : null);
-  usePageTitle(m && known ? t.title(name, view, short(m.tally[0].code), m.tally[0].n, m.N) : null);
+  usePageTitle(m && known ? t.title(name, view, short(m.tally[0].code), m.tally[0].n, view === 'A' ? nA : m.N) : null);
 
   const chairs = useMemo(
     () =>
@@ -263,12 +267,14 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
   }
 
   const lead = m.tally[0];
-  const maj = Math.floor(m.N / 2) + 1;
+  const house = view === 'A' ? nA : m.N; // the official size, also when one result is missing
+  const maj = Math.floor(house / 2) + 1;
   const others = m.tally.slice(TOP).reduce((a, p) => a + p.n, 0);
   const few = m.N < 4; // one to three seats: a chart of chairs says nothing more than the number
   const changed = m.byes.filter((b) => b.changed).length;
   const focus = pin ?? hover;
   const focusN = focus ? m.seats.filter((x) => (focus === '__o' ? !top.includes(x.leaderParty) : x.leaderParty === focus)).length : m.N;
+  const mpsNow = latestPerSeat(all!, 'Lok Sabha').filter((x) => !vacant.includes(x.slug)).length;
   const close = m.seats
     .filter((x) => x.marginNum && x.marginNum > 0)
     .sort((a, b) => a.marginNum! - b.marginNum!)
@@ -344,7 +350,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
               <b>{lead.n}</b>
               <span>
                 <strong>{long(lead.code)}</strong>
-                {t.of(m.N)}
+                {t.of(house)}
               </span>
             </div>
             {view === 'A' && (
@@ -371,7 +377,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
               centre={<b>{focusN}</b>}
             />
             <p className="hcl" aria-live="polite">
-              {focus ? `${long(focus)} · ${t.of(m.N)}` : t.tap}
+              {focus ? `${long(focus)} · ${t.of(house)}` : t.tap}
             </p>
           </div>
           )}
@@ -516,8 +522,8 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
         <section className="sec">
           <h2>{t.moreT(name)}</h2>
           <div className="cl4" style={{ marginTop: 14 }}>
-            <MoreLink to={`/sansad?state=${slug}`} icon={IconUsers} label={t.mps} />
-            {nA > 0 && <MoreLink to={`/netas?state=${slug}`} icon={IconUsers} label={t.mlas} />}
+            {mpsNow > 0 && <MoreLink to={`/sansad?state=${slug}`} icon={IconUsers} label={t.mps(mpsNow, name)} />}
+            {nA > 0 && <MoreLink to={`/vidhayak?state=${slug}`} icon={IconUsers} label={t.mlas(latestPerSeat(all!, 'Assembly').length, name)} />}
             {(slug === 'rajasthan' || slug === 'telangana') && <MoreLink to={`/panchayat?state=${slug}`} icon={IconBuildingCottage} label={t.sar} />}
             <MoreLink to={`/villages?state=${slug}`} icon={IconBuildingCottage} label={t.vil} />
             <MoreLink to="/#states" icon={IconMap2} label={t.states} />

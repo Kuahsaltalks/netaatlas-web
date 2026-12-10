@@ -111,7 +111,10 @@ export function localizeData<T>(data: T, names: HindiNames): T {
     const mp = typeof r.mpsno === 'number' ? names.mps?.[String(r.id)] : undefined;
     if (mp) {
       if (mp[0]) r.profession = mp[0];
-      if (mp[1]) r.qualification = mp[1];
+      if (mp[1]) {
+        r.qualificationEn = r.qualification; // kept for counting graduates
+        r.qualification = mp[1];
+      }
     }
     for (const k of LABEL_KEYS) if (typeof r[k] === 'string') r[k] = hindiLabel(k, r[k] as string, String(r.state || ''));
     if (typeof r.acts === 'string' && typeof r.status === 'string') r.status = hindiLabel('status', r.status, '');

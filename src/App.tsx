@@ -7,6 +7,7 @@ import { Footer } from './components/Footer';
 import { GlobalSearchModal, WhatsAppShareModal, ToastNotification } from './components/Modals';
 import { recordRecentRoute } from './utils/recentActivity';
 import { HomePage } from './pages/HomePage';
+import { VidhayakPage } from './pages/VidhayakPage';
 import { SansadPage } from './pages/SansadPage';
 import { ElectionsPage } from './pages/ElectionsPage';
 import { NetasPage } from './pages/NetasPage';
@@ -86,6 +87,7 @@ const Layout: React.FC = () => {
           <Route path="/" element={<HomePage />} />
           <Route path="/en" element={<HomePage />} />
           <Route path="/sansad" element={<SansadPage />} />
+          <Route path="/vidhayak" element={<VidhayakPage />} />
           <Route path="/en/india/sansad-list" element={<SansadPage />} />
           <Route path="/villages" element={<VillagesPage />} />
           <Route path="/panchayat" element={<PanchayatPage />} />

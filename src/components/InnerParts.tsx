@@ -3,6 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconBrandWhatsapp, IconCheck, IconChevronRight, IconCircleCheckFilled, IconLink } from '@tabler/icons-react';
 import { PAGE_LANG } from '../lib/lang';
+import { caseText } from '../lib/seats';
+import type { AffidavitCase } from '../services/dataLoader';
 
 const hi = PAGE_LANG === 'hi';
 
@@ -127,3 +129,21 @@ export const PageMessage: React.FC<{ title: string; text: string; children?: Rea
     </div>
   </div>
 );
+
+/** One declared court case: pending or convicted, the sections and the court. Shown as declared, never judged. */
+export const CaseRow: React.FC<{ k: AffidavitCase }> = ({ k }) => {
+  const conv = /^(Convicted|दोषसिद्ध)/.test(k.status);
+  const date = conv ? (k.status.match(/(?:order dated|आदेश)\s+(.+)$/) || [])[1] : '';
+  const framed = k.chargesFramed || /charges framed|आरोप तय/.test(k.status);
+  const head = conv
+    ? `${hi ? 'सज़ा हुई' : 'Convicted'}${date ? ` · ${hi ? 'आदेश' : 'order dated'} ${date.replace(/^0/, '')}` : ''}`
+    : hi
+      ? `लंबित · ${framed ? 'आरोप तय' : 'आरोप तय नहीं'}`
+      : `Pending · ${framed ? 'charges framed' : 'charges not framed'}`;
+  return (
+    <li>
+      <b>{head}</b>
+      {caseText(k.acts, k.court)}
+    </li>
+  );
+};
