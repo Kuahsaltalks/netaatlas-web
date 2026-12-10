@@ -9,17 +9,17 @@ import {
   IconBuildingArch,
   IconBuildingBank,
   IconBuildingCottage,
+  IconChecklist,
   IconChevronLeft,
   IconChevronRight,
   IconCircleCheckFilled,
   IconDots,
   IconFilter,
-  IconHome,
+  IconHandFinger,
   IconHomeCheck,
   IconMapPin,
   IconSearch,
   IconShieldCheck,
-  IconUsers,
 } from '@tabler/icons-react';
 import { useApp } from '../context/AppContext';
 import { categoryName, districtName } from '../data/localNamesHi';
@@ -48,14 +48,37 @@ const COPY = {
       </>
     ),
     sub: 'Who won, by how many votes, their assets and court cases. Every number comes from the official record. Free.',
-    ph: ['Village or panchayat', 'Assembly seat or MLA', 'Lok Sabha seat or MP'],
+    ph: ['Your village or panchayat, e.g. Bornadi', 'Your assembly seat or MLA, e.g. Jhunjhunu', 'Your Lok Sabha seat or MP, e.g. Varanasi'],
+    phS: ['e.g. Bornadi', 'e.g. Jhunjhunu', 'e.g. Varanasi'],
+    hint: [
+      'Find your sarpanch: type the name of your village or gram panchayat',
+      'Find your MLA: type your assembly seat or the MLA’s name',
+      'Find your MP: type your Lok Sabha seat or the MP’s name',
+    ],
+    try: 'Try:',
     go: 'Search',
     trust: (v: string) => `Verified ${v} · Election Commission · Parliament · State Election Commissions`,
     credit: 'Photos: Unsplash',
-    stats: ['seats with results', 'MPs', 'MLAs', 'sarpanch records'],
+    stats: [
+      ['seats with results', 'Lok Sabha and assemblies'],
+      ['MPs', 'in the Lok Sabha today'],
+      ['MLAs', 'in state assemblies'],
+      ['sarpanch results', 'Rajasthan and Telangana'],
+    ],
     lsT: 'Lok Sabha today',
-    lsS: 'Tap a party to see its seats',
-    maj: '272 for majority',
+    lsE: '18th Lok Sabha · elected June 2024',
+    lsS: 'Who sits in Parliament right now. Tap any party to light up its seats.',
+    jdS: 'seats',
+    jdH: 'Jaadui aankda',
+    jdE: '· the magic number',
+    jdP: (all: number) => `Seats needed to form the government: half of ${all}, plus one.`,
+    jdF: (p: string, n: number, maj: number) =>
+      n >= maj
+        ? `${p} has ${n}, a majority on its own.`
+        : `${p} has the most, ${n}. No single party has ${maj} on its own, so parties join hands (an alliance) to cross it.`,
+    spk: 'Speaker',
+    spkT: (mps: number) => `The Speaker’s chair. The Speaker is one of the ${mps} MPs.`,
+    mjl: (maj: number) => `${maj} · majority`,
     hcL: (vac: number) => `MPs today · ${vac} seats vacant`,
     of: 'of 543',
     oth: 'Others',
@@ -112,8 +135,8 @@ const COPY = {
     chips: [
       [
         ['Bornadi', 'q'],
-        ['Rajasthan sarpanch', '#sarpanch'],
-        ['Telangana sarpanch', '#sarpanch'],
+        ['Rajasthan results', '#sarpanch'],
+        ['Telangana results', '#sarpanch'],
       ],
       [
         ['Tiruppattur', 'q'],
@@ -141,14 +164,37 @@ const COPY = {
       </>
     ),
     sub: 'किसने जीता, कितने वोट से, उनकी संपत्ति और केस। हर आंकड़ा सरकारी रिकॉर्ड से। मुफ़्त।',
-    ph: ['सीट, नेता या राज्य का नाम', 'विधानसभा सीट या विधायक', 'लोकसभा सीट या सांसद'],
+    ph: ['गाँव या पंचायत, जैसे बोरनाडी', 'विधानसभा सीट या विधायक, जैसे झुंझुनू', 'लोकसभा सीट या सांसद, जैसे वाराणसी'],
+    phS: ['जैसे बोरनाडी', 'जैसे झुंझुनू', 'जैसे वाराणसी'],
+    hint: [
+      'अपना सरपंच खोजें: अपने गाँव या ग्राम पंचायत का नाम लिखें',
+      'अपना विधायक खोजें: विधानसभा सीट या विधायक का नाम लिखें',
+      'अपना सांसद खोजें: लोकसभा सीट या सांसद का नाम लिखें',
+    ],
+    try: 'आज़माएँ:',
     go: 'खोजें',
     trust: (v: string) => `जाँचा गया ${v} · चुनाव आयोग · संसद · राज्य चुनाव आयोग`,
     credit: 'फ़ोटो: Unsplash',
-    stats: ['सीटों के नतीजे', 'सांसद', 'विधायक', 'सरपंच रिकॉर्ड'],
+    stats: [
+      ['सीटों के नतीजे', 'लोकसभा और विधानसभाएँ'],
+      ['सांसद', 'आज लोकसभा में'],
+      ['विधायक', 'राज्य विधानसभाओं में'],
+      ['सरपंच नतीजे', 'राजस्थान और तेलंगाना'],
+    ],
     lsT: 'लोकसभा आज',
-    lsS: 'किसी पार्टी पर टैप करें',
-    maj: 'बहुमत 272',
+    lsE: '18वीं लोकसभा · जून 2024 में चुनी गई',
+    lsS: 'अभी संसद में कौन बैठा है। किसी भी पार्टी पर टैप करें, उसकी सीटें चमक उठेंगी।',
+    jdS: 'सीटें',
+    jdH: 'जादुई आंकड़ा',
+    jdE: '· सरकार बनाने का नंबर',
+    jdP: (all: number) => `सरकार बनाने के लिए इतनी सीटें चाहिए: ${all} का आधा, और एक।`,
+    jdF: (p: string, n: number, maj: number) =>
+      n >= maj
+        ? `${p} के पास ${n} सीटें हैं, अपने दम पर बहुमत।`
+        : `सबसे ज़्यादा सीटें ${p} के पास हैं: ${n}। किसी एक पार्टी के पास अपने दम पर ${maj} नहीं हैं, इसलिए पार्टियाँ मिलकर (गठबंधन बनाकर) यह आंकड़ा पार करती हैं।`,
+    spk: 'अध्यक्ष',
+    spkT: (mps: number) => `लोकसभा अध्यक्ष की कुर्सी। अध्यक्ष भी ${mps} सांसदों में से एक हैं।`,
+    mjl: (maj: number) => `${maj} · बहुमत`,
     hcL: (vac: number) => `सांसद आज · ${vac} सीटें खाली`,
     of: '543 में से',
     oth: 'अन्य',
@@ -205,8 +251,8 @@ const COPY = {
     chips: [
       [
         ['बोरनाडी', 'q'],
-        ['राजस्थान सरपंच', '#sarpanch'],
-        ['तेलंगाना सरपंच', '#sarpanch'],
+        ['राजस्थान के नतीजे', '#sarpanch'],
+        ['तेलंगाना के नतीजे', '#sarpanch'],
       ],
       [
         ['तिरुपत्तूर', 'q'],
@@ -285,9 +331,10 @@ const CountUp: React.FC<{ n: number; run: boolean }> = ({ n, run }) => {
 
 /* ---------- B1, B1b, B2, B3: hero ---------- */
 type Photo = { f: string; pos: string };
-const LEVELS: { Icon: typeof IconBuildingBank; photos: Photo[] }[] = [
+const LEVELS: { Icon: typeof IconBuildingBank; colour: string; photos: Photo[] }[] = [
   {
     Icon: IconBuildingCottage,
+    colour: '#16A34A',
     photos: [
       { f: 'sarpanch', pos: '72% 35%' },
       { f: 'village-water', pos: '40% 55%' },
@@ -296,6 +343,7 @@ const LEVELS: { Icon: typeof IconBuildingBank; photos: Photo[] }[] = [
   },
   {
     Icon: IconBuildingArch,
+    colour: '#EA580C',
     photos: [
       { f: 'mla', pos: '60% 40%' },
       { f: 'farmers-field', pos: '55% 50%' },
@@ -304,6 +352,7 @@ const LEVELS: { Icon: typeof IconBuildingBank; photos: Photo[] }[] = [
   },
   {
     Icon: IconBuildingBank,
+    colour: '#4F46E5',
     photos: [
       { f: 'mp', pos: '62% 50%' },
       { f: 'tricolour-crowd', pos: '35% 55%' },
@@ -538,6 +587,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
     if (!b || !p) return;
     if (!anim) p.style.transition = 'none';
     p.style.width = `${b.offsetWidth}px`;
+    p.style.setProperty('--lc', LEVELS[st.current.cur].colour);
     p.style.transform = `translateX(${b.offsetLeft}px)`;
     if (!anim) {
       void p.offsetWidth;
@@ -623,6 +673,13 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
   };
 
   /* search that answers while typing */
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 600px)').matches);
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 600px)');
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [kx, setKx] = useState(-1);
@@ -732,10 +789,11 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                   aria-selected={k === cur}
                   tabIndex={k === cur ? 0 : -1}
                   className={k === cur && pop ? 'pop' : ''}
+                  style={{ ['--lc' as string]: LEVELS[k].colour }}
                   onClick={() => onPick(k)}
                 >
                   <span className="lvl-ic" aria-hidden="true">
-                    <Ic size={21} stroke={1.8} />
+                    <Ic size={23} stroke={1.9} />
                   </span>
                   <span>
                     <b>{n}</b>
@@ -767,14 +825,19 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
           </div>
           <p className="sub">{T.sub}</p>
 
+          <label className="hint" htmlFor="home-q">
+            <IconSearch size={20} aria-hidden="true" />
+            <span>{T.hint[cur]}</span>
+          </label>
           <form className="sbox" role="search" autoComplete="off" onSubmit={onSubmit} ref={boxRef}>
             <div className="sf">
               <IconSearch size={24} aria-hidden="true" />
               <input
                 ref={inputRef}
+                id="home-q"
                 type="search"
                 value={q}
-                placeholder={T.ph[cur]}
+                placeholder={(narrow ? T.phS : T.ph)[cur]}
                 aria-label={T.searchLabel}
                 aria-autocomplete="list"
                 aria-controls="home-sug"
@@ -872,15 +935,20 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
           </form>
 
           <div className="chips">
+            <span className="try">{T.try}</span>
             {T.chips[cur].map(([n, a]) =>
               a === 'q' ? (
                 <button key={n} type="button" className="chip" onClick={() => typeChip(n)}>
-                  <IconSearch size={16} aria-hidden="true" />
+                  <span className="chip-ic" aria-hidden="true">
+                    <IconSearch size={14} />
+                  </span>
                   {n}
                 </button>
               ) : (
                 <a key={n} className="chip" href={a}>
-                  <IconArrowDown size={16} aria-hidden="true" />
+                  <span className="chip-ic" aria-hidden="true">
+                    <IconArrowDown size={14} />
+                  </span>
                   {n}
                 </a>
               )
@@ -901,23 +969,29 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
 const Stats: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
   const T = COPY[lang];
   const [ref, inView] = useInView<HTMLDivElement>();
-  const icons = [IconMapPin, IconBuildingBank, IconUsers, IconHome];
+  const icons = [
+    { Ic: IconChecklist, a: '#EA580C', b: '#FBBF24' },
+    { Ic: IconBuildingBank, a: '#4F46E5', b: '#818CF8' },
+    { Ic: IconBuildingArch, a: '#059669', b: '#34D399' },
+    { Ic: IconBuildingCottage, a: '#0E7490', b: '#22D3EE' },
+  ];
   const v = [data.totals.seats, data.totals.mps, data.totals.mlas, data.totals.sarpanch];
   return (
     <div className="wrap">
       <div className={`stats rv ${inView ? 'in' : ''}`} ref={ref}>
-        {T.stats.map((label, k) => {
-          const Ic = icons[k];
+        {T.stats.map(([label, sub], k) => {
+          const { Ic, a, b } = icons[k];
           return (
-            <div className="st" key={label}>
+            <div className="st" key={label} style={{ ['--a' as string]: a, ['--b' as string]: b }}>
               <span className="st-ic" aria-hidden="true">
-                <Ic size={26} stroke={1.8} />
+                <Ic size={24} stroke={1.9} />
               </span>
               <div>
                 <b>
                   <CountUp n={v[k]} run={inView} />
                 </b>
-                <span>{label}</span>
+                <span className="l">{label}</span>
+                <small>{sub}</small>
               </div>
             </div>
           );
@@ -928,7 +1002,8 @@ const Stats: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => 
 };
 
 /* ---------- B5: Lok Sabha, MPs on chairs ---------- */
-const SEAT = 0.047;
+const SEAT = 0.044;
+const GAP = 0.032; // a small walkway between parties, in radians (HP10)
 const TOP = 9;
 
 const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
@@ -945,8 +1020,10 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
   const parts = data.parties;
   const topP = useMemo(() => parts.slice(0, TOP).map((p) => p.code), [parts]);
   const vacant = data.totals.vacant;
+  const all = data.totals.lokSabhaSeats;
+  const maj = Math.floor(all / 2) + 1; // the Jaadui aankda: half, plus one
 
-  const { seats, blocks } = useMemo(() => {
+  const { seats, blocks, major } = useMemo(() => {
     const seq: string[] = [];
     parts.forEach((p) => {
       for (let k = 0; k < p.n; k++) seq.push(p.code);
@@ -966,6 +1043,16 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
       for (let j = 0; j < n; j++) pts.push({ a: Math.PI * (1 - j / Math.max(1, n - 1)), r });
     });
     pts.sort((p, q) => q.a - p.a || p.r - q.r);
+    // Walkways: the 9 biggest parties each get their own block, then all others, then vacant seats.
+    const group: Record<string, number> = { VAC: TOP + 1 };
+    parts.forEach((p, k) => (group[p.code] = Math.min(k, TOP)));
+    const gaps = GAP * (TOP + 1);
+    pts.forEach((p, k) => {
+      p.a = Math.PI - (((Math.PI - p.a) * (Math.PI - gaps)) / Math.PI + group[seq[k]] * GAP);
+    });
+    // The dashed line runs through the seat column where the majority seat sits.
+    const am = (pts[maj - 1].a + pts[maj].a) / 2;
+    const major = { x: Math.cos(am), y: -Math.sin(am) };
     const blocks: { c: string; n: number; a: number }[] = [];
     let k0 = 0;
     parts.forEach((p) => {
@@ -980,8 +1067,8 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
       y: -p.r * Math.sin(p.a) - SEAT / 2,
       d: RM ? 0 : Math.round(k * 1.6),
     }));
-    return { seats, blocks };
-  }, [parts, vacant, RM]);
+    return { seats, blocks, major };
+  }, [parts, vacant, RM, maj]);
 
   // Party symbols round the outside edge: biggest party first, skipping any that would overlap or stick out.
   const placeBadges = useCallback(() => {
@@ -1038,51 +1125,62 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
   const label = (c: string) => (c === '__o' ? T.oth : c === 'VAC' ? T.vac : partyShort(c, lang));
   const oth = parts.slice(TOP).reduce((a, p) => a + p.n, 0);
   const toggle = (c: string) => setPin((p) => (p === c ? null : c));
+  const lead = parts[0];
+  const at = (x: number, y: number) => ({ left: `${(((x + 1.04) / 2.08) * 100).toFixed(2)}%`, top: `${(((y + 1.04) / 1.1) * 100).toFixed(2)}%` });
 
   const chip = (key: string, colour: string, icon: React.ReactNode, text: string, n: number) => (
     <button
       key={key}
       type="button"
       className={`lg ${focus === key ? 'on' : ''}`}
-      style={{ ['--c' as string]: colour }}
+      style={{ ['--c' as string]: colour, ['--w' as string]: `${((n / lead.n) * 100).toFixed(1)}%` }}
       onMouseEnter={() => setHover(key)}
       onFocus={() => setHover(key)}
       onClick={() => toggle(key)}
       aria-pressed={pin === key}
     >
       {icon}
-      <span>{text}</span>
+      <span className="nm">{text}</span>
       <b>{n}</b>
+      <i className="sb" />
     </button>
   );
   const plain = (colour: string, Icon: typeof IconDots) => (
-    <span
-      className="inline-flex items-center justify-center rounded-full shrink-0"
-      style={{ width: 30, height: 30, border: `1.5px solid ${colour}`, background: `${colour}1F`, color: colour }}
-      aria-hidden="true"
-    >
-      <Icon size={18} />
+    <span className="pbd" style={{ ['--c' as string]: colour, ['--s' as string]: '32px' }} aria-hidden="true">
+      <Icon size={19} stroke={2} />
     </span>
   );
 
   return (
-    <section className="band" id="ls" style={{ paddingBottom: 0 }}>
+    <section className="band" id="ls" style={{ paddingTop: 32, paddingBottom: 0 }}>
       <div className="wrap">
         <div className={`card lsw rv ${inView ? 'in' : ''}`} ref={cardRef}>
-          <div>
-            <div className="ch">
-              <div>
-                <h2>{T.lsT}</h2>
-                <p>{T.lsS}</p>
+          <div className="lsl">
+            <div className="ey">{T.lsE}</div>
+            <h2>{T.lsT}</h2>
+            <p className="lss">
+              <IconHandFinger size={21} aria-hidden="true" />
+              <span>{T.lsS}</span>
+            </p>
+            <div className="jd">
+              <div className="jdn">
+                <b>{maj}</b>
+                <span>{T.jdS}</span>
               </div>
-              <span className="maj">{T.maj}</span>
-            </div>
-            <div className="lgd" onMouseLeave={() => setHover(null)}>
-              {parts
-                .slice(0, TOP)
-                .map((p) => chip(p.code, partyColour(p.code), <PartySymbol code={p.code} size={30} />, partyShort(p.code, lang), p.n))}
-              {chip('__o', '#64748B', plain('#64748B', IconDots), T.oth, oth)}
-              {chip('VAC', '#94A3B8', plain('#94A3B8', IconArmchair), T.vac, vacant)}
+              <div className="jdt">
+                <div className="jdh">
+                  {T.jdH} <em>{T.jdE}</em>
+                </div>
+                <p>{T.jdP(all)}</p>
+                <div className="jdb" role="img" aria-label={`${partyShort(lead.code, lang)} ${lead.n} / ${all}, ${maj}`}>
+                  <i style={{ width: `${((lead.n / all) * 100).toFixed(1)}%`, background: partyColour(lead.code) }} />
+                  <s style={{ left: `${((maj / all) * 100).toFixed(2)}%` }} />
+                </div>
+                <p className="jdf">
+                  <PartySymbol code={lead.code} size={24} />
+                  <span>{T.jdF(partyShort(lead.code, lang), lead.n, maj)}</span>
+                </p>
+              </div>
             </div>
           </div>
           <div>
@@ -1132,6 +1230,23 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
                     />
                   );
                 })}
+                <line
+                  className="mj"
+                  x1={0.43 * major.x}
+                  y1={0.43 * major.y}
+                  x2={1.03 * major.x}
+                  y2={1.03 * major.y}
+                />
+                <g className="spk">
+                  <title>{T.spkT(data.totals.mps)}</title>
+                  <rect x="-.21" y="-.03" width=".42" height=".04" rx=".012" fill="#E7E5E4" />
+                  <rect x="-.15" y="-.058" width=".3" height=".032" rx=".01" fill="#D6D3D1" />
+                  <path d="M-.058 -.07V-.2Q-.058 -.25 0 -.262Q.058 -.25 .058 -.2V-.07Z" fill="#8B5E34" />
+                  <path d="M-.04 -.085V-.195Q-.04 -.232 0 -.241Q.04 -.232 .04 -.195V-.085Z" fill="#15803D" />
+                  <rect x="-.082" y="-.128" width=".026" height=".07" rx=".008" fill="#8B5E34" />
+                  <rect x=".056" y="-.128" width=".026" height=".07" rx=".008" fill="#8B5E34" />
+                  <rect x="-.074" y="-.094" width=".148" height=".03" rx=".01" fill="#6B4423" />
+                </g>
                 <g className="ticks">
                   {ticks.map((t) => (
                     <line
@@ -1151,7 +1266,7 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
                   key={b.c}
                   type="button"
                   className={`pb ${focus === b.c ? 'hit' : ''}`}
-                  style={{ left: b.x, top: b.y, ['--d' as string]: `${RM ? 0 : 900 + b.i * 70}ms` }}
+                  style={{ left: b.x, top: b.y, ['--c' as string]: partyColour(b.c), ['--d' as string]: `${RM ? 0 : 900 + b.i * 70}ms` }}
                   aria-label={`${partyShort(b.c, lang)} ${b.n}`}
                   onMouseEnter={() => !pin && setHover(b.c)}
                   onClick={() => toggle(b.c)}
@@ -1162,10 +1277,23 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
               <div className="hc">
                 <b>{hitCount}</b>
               </div>
+              <span className="mjl" style={at(0.385 * major.x, 0.385 * major.y)}>
+                {T.mjl(maj)}
+              </span>
+              <span className="spl" style={at(0.2, -0.02)}>
+                {T.spk}
+              </span>
             </div>
             <p className="hcl" aria-live="polite">
-              {focus ? `${label(focus)} · ${T.of} · ${((hitCount / 543) * 100).toFixed(1)}%` : T.hcL(vacant)}
+              {focus ? `${label(focus)} · ${T.of} · ${((hitCount / all) * 100).toFixed(1)}%` : T.hcL(vacant)}
             </p>
+          </div>
+          <div className="lgd" onMouseLeave={() => setHover(null)}>
+            {parts
+              .slice(0, TOP)
+              .map((p) => chip(p.code, partyColour(p.code), <PartySymbol code={p.code} size={32} />, partyShort(p.code, lang), p.n))}
+            {chip('__o', '#64748B', plain('#64748B', IconDots), T.oth, oth)}
+            {chip('VAC', '#94A3B8', plain('#94A3B8', IconArmchair), T.vac, vacant)}
           </div>
         </div>
       </div>
