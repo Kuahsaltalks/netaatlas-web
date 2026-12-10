@@ -153,6 +153,10 @@ const simple = [
   ["/panchayat", `Sarpanch results: ${n(T.sarpanch)} gram panchayats`, `${n(T.sarpanch)} sarpanch results from Rajasthan and Telangana with the winner and margin, from State Election Commission records.`, "Panchayat"],
   ["/villages", "Village search: find your sarpanch result", `Search your village or gram panchayat to see the sarpanch result, margin and source. ${n(T.sarpanch)} results so far.`, "Villages"],
   ["/methodology", `How ${BRAND} checks every result`, `Where our data comes from (ECI, SEC, Sansad, LGD), how vote totals are checked before publishing, and how to report a correction.`, "Methodology"],
+  ["/disclaimer", `Disclaimer | ${BRAND}`, `${BRAND} is an independent website, not run by any election commission, government or party. Every result links to its official source.`, "Disclaimer"],
+  ["/privacy", `Privacy Policy | ${BRAND}`, `No accounts and no personal details needed. What is saved on your device, what the server logs, and your rights under the DPDP Act, 2023.`, "Privacy"],
+  ["/terms", `Terms of Use | ${BRAND}`, `The rules for using ${BRAND}: sharing and quoting figures, no official status, and how to reach the Grievance Officer.`, "Terms"],
+  ["/corrections", `Corrections log | ${BRAND}`, `Mistakes we found on ${BRAND}, when we fixed them and how to report an error with the official document.`, "Corrections"],
 ];
 for (const [url, title, desc, name] of simple) {
   page({ url, title, desc, crumbs: [{ name, url }], body: `<p>${esc(desc)}</p><h2>Browse by state</h2><ul>${stateLinks}</ul>` });

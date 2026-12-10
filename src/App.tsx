@@ -15,6 +15,7 @@ import { SeatPage } from './pages/SeatPage';
 import { MethodologyPage } from './pages/MethodologyPage';
 import { VillagesPage } from './pages/VillagesPage';
 import { PanchayatPage } from './pages/PanchayatPage';
+import { CorrectionsPage, DisclaimerPage, PrivacyPage, TermsPage } from './pages/LegalPages';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -94,6 +95,10 @@ const Layout: React.FC = () => {
           <Route path="/seat/:slug" element={<SeatPage />} />
           <Route path="/en/:state/:level/:seatSlug" element={<LegacySeatRedirect />} />
           <Route path="/methodology" element={<MethodologyPage />} />
+          <Route path="/disclaimer" element={<DisclaimerPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/corrections" element={<CorrectionsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

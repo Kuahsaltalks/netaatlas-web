@@ -91,12 +91,12 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
             <li>
-              <Link to="/methodology#correction" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+              <Link to="/corrections" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {t.footerCorrectionLink}
               </Link>
             </li>
             <li>
-              <Link to="/methodology#disclaimer" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+              <Link to="/disclaimer" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {t.footerDisclaimerLink}
               </Link>
             </li>
@@ -108,6 +108,22 @@ export const Footer: React.FC = () => {
         </div>
       </div>
 
+      <nav
+        aria-label={lang === 'hi' ? 'नीतियाँ' : 'Policies'}
+        className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 flex flex-wrap justify-center sm:justify-start gap-x-4 text-xs text-[#E5DFD3]/75"
+      >
+        {[
+          ['/disclaimer', 'Disclaimer', 'अस्वीकरण'],
+          ['/privacy', 'Privacy', 'गोपनीयता'],
+          ['/terms', 'Terms', 'शर्तें'],
+          ['/methodology', 'Methodology', 'तरीका'],
+          ['/corrections', 'Corrections', 'सुधार'],
+        ].map(([to, en, hi]) => (
+          <Link key={to} to={to} className="inline-flex items-center min-h-[44px] hover:text-white hover:underline transition">
+            {lang === 'hi' ? hi : en}
+          </Link>
+        ))}
+      </nav>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#E5DFD3]/65">
         <div>{t.footerCopyright}</div>
         <div>

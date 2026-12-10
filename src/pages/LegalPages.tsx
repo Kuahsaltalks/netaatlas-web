@@ -1,0 +1,465 @@
+// Disclaimer, Privacy, Terms and Corrections pages. Written for Chunav Plus from what the site actually does.
+// Owner details come from src/data/siteOwner.ts (placeholders until registration is done).
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { useApp } from '../context/AppContext';
+import { SITE_OWNER as O } from '../data/siteOwner';
+
+type Block = { h: string; p?: string[]; list?: string[]; qa?: [string, string][] };
+interface LegalDoc {
+  title: string;
+  brief: string[];
+  blocks: Block[];
+}
+type Kind = 'disclaimer' | 'privacy' | 'terms' | 'corrections';
+
+const mail = O.email;
+
+const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
+  /* ---------------- Disclaimer ---------------- */
+  disclaimer: {
+    en: {
+      title: 'Disclaimer',
+      brief: [
+        'Chunav Plus is a private, independent website. It is not run by any election commission, government or party.',
+        'Every result is copied from a public government record and links to it. For anything official, use that original record.',
+      ],
+      blocks: [
+        {
+          h: 'Who we are not',
+          p: [
+            'We are not the Election Commission of India, a State Election Commission, Parliament, a state legislature or any government office, and none of them has approved or sponsored this website. We have no link with any political party, candidate or campaign.',
+          ],
+        },
+        {
+          h: 'Where the numbers come from',
+          list: [
+            'Lok Sabha and Vidhan Sabha results: Election Commission of India statistical reports (eci.gov.in).',
+            'Sitting MPs: the member list published by the Lok Sabha (sansad.in).',
+            'Sarpanch results: the State Election Commissions of Rajasthan and Telangana.',
+            'Villages and Gram Panchayats: the Local Government Directory (lgdirectory.gov.in).',
+            'Court cases and education of winners: affidavits filed by the candidates themselves, as summarised by ADR / MyNeta.',
+          ],
+        },
+        {
+          h: 'Mistakes can still happen',
+          p: [
+            'We check results before showing them — for example, a result is shown only when the candidates’ votes add up to the total. Errors can still creep in while reading PDFs, matching names across lists, or because the source itself was wrong.',
+            'Do not rely on this website for nominations, objections, election petitions, court matters or any legal or official work. Get the certified record from the commission or office concerned.',
+          ],
+        },
+        {
+          h: 'Court cases',
+          p: [
+            'Case details are what the candidate declared in their own affidavit at the time of the election. A pending case is an allegation, not proof of guilt. Pending and convicted cases are always shown separately and never added together.',
+          ],
+        },
+        {
+          h: 'Names, spellings and party symbols',
+          p: [
+            'Names are shown as printed in the source, which is often English only, so Hindi spellings may differ from official ones. Party symbols are reserved by the Election Commission of India and appear only to help readers tell parties apart; the icons are our own drawings, not party logos. Words such as “close fight” are worked out from the margin alone.',
+          ],
+        },
+        {
+          h: 'Links and loss',
+          p: [
+            'Links to government and other websites are given for convenience; we do not control their content. The information here is given “as is”, and Chunav Plus and the people behind it are not responsible for any loss caused by using it.',
+          ],
+        },
+      ],
+    },
+    hi: {
+      title: 'अस्वीकरण (डिस्क्लेमर)',
+      brief: [
+        'चुनाव प्लस एक निजी, स्वतंत्र वेबसाइट है। इसे कोई चुनाव आयोग, सरकार या राजनीतिक दल नहीं चलाता।',
+        'हर नतीजा किसी सरकारी रिकॉर्ड से लिया गया है और उसका लिंक दिया गया है। किसी भी सरकारी काम के लिए मूल रिकॉर्ड ही मान्य है।',
+      ],
+      blocks: [
+        {
+          h: 'हम क्या नहीं हैं',
+          p: [
+            'हम भारत निर्वाचन आयोग, राज्य चुनाव आयोग, संसद, विधानसभा या कोई सरकारी कार्यालय नहीं हैं, और इनमें से किसी ने इस वेबसाइट को मंज़ूरी या प्रायोजन नहीं दिया है। किसी राजनीतिक दल, उम्मीदवार या अभियान से हमारा कोई संबंध नहीं है।',
+          ],
+        },
+        {
+          h: 'आंकड़े कहाँ से आते हैं',
+          list: [
+            'लोकसभा और विधानसभा नतीजे: भारत निर्वाचन आयोग की सांख्यिकीय रिपोर्ट (eci.gov.in)।',
+            'मौजूदा सांसद: लोकसभा की सदस्य सूची (sansad.in)।',
+            'सरपंच नतीजे: राजस्थान और तेलंगाना के राज्य चुनाव आयोग।',
+            'गाँव और ग्राम पंचायत: स्थानीय शासन निर्देशिका (lgdirectory.gov.in)।',
+            'विजेताओं के केस और शिक्षा: उम्मीदवार का अपना शपथपत्र, ADR / MyNeta के सारांश के अनुसार।',
+          ],
+        },
+        {
+          h: 'गलती फिर भी हो सकती है',
+          p: [
+            'हम नतीजे दिखाने से पहले जाँचते हैं — जैसे, नतीजा तभी दिखता है जब सभी उम्मीदवारों के वोटों का जोड़ कुल वोटों के बराबर हो। फिर भी PDF पढ़ते समय, नाम मिलाते समय या स्रोत की अपनी गलती से त्रुटि हो सकती है।',
+            'नामांकन, आपत्ति, चुनाव याचिका, अदालती या किसी भी कानूनी काम के लिए इस वेबसाइट पर भरोसा न करें। संबंधित आयोग या कार्यालय से प्रमाणित रिकॉर्ड लें।',
+          ],
+        },
+        {
+          h: 'अदालती मामले',
+          p: [
+            'केस की जानकारी वही है जो उम्मीदवार ने चुनाव के समय अपने शपथपत्र में बताई। लंबित मामला केवल आरोप है, दोष सिद्ध होना नहीं। लंबित और दोषसिद्ध मामले हमेशा अलग दिखाए जाते हैं, कभी जोड़े नहीं जाते।',
+          ],
+        },
+        {
+          h: 'नाम, वर्तनी और दल चिह्न',
+          p: [
+            'नाम स्रोत में जैसे छपे हैं वैसे ही दिखाए जाते हैं, इसलिए हिंदी वर्तनी सरकारी वर्तनी से अलग हो सकती है। दल चिह्न भारत निर्वाचन आयोग द्वारा आरक्षित हैं और केवल दलों की पहचान के लिए दिखाए गए हैं; आइकन हमारे अपने बनाए हैं, दलों के लोगो नहीं।',
+          ],
+        },
+        {
+          h: 'लिंक और नुकसान',
+          p: [
+            'सरकारी और अन्य वेबसाइटों के लिंक सुविधा के लिए हैं; उनकी सामग्री पर हमारा नियंत्रण नहीं है। यहाँ की जानकारी “जैसी है वैसी” दी गई है, और इसके उपयोग से हुए किसी नुकसान के लिए चुनाव प्लस ज़िम्मेदार नहीं है।',
+          ],
+        },
+      ],
+    },
+  },
+
+  /* ---------------- Privacy ---------------- */
+  privacy: {
+    en: {
+      title: 'Privacy Policy',
+      brief: [
+        'You can use every page without an account, a login or giving us any personal details.',
+        'A few small settings (your language, recently opened pages) are saved only on your own phone or computer.',
+      ],
+      blocks: [
+        {
+          h: 'Your questions, answered',
+          qa: [
+            ['Do I need to sign up?', 'No. There are no accounts on Chunav Plus.'],
+            [
+              'What is saved on my device?',
+              'Your language choice (English or Hindi) and a short list of pages you opened recently, so you can go back to them. These stay in your browser’s storage, are never sent to us, and are removed when you clear your browser data.',
+            ],
+            [
+              'What happens to what I type in search?',
+              'Search runs inside your browser on our public data files. The words you type are not sent to us or stored.',
+            ],
+            [
+              'Does the server see anything?',
+              'Like every website, our hosting company keeps standard technical logs (IP address, browser, time, page asked for) for a limited time, for security and to fix problems. We do not use them to identify visitors.',
+            ],
+            [
+              'Do you use cookies, analytics or ads?',
+              'Not at present. If we add a measurement tool (for example Google Analytics) or advertising (for example Google AdSense), this page will be updated first and will explain what those services collect and how to opt out.',
+            ],
+            [
+              'What happens when I tap “Share on WhatsApp”?',
+              'It opens WhatsApp on your device with a ready message. What you send goes from your phone to WhatsApp; it never passes through us.',
+            ],
+          ],
+        },
+        {
+          h: 'Information about leaders',
+          p: [
+            'Pages about MPs, MLAs and sarpanches show only what election commissions and government offices have already published: name, party, seat, votes, and details from the candidate’s own affidavit. We do not publish phone numbers, home addresses, family details or other private contact information.',
+            'If information about you is wrong, write to us with the official document and we will check and correct it.',
+          ],
+        },
+        {
+          h: 'Your rights',
+          p: [
+            'Under the Digital Personal Data Protection Act, 2023 you can ask what personal data we hold about you, and ask us to correct or delete it. Write to ' + mail + '.',
+          ],
+        },
+        {
+          h: 'Changes',
+          p: ['If this policy changes, the new version will appear on this page with a new date.'],
+        },
+      ],
+    },
+    hi: {
+      title: 'गोपनीयता नीति',
+      brief: [
+        'हर पेज बिना खाता, लॉगिन या कोई निजी जानकारी दिए इस्तेमाल किया जा सकता है।',
+        'कुछ छोटी सेटिंग्स (आपकी भाषा, हाल में खोले गए पेज) केवल आपके अपने फ़ोन या कंप्यूटर पर सेव होती हैं।',
+      ],
+      blocks: [
+        {
+          h: 'आपके सवाल, हमारे जवाब',
+          qa: [
+            ['क्या साइन अप करना होगा?', 'नहीं। चुनाव प्लस पर कोई खाता नहीं बनता।'],
+            [
+              'मेरे डिवाइस पर क्या सेव होता है?',
+              'आपकी भाषा (हिंदी या अंग्रेज़ी) और हाल में खोले गए कुछ पेजों की सूची, ताकि आप उन पर लौट सकें। ये आपके ब्राउज़र में ही रहते हैं, हमें कभी नहीं भेजे जाते, और ब्राउज़र डेटा साफ़ करने पर हट जाते हैं।',
+            ],
+            ['खोज में लिखे शब्दों का क्या होता है?', 'खोज आपके ब्राउज़र में ही हमारी सार्वजनिक डेटा फ़ाइलों पर चलती है। आपके लिखे शब्द हमें नहीं भेजे जाते और सेव नहीं होते।'],
+            [
+              'क्या सर्वर कुछ देखता है?',
+              'हर वेबसाइट की तरह हमारी होस्टिंग कंपनी सुरक्षा और तकनीकी कारणों से कुछ समय के लिए सामान्य लॉग (IP पता, ब्राउज़र, समय, खोला गया पेज) रखती है। हम इनसे किसी की पहचान नहीं करते।',
+            ],
+            [
+              'क्या कुकी, एनालिटिक्स या विज्ञापन हैं?',
+              'अभी नहीं। अगर हम कोई मापने का टूल (जैसे Google Analytics) या विज्ञापन (जैसे Google AdSense) जोड़ते हैं, तो पहले यह पेज बदला जाएगा और बताया जाएगा कि वे क्या जानकारी लेते हैं और उससे कैसे बचें।',
+            ],
+            ['“WhatsApp पर शेयर करें” दबाने पर क्या होता है?', 'आपके फ़ोन में WhatsApp तैयार संदेश के साथ खुलता है। संदेश आपके फ़ोन से WhatsApp को जाता है; हमारे पास से नहीं गुज़रता।'],
+          ],
+        },
+        {
+          h: 'नेताओं से जुड़ी जानकारी',
+          p: [
+            'सांसद, विधायक और सरपंच के पेजों पर केवल वही जानकारी है जो चुनाव आयोग और सरकारी कार्यालय पहले ही प्रकाशित कर चुके हैं: नाम, दल, सीट, वोट और उम्मीदवार के अपने शपथपत्र की जानकारी। हम फ़ोन नंबर, घर का पता, परिवार की जानकारी या अन्य निजी संपर्क जानकारी नहीं दिखाते।',
+            'अगर आपके बारे में कोई जानकारी गलत है, तो सरकारी दस्तावेज़ के साथ हमें लिखें; हम जाँचकर सुधार करेंगे।',
+          ],
+        },
+        {
+          h: 'आपके अधिकार',
+          p: ['डिजिटल व्यक्तिगत डेटा संरक्षण अधिनियम, 2023 के तहत आप पूछ सकते हैं कि हमारे पास आपका कौन-सा व्यक्तिगत डेटा है, और उसे सुधारने या हटाने को कह सकते हैं। लिखें: ' + mail + '।'],
+        },
+        { h: 'बदलाव', p: ['नीति बदलने पर नया संस्करण नई तारीख के साथ इसी पेज पर दिखेगा।'] },
+      ],
+    },
+  },
+
+  /* ---------------- Terms ---------------- */
+  terms: {
+    en: {
+      title: 'Terms of Use',
+      brief: [
+        'Reading Chunav Plus is free. By using the site you agree to these simple rules.',
+        'Questions or complaints go to our Grievance Officer (details at the bottom of this page).',
+      ],
+      blocks: [
+        {
+          h: 'Using the information',
+          p: [
+            'You may read, share and quote what you find here. When you reuse figures, please say they came from Chunav Plus and link to the page, so others can see the original source too.',
+            'Please do not copy the whole website or large parts of it automatically, overload it with automated requests, or present our pages as an official government publication.',
+          ],
+        },
+        {
+          h: 'No official status',
+          p: [
+            'Chunav Plus is not an official website of any commission or government. For any official purpose, use the original document from the office concerned. Our Disclaimer explains this in more detail.',
+          ],
+        },
+        {
+          h: 'If something is wrong',
+          p: [
+            'Tell us, with the official source, and we will check and fix it. Our liability for any loss from using the information is limited as set out in the Disclaimer.',
+          ],
+        },
+        {
+          h: 'Who runs this website',
+          list: [`Operator: ${O.operatorName}`, `GSTIN: ${O.gstin}`, `Address: ${O.address}`],
+        },
+        {
+          h: 'Law and disputes',
+          p: [`These terms follow the laws of India. Any dispute will be heard by the courts of ${O.city}.`],
+        },
+        {
+          h: 'Grievance Officer',
+          list: [
+            `Name: ${O.grievanceOfficer}`,
+            `Email: ${O.email}`,
+            `Phone: ${O.grievancePhone}`,
+            'We acknowledge a complaint within 24 hours and aim to resolve it within 15 days.',
+          ],
+        },
+      ],
+    },
+    hi: {
+      title: 'उपयोग की शर्तें',
+      brief: [
+        'चुनाव प्लस पढ़ना मुफ़्त है। साइट का उपयोग करके आप इन सरल नियमों से सहमत होते हैं।',
+        'सवाल या शिकायत हमारे शिकायत अधिकारी को भेजें (विवरण इस पेज के नीचे है)।',
+      ],
+      blocks: [
+        {
+          h: 'जानकारी का उपयोग',
+          p: [
+            'आप यहाँ की जानकारी पढ़, शेयर और उद्धृत कर सकते हैं। आंकड़े दोबारा इस्तेमाल करें तो बताएँ कि वे चुनाव प्लस से लिए गए हैं और पेज का लिंक दें, ताकि दूसरे भी मूल स्रोत देख सकें।',
+            'कृपया पूरी वेबसाइट या उसके बड़े हिस्से को स्वचालित रूप से कॉपी न करें, बहुत ज़्यादा स्वचालित अनुरोधों से साइट पर बोझ न डालें, और हमारे पेजों को सरकारी प्रकाशन बताकर न दिखाएँ।',
+          ],
+        },
+        {
+          h: 'सरकारी दर्जा नहीं',
+          p: ['चुनाव प्लस किसी आयोग या सरकार की आधिकारिक वेबसाइट नहीं है। किसी भी सरकारी काम के लिए संबंधित कार्यालय का मूल दस्तावेज़ ही इस्तेमाल करें। विस्तार अस्वीकरण पेज पर है।'],
+        },
+        {
+          h: 'अगर कुछ गलत हो',
+          p: ['सरकारी स्रोत के साथ हमें बताएँ; हम जाँचकर सुधार करेंगे। जानकारी के उपयोग से हुए नुकसान पर हमारी ज़िम्मेदारी अस्वीकरण में बताई गई सीमा तक है।'],
+        },
+        {
+          h: 'यह वेबसाइट कौन चलाता है',
+          list: [`संचालक: ${O.operatorName}`, `GSTIN: ${O.gstin}`, `पता: ${O.address}`],
+        },
+        { h: 'कानून और विवाद', p: [`ये शर्तें भारत के कानूनों के अधीन हैं। कोई भी विवाद ${O.cityHi} की अदालतों में सुना जाएगा।`] },
+        {
+          h: 'शिकायत अधिकारी',
+          list: [
+            `नाम: ${O.grievanceOfficer}`,
+            `ईमेल: ${O.email}`,
+            `फ़ोन: ${O.grievancePhone}`,
+            'शिकायत मिलने के 24 घंटे में पावती और 15 दिन में समाधान का प्रयास।',
+          ],
+        },
+      ],
+    },
+  },
+
+  /* ---------------- Corrections ---------------- */
+  corrections: {
+    en: {
+      title: 'Corrections log',
+      brief: [
+        'When we find a real mistake, we fix the page and record it here with the date. Small spelling fixes are not listed.',
+        'Spotted something wrong? Send the page link and the official document to ' + mail + '.',
+      ],
+      blocks: [
+        {
+          h: '9 December 2026 — Wayanad: who is the sitting MP',
+          p: [
+            'The Wayanad (Kerala) seat page showed only the 2024 general-election winner. That winner later gave up the seat, and the by-election winner is now the sitting MP. Seat pages now show a notice naming the sitting MP whenever a by-election has changed who holds a Lok Sabha seat, with links to the MP’s profile and the by-election result.',
+          ],
+        },
+        {
+          h: '9 December 2026 — party codes, colours and candidate numbering',
+          p: [
+            'Some candidates showed party codes nobody could read (YGATLSIP, APNDLK); they now show the full party name. One party appeared under two names (SS(UBT) and its long name) and is now merged. Several states had two winning parties in look-alike colours; every party now has its own colour. On the Varanasi page candidates were numbered 1, 2, 3, 5 … with NOTA also numbered; candidates are now numbered 1 to 7 by votes, with NOTA last and unnumbered.',
+          ],
+        },
+        {
+          h: '9 December 2026 — village counts',
+          p: [
+            'The site showed a village count (“6,77,777”) typed in by hand instead of taken from the data. It has been removed. Counts now appear only where they come straight from the data files.',
+          ],
+        },
+        {
+          h: '9 December 2026 — old web address in share links',
+          p: ['Share and copy-link buttons pointed to an old test address. They now point to chunavplus.com.'],
+        },
+        {
+          h: 'How we handle a report',
+          list: [
+            'We reply within 24 hours to say we have your report.',
+            'We check it against the official record.',
+            'If it is a real error, we fix the page — usually within 15 days — and list larger fixes here.',
+          ],
+        },
+      ],
+    },
+    hi: {
+      title: 'सुधार का रिकॉर्ड',
+      brief: [
+        'जब हमें कोई असली गलती मिलती है, तो हम पेज ठीक करते हैं और तारीख के साथ यहाँ दर्ज करते हैं। छोटे वर्तनी सुधार यहाँ नहीं लिखे जाते।',
+        'कुछ गलत दिखा? पेज का लिंक और सरकारी दस्तावेज़ ' + mail + ' पर भेजें।',
+      ],
+      blocks: [
+        {
+          h: '9 दिसंबर 2026 — वायनाड: मौजूदा सांसद कौन',
+          p: [
+            'वायनाड (केरल) सीट के पेज पर केवल 2024 आम चुनाव का विजेता दिखता था। उन्होंने बाद में सीट छोड़ दी और उपचुनाव के विजेता अब सांसद हैं। अब जब भी उपचुनाव से किसी लोकसभा सीट का सांसद बदला हो, सीट पेज पर मौजूदा सांसद का नाम, उनकी प्रोफ़ाइल और उपचुनाव नतीजे का लिंक दिखता है।',
+          ],
+        },
+        {
+          h: '9 दिसंबर 2026 — दलों के कोड, रंग और उम्मीदवारों का क्रम',
+          p: [
+            'कुछ उम्मीदवारों के आगे ऐसे दल कोड थे जो समझ नहीं आते थे (YGATLSIP, APNDLK); अब पूरा दल नाम दिखता है। एक दल दो नामों से दिखता था (SS(UBT) और उसका लंबा नाम); अब एक कर दिया गया है। कई राज्यों में दो जीतने वाले दलों के रंग एक जैसे थे; अब हर दल का अपना रंग है। वाराणसी पेज पर उम्मीदवारों का क्रम 1, 2, 3, 5 … था और NOTA को भी नंबर दिया गया था; अब उम्मीदवार वोटों के हिसाब से 1 से 7 तक हैं और NOTA बिना नंबर के आख़िर में है।',
+          ],
+        },
+        {
+          h: '9 दिसंबर 2026 — गाँवों की संख्या',
+          p: ['साइट पर गाँवों की संख्या (“6,77,777”) डेटा के बजाय हाथ से लिखी गई थी। इसे हटा दिया गया है। अब संख्याएँ वहीं दिखती हैं जहाँ वे सीधे डेटा फ़ाइलों से आती हैं।'],
+        },
+        { h: '9 दिसंबर 2026 — शेयर लिंक में पुराना पता', p: ['शेयर और लिंक-कॉपी बटन एक पुराने टेस्ट पते पर जाते थे। अब वे chunavplus.com पर जाते हैं।'] },
+        {
+          h: 'शिकायत पर हम क्या करते हैं',
+          list: [
+            '24 घंटे में जवाब देते हैं कि आपकी शिकायत मिल गई है।',
+            'सरकारी रिकॉर्ड से मिलान करते हैं।',
+            'असली गलती हो तो पेज ठीक करते हैं — आमतौर पर 15 दिन में — और बड़े सुधार यहाँ दर्ज करते हैं।',
+          ],
+        },
+      ],
+    },
+  },
+};
+
+const RELATED: { kind: Kind | 'methodology'; to: string; en: string; hi: string }[] = [
+  { kind: 'methodology', to: '/methodology', en: 'Sources & method', hi: 'स्रोत और तरीका' },
+  { kind: 'corrections', to: '/corrections', en: 'Corrections log', hi: 'सुधार का रिकॉर्ड' },
+  { kind: 'disclaimer', to: '/disclaimer', en: 'Disclaimer', hi: 'अस्वीकरण' },
+  { kind: 'privacy', to: '/privacy', en: 'Privacy Policy', hi: 'गोपनीयता नीति' },
+  { kind: 'terms', to: '/terms', en: 'Terms of Use', hi: 'उपयोग की शर्तें' },
+];
+
+const LegalPage: React.FC<{ kind: Kind }> = ({ kind }) => {
+  const { lang } = useApp();
+  const hi = lang === 'hi';
+  const doc = DOCS[kind][hi ? 'hi' : 'en'];
+  return (
+    <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-16 space-y-8 text-[#13233A]">
+      <header className="space-y-4">
+        <nav aria-label={hi ? 'आप यहाँ हैं' : 'You are here'} className="text-sm text-[#526176]">
+          <Link to="/" className="inline-flex items-center min-h-[44px] hover:text-[#C8501F] hover:underline">
+            {hi ? 'होम' : 'Home'}
+          </Link>
+          <span aria-hidden="true"> / </span>
+          <span className="font-semibold text-[#13233A]">{doc.title}</span>
+        </nav>
+        <h1 className="font-editorial text-3xl sm:text-4xl font-bold tracking-tight">{doc.title}</h1>
+        <div className="rounded-2xl border border-[#E5DFD3] bg-white p-5 space-y-2">
+          <div className="text-sm font-bold uppercase tracking-wider text-[#C8501F]">{hi ? 'संक्षेप में' : 'In brief'}</div>
+          {doc.brief.map((b) => (
+            <p key={b} className="text-base leading-relaxed">
+              {b}
+            </p>
+          ))}
+        </div>
+      </header>
+
+      {doc.blocks.map((b) => (
+        <section key={b.h} className="space-y-3">
+          <h2 className="text-xl font-bold">{b.h}</h2>
+          {b.p?.map((t) => (
+            <p key={t} className="text-base leading-relaxed text-[#2A3B52]">
+              {t}
+            </p>
+          ))}
+          {b.list && (
+            <ul className="list-disc pl-5 space-y-1.5 text-base leading-relaxed text-[#2A3B52]">
+              {b.list.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          )}
+          {b.qa && (
+            <dl className="space-y-4">
+              {b.qa.map(([q, a]) => (
+                <div key={q} className="rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] p-4">
+                  <dt className="font-bold text-base">{q}</dt>
+                  <dd className="mt-1 text-base leading-relaxed text-[#2A3B52]">{a}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
+      ))}
+
+      <footer className="pt-6 border-t border-[#E5DFD3] space-y-3">
+        <p className="text-sm text-[#526176]">
+          {hi ? 'अंतिम बदलाव' : 'Last updated'}: {hi ? O.lastUpdatedHi : O.lastUpdated}
+        </p>
+        <div className="flex flex-wrap gap-x-4">
+          {RELATED.filter((r) => r.kind !== kind).map((r) => (
+            <Link key={r.to} to={r.to} className="inline-flex items-center min-h-[44px] text-sm font-semibold text-[#C8501F] hover:underline">
+              {hi ? r.hi : r.en} →
+            </Link>
+          ))}
+        </div>
+      </footer>
+    </article>
+  );
+};
+
+export const DisclaimerPage: React.FC = () => <LegalPage kind="disclaimer" />;
+export const PrivacyPage: React.FC = () => <LegalPage kind="privacy" />;
+export const TermsPage: React.FC = () => <LegalPage kind="terms" />;
+export const CorrectionsPage: React.FC = () => <LegalPage kind="corrections" />;
