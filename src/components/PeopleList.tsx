@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { IconCheck, IconChevronDown, IconSearch, IconX } from '@tabler/icons-react';
 import { PartySymbol } from './PartyBadge';
 import { partyColour, partyFullName, partyShort } from '../data/party';
-import { STATE_NAMES_HI } from '../data/stateNamesHi';
+import { stateName } from '../data/stateNamesHi';
 import { PAGE_LANG } from '../lib/lang';
 import { hasHindi, matchesText } from '../lib/match';
 import { initials, num } from '../lib/seats';
@@ -54,7 +54,7 @@ export function useListView(allowed: Record<string, (v: string) => boolean>, rea
 export function findPerson(q: string, r: { name: string; seat: string; state: string; party: string; searchEn?: string; stateEn?: string }): boolean {
   const code = q.trim().toLowerCase();
   if (r.party.toLowerCase() === code || partyShort(r.party, PAGE_LANG).toLowerCase() === code) return true;
-  return matchesText(q, [r.name, r.seat, r.state, hasHindi(q) ? STATE_NAMES_HI[r.stateEn || r.state] : ''], r.searchEn);
+  return matchesText(q, [r.name, r.seat, r.state, hasHindi(q) ? stateName(r.stateEn || r.state, 'hi') : ''], r.searchEn);
 }
 
 /** Search box in the dark band: writes to the address a moment after typing stops. */

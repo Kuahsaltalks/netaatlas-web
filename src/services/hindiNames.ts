@@ -107,7 +107,11 @@ export function localizeData<T>(data: T, names: HindiNames): T {
     set('seat', seatHi);
     for (const k of ['leader', 'leaderName', 'formerMember', 'winner']) set(k, person(r[k]));
     if (typeof r.party === 'string' && typeof r.name === 'string') set('name', person(r.name));
-    if (typeof r.state === 'string') set('state', stateName(r.state, 'hi'));
+    if (typeof r.state === 'string') {
+      const official = stateName(r.state, 'en');
+      if (official !== r.state) en.push(official); // typing "keralam" works too
+      set('state', stateName(r.state, 'hi'));
+    }
     const mp = typeof r.mpsno === 'number' ? names.mps?.[String(r.id)] : undefined;
     if (mp) {
       if (mp[0]) r.profession = mp[0];

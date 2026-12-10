@@ -65,7 +65,11 @@ const neat = (name) =>
     .join("");
 const person = (name) => (hi() && (NAMES_HI.people[name] || NAMES_HI.candidates[name])) || neat(name);
 const seatName = (slug, title) => (hi() && slug && NAMES_HI.seats[slug]) || title;
-const stateNm = (slug, name) => (hi() && NAMES_HI.states[slug]) || name;
+// Kerala became Keralam on 25 August 2026; the address stays /state/kerala (same names as src/data/stateNamesHi.ts).
+const RENAMED = { kerala: "Keralam (Kerala)" };
+const stateNm = (slug, name) => (hi() && NAMES_HI.states[slug]) || RENAMED[slug] || name;
+// no brackets inside brackets: "Wayanad (Keralam / Kerala)"
+const flat = (t) => (t ? t.replace(/\((Keralam|केरलम) \((Kerala|केरल)\)\)/g, "($1 / $2)") : t);
 const party = (code) => (hi() ? PARTY_HI[ALIAS[code] || code] || code : ALIAS[code] || code);
 const MONTHS = { Jan: "जनवरी", Feb: "फ़रवरी", Mar: "मार्च", Apr: "अप्रैल", May: "मई", Jun: "जून", Jul: "जुलाई", Aug: "अगस्त", Sep: "सितंबर", Oct: "अक्टूबर", Nov: "नवंबर", Dec: "दिसंबर" };
 const checked = () => (hi() ? CHECKED.replace(/^Verified\s*/i, "जाँचा गया: ").replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m) : CHECKED);
@@ -92,7 +96,7 @@ const stateBySlug = Object.fromEntries(states.map((s) => [s.stateSlug, s]));
 const pages = [];
 // longTitle: the inner pages of phase 2 have agreed titles that may be longer than 60 characters (the important words come first).
 function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, longTitle = false, checkedOn }) {
-  pages.push({ lang: LANG, checked: checkedOn ? tr(`Verified ${checkedOn}`, `जाँचा गया: ${checkedOn.replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m)}`) : checked(), url, longTitle, title: longTitle ? title : fit(60, title), desc: cut(desc, 155), h1, body, crumbs, noindex, canonical });
+  pages.push({ lang: LANG, checked: checkedOn ? tr(`Verified ${checkedOn}`, `जाँचा गया: ${checkedOn.replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m)}`) : checked(), url, longTitle, title: flat(longTitle ? title : fit(60, title)), desc: cut(flat(desc), 155), h1: flat(h1), body: flat(body), crumbs, noindex, canonical });
 }
 
 function headTags(p) {

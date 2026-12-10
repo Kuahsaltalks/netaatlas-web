@@ -27,7 +27,7 @@ import { hasHindi, hindiKey } from '../lib/match';
 import { loadHindiNames, type HindiNames } from '../services/hindiNames';
 import { PartySymbol } from '../components/PartyBadge';
 import { partyColour, partyShort } from '../data/party';
-import { STATE_NAMES_HI, normHi, stateName } from '../data/stateNamesHi';
+import { normHi, stateName } from '../data/stateNamesHi';
 import { marginLine } from '../data/localWords';
 import { bestLocal, loadAllLocal, type LocalRow } from '../services/panchayat';
 import { HomeSnapshot, SeatIndexEntry, loadHome, loadSeatsIndex } from '../services/dataLoader';
@@ -729,7 +729,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
   const hiStates = useMemo(() => {
     if (!isHindi) return [];
     const h = normHi(raw);
-    return data.states.filter((s) => STATE_NAMES_HI[s.name] && normHi(STATE_NAMES_HI[s.name]).includes(h)).slice(0, 5);
+    return data.states.filter((s) => normHi(stateName(s.name, 'hi')).includes(h)).slice(0, 5);
   }, [isHindi, raw, data.states]);
 
   useEffect(() => {
@@ -894,7 +894,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                           <IconMapPin size={22} aria-hidden="true" />
                         </span>
                         <span>
-                          <b>{STATE_NAMES_HI[s.name]}</b>
+                          <b>{stateName(s.name, 'hi')}</b>
                           <small>
                             {T.stL} · {s.ls} {s.ls === 1 ? T.mp1 : T.mps}
                             {s.vs ? ` · ${s.vs} ${T.mlas}` : ''}
@@ -1413,7 +1413,7 @@ const StateTiles: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }
   const hiF = /[ऀ-ॿ]/.test(fh);
   const fn = norm(f);
   const list = data.states.filter((s) =>
-    hiF ? normHi(STATE_NAMES_HI[s.name] || '').includes(fh) : !fn || norm(s.name).includes(fn)
+    hiF ? normHi(stateName(s.name, 'hi')).includes(fh) : !fn || norm(stateName(s.name, 'en')).includes(fn)
   );
   return (
     <section className="band" id="states" style={{ paddingTop: 0 }}>

@@ -16,7 +16,7 @@ export const STATE_NAMES_HI: Record<string, string> = {
   'Jammu and Kashmir': 'जम्मू और कश्मीर',
   Jharkhand: 'झारखंड',
   Karnataka: 'कर्नाटक',
-  Kerala: 'केरल',
+  Kerala: 'केरलम (केरल)',
   Ladakh: 'लद्दाख',
   Lakshadweep: 'लक्षद्वीप',
   'Madhya Pradesh': 'मध्य प्रदेश',
@@ -38,12 +38,19 @@ export const STATE_NAMES_HI: Record<string, string> = {
   'West Bengal': 'पश्चिम बंगाल',
 };
 
-const ALT: Record<string, string> = { 'Andaman & Nicobar Islands': 'Andaman and Nicobar Islands' };
+const ALT: Record<string, string> = { 'Andaman & Nicobar Islands': 'Andaman and Nicobar Islands', Keralam: 'Kerala', 'Keralam (Kerala)': 'Kerala' };
+
+/**
+ * States with a new official name, shown with the name people know. Kerala became Keralam on 25 August 2026.
+ * Data files and page addresses keep the old name (/state/kerala), so links never break.
+ */
+const RENAMED_EN: Record<string, string> = { Kerala: 'Keralam (Kerala)' };
 
 /** State name in the current language; English when no Hindi name is known (data rule 7). */
 export function stateName(name: string, lang: 'en' | 'hi' | string): string {
-  if (lang !== 'hi') return name;
-  return STATE_NAMES_HI[name] || STATE_NAMES_HI[ALT[name] || ''] || name;
+  const key = ALT[name] || name;
+  if (lang !== 'hi') return RENAMED_EN[key] || name;
+  return STATE_NAMES_HI[key] || name;
 }
 
 /** Normalises Hindi text for matching: drops the nukta dot and extra spaces. */

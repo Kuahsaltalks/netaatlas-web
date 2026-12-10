@@ -1,5 +1,5 @@
 import { applyPartyRules } from '../data/party';
-import { STATE_NAMES_HI } from '../data/stateNamesHi';
+import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { IS_HINDI, loadHindiNames, localizeData, namesFileFor } from './hindiNames';
 export interface MetaSnapshot {
   generatedAt: string;
@@ -249,6 +249,25 @@ export function safeHttpUrl(url: string | null | undefined, requirePdf = false):
   }
 }
 
+/** English pages: puts the official new state name into loaded data ("Keralam (Kerala)"). Hindi pages get theirs in localizeData. */
+function showNewStateNames(o: unknown): void {
+  if (Array.isArray(o)) {
+    o.forEach(showNewStateNames);
+    return;
+  }
+  if (!o || typeof o !== 'object') return;
+  const r = o as Record<string, unknown>;
+  if (typeof r.state === 'string') {
+    const shown = stateName(r.state, 'en');
+    if (shown !== r.state) {
+      if (typeof r.summary === 'string') r.summary = r.summary.replace(r.state, shown);
+      r.state = shown;
+    }
+  }
+  if (typeof r.name === 'string' && typeof r.slug === 'string' && Array.isArray(r.lsTally)) r.name = stateName(r.name, 'en'); // home.json states
+  for (const v of Object.values(r)) if (v && typeof v === 'object') showNewStateNames(v);
+}
+
 const cache: Record<string, unknown> = {};
 
 async function fetchJson<T>(path: string, opts: { rawNames?: boolean } = {}): Promise<T> {
@@ -257,6 +276,7 @@ async function fetchJson<T>(path: string, opts: { rawNames?: boolean } = {}): Pr
   const res = await fetch(path);
   if (!res.ok) throw new Error(`Failed to fetch ${path}: ${res.status}`);
   let raw = (await res.json()) as T;
+  if (!IS_HINDI) showNewStateNames(raw);
   const namesFile = IS_HINDI && !opts.rawNames ? namesFileFor(path) : null;
   if (namesFile !== null) raw = localizeData(raw, await loadHindiNames(namesFile));
   const data = applyPartyRules(raw);
