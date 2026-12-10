@@ -314,6 +314,12 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
       ],
       blocks: [
         {
+          h: '10 December 2026 — court cases shown for the wrong MP',
+          p: [
+            'Three MPs who won by-elections (Priyanka Gandhi Vadra in Wayanad, Chavan Ravindra Vasantrao in Nanded and Devasish Sharma in Nagaon) were shown with the age and declared court cases of the MP who held the seat before them. On the Wayanad MP’s page this meant 18 cases and a conviction that belong to the earlier MP’s affidavit, not to Priyanka Gandhi Vadra. We have removed them. Until we have these three MPs’ own affidavits, their pages say that the information is not in our data.',
+          ],
+        },
+        {
           h: '10 December 2026 — votes in 41 assembly seats',
           p: [
             'For 11 states our 2022 and 2023 assembly figures came from early lists, some made before the count was final. We compared them with the Election Commission’s final Statistical Reports. The winner was right everywhere, but vote counts were wrong in 41 seats, 8 of them by more than 1,000 votes. The largest: Dhuri (Punjab) showed a winning margin of 29,707 and the final figure is 58,206; Devadurga (Karnataka) showed 13,234 and the final figure is 34,256. All 41 now show the final numbers.',
@@ -365,6 +371,12 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
         'कुछ गलत दिखा? पेज का लिंक और सरकारी दस्तावेज़ ' + mail + ' पर भेजें।',
       ],
       blocks: [
+        {
+          h: '10 दिसंबर 2026 — कोर्ट केस गलत सांसद के नाम पर',
+          p: [
+            'उपचुनाव जीतने वाले तीन सांसदों (वायनाड से प्रियंका गांधी वाड्रा, नांदेड़ से चव्हाण रवींद्र वसंतराव और नगांव से देवाशीष शर्मा) के पेज पर उनसे पहले के सांसद की उम्र और बताए गए कोर्ट केस दिख रहे थे। वायनाड की सांसद के पेज पर 18 केस और एक सज़ा दिख रही थी, जो पिछले सांसद के हलफ़नामे से थे, प्रियंका गांधी वाड्रा के नहीं। हमने इन्हें हटा दिया है। जब तक इन तीनों के अपने हलफ़नामे हमारे पास नहीं आते, उनके पेज पर लिखा रहेगा कि यह जानकारी हमारे डेटा में नहीं है।',
+          ],
+        },
         {
           h: '10 दिसंबर 2026 — 41 विधानसभा सीटों के वोट',
           p: [

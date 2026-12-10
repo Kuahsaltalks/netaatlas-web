@@ -25,6 +25,7 @@ Strict data integrity & security rules:
 
 from __future__ import annotations
 
+from difflib import SequenceMatcher
 import argparse
 import csv
 import gzip
@@ -49,7 +50,7 @@ PUBLIC_SITE_ORIGIN = 'https://chunavplus.com'
 SANSAD_URL = 'https://sansad.in/api_ls/member'
 ECI_BASE = 'https://raw.githubusercontent.com/in-rolls/eci_results/main/data/release'
 IVD_BASE = 'https://raw.githubusercontent.com/thecont1/india-votes-data/main/data/csv'
-POLITICIANS_URL = 'https://raw.githubusercontent.com/iamthevengence-orsomething/india-tech-collective/main/data/politicians_full.json'
+POLITICIANS_URL = 'https://raw.githubusercontent.com/iamthevengence-orsomething/india-tech-collective/main/data/generated/politicians.full.json'
 
 ECI_FILES = {
     'ge_2024': f'{ECI_BASE}/GE_2024.csv.gz',
@@ -246,6 +247,8 @@ def clean_state_name(s: str) -> str:
     low = raw.lower()
     if low == 'nct of delhi':
         return 'Delhi'
+    if low == 'keralam':  # official name since 25 Aug 2026; our data files and addresses still use Kerala
+        return 'Kerala'
     if 'andaman' in low:
         return 'Andaman and Nicobar Islands'
     if 'jammu' in low and 'kashmir' in low:
@@ -851,9 +854,40 @@ def normalize_person_name(n: str) -> str:
     return re.sub(r'\s+', ' ', s).strip()
 
 
+def affidavits_from_snapshot() -> dict[tuple[str, str], dict]:
+    """The 2024 affidavit facts we already hold. They do not change, so they are a safe stand-in when the source is down."""
+    out = {}
+    # Winners of the 2024 general election, also where the seat has changed hands or is vacant since.
+    for name in sorted(os.listdir(STATES_OUT_DIR)):
+        with open(os.path.join(STATES_OUT_DIR, name), encoding='utf-8') as f:
+            for r in json.load(f)['seats']:
+                if r['level'] == 'Lok Sabha' and not r.get('isByElection') and r.get('affidavit'):
+                    out[norm_key(r['state'], r['title'])] = {'nameNorm': normalize_person_name(r['leaderName']), 'age': None, 'cases': [], **r['affidavit']}
+    # The sitting MPs among them, with age and every case.
+    keys = ('age', 'declaredCases', 'hasSeriousDeclared', 'convictionsDeclared', 'affidavitUrl', 'cases')
+    with open(os.path.join(OUT_DIR, 'sansad.json'), encoding='utf-8') as f:
+        for m in json.load(f)['mps']:
+            if m.get('declaredCases') is not None and '-bye-' not in (m.get('seatSlug') or ''):
+                out[norm_key(m['state'], m['seat'])] = {'nameNorm': normalize_person_name(m['name']), **{k: m.get(k) for k in keys}}
+    return out
+
+
+def same_person(a: str, b: str) -> bool:
+    """True when two spellings can be one person: a shared word, also when run together ("hemamalini" / "hema malini")."""
+    ja, jb = a.replace(' ', ''), b.replace(' ', '')
+    words = [w for w in a.split() if len(w) > 2 and w in jb] + [w for w in b.split() if len(w) > 2 and w in ja]
+    return bool(words) or SequenceMatcher(None, ja, jb).ratio() > 0.7
+
+
 def load_affidavit_profiles(use_cache: bool) -> dict[tuple[str, str], dict]:
-    raw = download_or_cache(POLITICIANS_URL, 'politicians_full.json', use_cache)
-    data = json.loads(raw.decode('utf-8'))
+    try:
+        raw = download_or_cache(POLITICIANS_URL, 'politicians_full.json', use_cache)
+        data = json.loads(raw.decode('utf-8'))
+        if len(data.get('profiles', [])) < 500:
+            raise RuntimeError(f"only {len(data.get('profiles', []))} profiles")
+    except Exception as e:
+        print(f'WARNING: affidavit source not usable ({e}); keeping the affidavit facts already published.')
+        return affidavits_from_snapshot()
     by_seat_key = {}
     for prof in data.get('profiles', []):
         st = prof.get('stateName') or ''
@@ -1389,7 +1423,15 @@ def main():
         k = norm_key(st_name, const_name)
         matched_keys.add(k)
         seat_rec = ls_seat_map.get(k)
+        # The affidavit file holds the winners of the 2024 general election. A by-election winner is another person:
+        # never give them the age or court cases of the MP before them.
         aff = affidavits_by_key.get(k)
+        full_name = m.get('mpFirstLastName') or f"{m.get('firstName', '')} {m.get('lastName', '')}"
+        if seat_rec and seat_rec.get('isByElection'):
+            aff = None
+        elif aff and not same_person(aff['nameNorm'], normalize_person_name(full_name)):
+            print(f"WARNING: affidavit name differs, left out: {const_name}: {aff['nameNorm']} / {full_name}")
+            aff = None
 
         p_code = clean_party(m.get('partySname') or m.get('partyFname') or 'IND')
         party_counts[p_code] += 1
@@ -1417,10 +1459,11 @@ def main():
             'noOfTerms': m.get('noOfTerms') or 1,
             'gender': m.get('gender') or '—',
             'age': aff['age'] if aff else None,
-            'declaredCases': aff['declaredCases'] if aff else 0,
+            # None = we do not have this person's own affidavit. It must never be written as 0 cases.
+            'declaredCases': aff['declaredCases'] if aff else None,
             'hasSeriousDeclared': aff['hasSeriousDeclared'] if aff else False,
-            'convictionsDeclared': aff['convictionsDeclared'] if aff else 0,
-            'affidavitUrl': aff['affidavitUrl'] if aff else 'https://affidavit.eci.gov.in/',
+            'convictionsDeclared': aff['convictionsDeclared'] if aff else None,
+            'affidavitUrl': aff['affidavitUrl'] if aff else '',
             'cases': aff['cases'] if aff else [],
             'seatSlug': seat_rec['slug'] if seat_rec else None,
             'status': 'Sitting',

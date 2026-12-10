@@ -2,7 +2,7 @@ name: Refresh Verified ECI & Sansad Data Snapshots
 
 on:
   schedule:
-    # Runs every 6 hours normally
+    # Every 6 hours
     - cron: '0 */6 * * *'
   workflow_dispatch:
 
@@ -22,27 +22,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Run Official ECI + Sansad Collector & Validation Gate
+      - name: Read Parliament and ECI data
         run: python3 scripts/collect_eci_sansad.py --refresh --preserve-local-snapshots
       - name: Keep the final ECI Statistical Report figures (11 assemblies)
         run: python3 scripts/fill_eci_final.py
-      - name: Check Snapshot Integrity
+      - name: Safety check (stops here when something looks broken)
+        id: check
+        run: python3 scripts/check_snapshot.py
+      # Saved only when a real fact changed, not for a new date. This updates GitHub, not the live site:
+      # chunavplus.com changes when a new build is uploaded to Hostinger.
+      - name: Save the new data
+        if: steps.check.outputs.changed == 'true'
         run: |
-          python3 -c "
-          import json
-          m = json.load(open('public/data/meta.json'))
-          assert m['totalLokSabhaSeats'] >= 543, m
-          assert m['totalSittingMps'] >= 530, m
-          assert m['totalMlas'] >= 4000, m
-          assert m['assemblyStatesCovered'] >= 31, m
-          assert m['localSarpanchRecords'] >= 20000, m
-          assert m['validationDiscrepanciesHeld'] == 0, m
-          print('Verified:', m)
-          "
-      - name: Commit Updated Snapshots
-        run: |
-          git config user.name "NetaAtlas Collector"
-          git config user.email "collector@netaatlas.in"
+          git config user.name "Chunav Plus data refresh"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data
-          git diff --staged --quiet || git commit -m "chore(data): refresh verified ECI & Sansad snapshots"
+          git commit -m "data: Parliament and ECI refresh"
+          git pull --rebase
           git push

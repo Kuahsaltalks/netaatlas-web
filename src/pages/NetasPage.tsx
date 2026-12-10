@@ -20,7 +20,7 @@ interface UnifiedLeaderCard {
   color: string;
   margin: string;
   year: string;
-  declaredCases?: number;
+  declaredCases?: number | null;
   hasSeriousDeclared?: boolean;
 }
 

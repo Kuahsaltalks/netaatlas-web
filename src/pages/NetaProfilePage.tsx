@@ -578,6 +578,14 @@ export const NetaProfilePage: React.FC = () => {
                 )}
               </div>
 
+              {mp.declaredCases == null ? (
+                <p className="text-sm text-[#526176]">
+                  {lang === 'hi'
+                    ? 'इस सांसद का अपना शपथ-पत्र अभी हमारे डेटा में नहीं है, इसलिए यहाँ कोई संख्या नहीं दिखाई गई।'
+                    : 'This MP’s own affidavit is not in our data yet, so no numbers are shown here.'}
+                </p>
+              ) : (
+              <>
               <div className="grid grid-cols-3 gap-3 text-center tabular">
                 <div className="p-3 rounded-xl bg-white border border-[#E5DFD3]">
                   <div className="text-xs font-bold uppercase text-[#526176]">{t.declaredCasesLabel}</div>
@@ -638,6 +646,8 @@ export const NetaProfilePage: React.FC = () => {
                 </div>
               ) : (
                 <div className="text-xs text-[#0E7A57] font-medium">{t.zeroCasesText}</div>
+              )}
+              </>
               )}
             </div>
           </>

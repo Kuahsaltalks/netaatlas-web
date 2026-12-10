@@ -51,9 +51,10 @@ export interface RealMP {
   noOfTerms: number;
   gender: string;
   age?: number | null;
-  declaredCases?: number;
+  /** null = we do not have this MP's own affidavit (by-election winners); never shown as "no cases". */
+  declaredCases?: number | null;
   hasSeriousDeclared?: boolean;
-  convictionsDeclared?: number;
+  convictionsDeclared?: number | null;
   affidavitUrl?: string;
   cases?: AffidavitCase[];
   seatSlug: string | null;

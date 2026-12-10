@@ -464,7 +464,7 @@ function build(lang) {
       url: `/neta/${m.id}`,
       title: fit(60, tr(`${who}, ${pt} ${role}, ${seat}: ${w}`, `${who} (${pt}), ${seat} ${role}: ${w}`), tr(`${who}, ${pt} ${role} for ${seat}`, `${who} (${pt}), ${seat} से ${role}`), tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`)),
       desc: tr(
-        `${who} (${full}) is the ${role} for ${seat}, ${st}. ${w.replace(/^./, (c) => c.toUpperCase())} in ${year}${share ? ` with ${share}` : ""}.${isMp ? ` Cases declared: ${m.declaredCases ?? "n/a"}.` : ""}`,
+        `${who} (${full}) is the ${role} for ${seat}, ${st}. ${w.replace(/^./, (c) => c.toUpperCase())} in ${year}${share ? ` with ${share}` : ""}.${isMp && m.declaredCases != null ? ` Cases declared: ${m.declaredCases}.` : ""}`,
         `${who} (${full}) ${seat}, ${st} से ${role} हैं। ${year} में ${w}${share ? `, मिले ${share}` : ""}।${isMp && m.declaredCases != null ? ` घोषित मामले: ${m.declaredCases}।` : ""}`
       ),
       h1: tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`),

@@ -54,6 +54,8 @@ const T = {
     ageV: (a: number) => `Age ${a}`,
     term: (n: number) => `${ordinal(n)} term`,
     noC: 'No cases declared',
+    unk: 'Court cases not in our data yet',
+    known: (n: number, N: number) => `Known for ${n} of ${N}.`,
     nC: (n: number) => `${n} case${n > 1 ? 's' : ''} declared`,
     won: (m: number) => `won by ${num(m)}`,
     uo: 'won unopposed',
@@ -106,6 +108,8 @@ const T = {
     ageV: (a: number) => `उम्र ${a}`,
     term: (n: number) => `${ORD_HI[n] || `${n}वीं`} बार`,
     noC: 'कोई केस नहीं बताया',
+    unk: 'कोर्ट केस की जानकारी अभी नहीं',
+    known: (n: number, N: number) => `${N} में से ${n} की जानकारी है।`,
     nC: (n: number) => `${n} केस बताए`,
     won: (m: number) => `${num(m)} वोट से जीत`,
     uo: 'निर्विरोध जीत',
@@ -237,6 +241,7 @@ export const SansadPage: React.FC = () => {
     );
   }
 
+  const casesKnown = base.filter((m) => m.declaredCases != null).length;
   const ages = base.map((m) => m.age || 0).filter(Boolean);
   const bins = BINS.map(([a, b]) => ages.filter((x) => x >= a && x <= b).length);
   const top = Math.max(1, ...bins);
@@ -275,7 +280,8 @@ export const SansadPage: React.FC = () => {
                   label={t.tiles[k]}
                   colour={FLAGS[k].colour}
                   n={base.filter(FLAGS[k].test).length}
-                  of={base.length}
+                  of={k === 'cases' ? casesKnown : base.length}
+                  note={k === 'cases' && casesKnown < base.length ? t.known(casesKnown, base.length) : undefined}
                   on={flag === k}
                   onClick={() => view.set({ f: flag === k ? '' : k })}
                 />
@@ -343,9 +349,9 @@ export const SansadPage: React.FC = () => {
                   <>
                     {m.age ? <span className="f">{t.ageV(m.age)}</span> : null}
                     <span className="f">{t.term(m.noOfTerms)}</span>
-                    <span className={`f ${m.declaredCases ? 'warnb' : 'okb'}`}>
+                    <span className={`f ${m.declaredCases == null ? '' : m.declaredCases ? 'warnb' : 'okb'}`}>
                       <IconScale size={14} aria-hidden="true" />
-                      {m.declaredCases ? t.nC(m.declaredCases) : t.noC}
+                      {m.declaredCases == null ? t.unk : m.declaredCases ? t.nC(m.declaredCases) : t.noC}
                     </span>
                     {(m.uo || m.mg !== null) && <span className="f">{m.uo ? t.uo : t.won(m.mg!)}</span>}
                   </>

@@ -235,9 +235,9 @@ export const ElectionsPage: React.FC = () => {
       titleEn: 'All Sitting Sansad MPs',
       titleHi: 'संसद — सभी वर्तमान सांसद',
       descEn:
-        'Browse all 540 sitting MPs, 272-majority composition bar, vacant seats, and winning margins.',
+        'Browse every sitting MP, the party balance, vacant seats, and winning margins.',
       descHi:
-        'सभी 540 वर्तमान सांसद, दल-वार सीट तालिका, रिक्त सीटें और जीत के अंतर देखें।',
+        'सभी वर्तमान सांसद, दल-वार सीट तालिका, रिक्त सीटें और जीत के अंतर देखें।',
       ctaEn: 'Open Sansad List',
       ctaHi: 'संसद सूची खोलें',
       to: '/sansad',

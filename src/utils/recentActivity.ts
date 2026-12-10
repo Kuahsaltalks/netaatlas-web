@@ -31,8 +31,8 @@ const ROUTE_TITLES: Record<string, Omit<RecentVisitItem, 'path' | 'visitedAt'>> 
   '/sansad': {
     labelEn: 'Sansad Party Balance',
     labelHi: 'संसद दल संतुलन',
-    badgeEn: '540 MPs',
-    badgeHi: '540 सांसद',
+    badgeEn: 'All MPs',
+    badgeHi: 'सभी सांसद',
   },
   '/elections': {
     labelEn: 'Election Results & Simulator',
