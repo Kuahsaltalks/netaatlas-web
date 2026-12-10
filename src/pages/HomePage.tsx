@@ -1191,7 +1191,12 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
       <div className="wrap">
         <div className={`card lsw rv ${inView ? 'in' : ''}`} ref={cardRef}>
           <div className="lsl">
-            <div className="ey">{T.lsE}</div>
+            <div className="ey">
+              <span className="ey-ic" aria-hidden="true">
+                <IconBuildingBank size={18} stroke={2} />
+              </span>
+              <span>{T.lsE}</span>
+            </div>
             <h2>{T.lsT}</h2>
             <p className="lss">
               <IconHandFinger size={21} aria-hidden="true" />
