@@ -79,9 +79,9 @@ const COPY = {
       n >= maj ? `${p} has ${n}, a majority on its own.` : `${p} is ${maj - n} short, so parties team up to cross ${maj}.`,
     spk: 'Speaker',
     spkT: (mps: number) => `The Speaker’s chair. The Speaker is one of the ${mps} MPs.`,
-    mjl: (maj: number) => `${maj} · majority`,
-    hcL: (vac: number) => `MPs today · ${vac} seats vacant`,
-    of: 'of 543',
+    mjl: (maj: number) => `${maj} seats = majority`,
+    hcL: (vac: number) => `MPs today · ${vac} ${vac === 1 ? 'seat' : 'seats'} vacant`,
+    of: (all: number) => `of ${all}`,
     oth: 'Others',
     vac: 'Vacant',
     cT: 'Won by a whisker',
@@ -193,9 +193,9 @@ const COPY = {
       n >= maj ? `${p} के पास ${n} सीटें, अपने दम पर बहुमत।` : `${p} को ${maj - n} सीटें कम हैं, इसलिए पार्टियाँ मिलकर ${maj} पार करती हैं।`,
     spk: 'अध्यक्ष',
     spkT: (mps: number) => `लोकसभा अध्यक्ष की कुर्सी। अध्यक्ष भी ${mps} सांसदों में से एक हैं।`,
-    mjl: (maj: number) => `${maj} · बहुमत`,
-    hcL: (vac: number) => `सांसद आज · ${vac} सीटें खाली`,
-    of: '543 में से',
+    mjl: (maj: number) => `${maj} सीटें = बहुमत`,
+    hcL: (vac: number) => `सांसद आज · ${vac} ${vac === 1 ? 'सीट' : 'सीटें'} खाली`,
+    of: (all: number) => `${all} में से`,
     oth: 'अन्य',
     vac: 'खाली',
     cT: 'बाल-बाल जीत',
@@ -1160,7 +1160,8 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
     if (!m) return;
     const fr = fig.getBoundingClientRect();
     if (!fr.width) return;
-    const unit = m.a;
+    const unit = m.a; // the chart's radius in pixels
+    fig.style.setProperty('--u', `${unit.toFixed(1)}px`); // the number in the middle grows with the chart
     const bs = fr.width < 460 ? 26 : 30;
     const RB = 1.03 + (bs / 2 + 8) / unit;
     const placed: number[] = [];
@@ -1207,7 +1208,7 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
   const oth = parts.slice(TOP).reduce((a, p) => a + p.n, 0);
   const toggle = (c: string) => setPin((p) => (p === c ? null : c));
   const lead = parts[0];
-  const at = (x: number, y: number) => ({ left: `${(((x + 1.04) / 2.08) * 100).toFixed(2)}%`, top: `${(((y + 1.04) / 1.1) * 100).toFixed(2)}%` });
+  const at = (x: number, y: number) => ({ left: `${(((x + 1.04) / 2.08) * 100).toFixed(2)}%`, top: `${(((y + 1.04) / 1.14) * 100).toFixed(2)}%` });
 
   const chip = (key: string, colour: string, icon: React.ReactNode, text: string, n: number) => (
     <button
@@ -1255,11 +1256,15 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
               <svg
                 ref={svgRef}
                 className="hemi"
-                viewBox="-1.04 -1.04 2.08 1.1"
+                viewBox="-1.04 -1.04 2.08 1.14"
                 role="img"
                 aria-label={`${T.lsT}: ${data.totals.mps} ${T.mps}, ${vacant} ${T.vac}`}
               >
                 <defs>
+                  <radialGradient id="house-floor" cx="0" cy="0" r=".42" gradientUnits="userSpaceOnUse">
+                    <stop offset=".15" stopColor="#D1FAE5" />
+                    <stop offset="1" stopColor="#F0FDF4" />
+                  </radialGradient>
                   <symbol id="mp" viewBox="-10 -10 20 20">
                     <g fill="currentColor" fillOpacity=".36">
                       <rect x="-7.6" y="-9.4" width="15.2" height="13.4" rx="3.2" />
@@ -1279,6 +1284,8 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
                     </g>
                   </symbol>
                 </defs>
+                {/* HP13: the empty middle is the floor of the House, in Lok Sabha green */}
+                <path d="M-.42 0A.42 .42 0 0 1 .42 0Z" fill="url(#house-floor)" stroke="#BBF7D0" strokeWidth=".004" />
                 {seats.map((s, k) => {
                   const v = s.c === 'VAC';
                   const colour = partyColour(s.c);
@@ -1306,13 +1313,18 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
                 />
                 <g className="spk">
                   <title>{T.spkT(data.totals.mps)}</title>
-                  <rect x="-.21" y="-.03" width=".42" height=".04" rx=".012" fill="#E7E5E4" />
-                  <rect x="-.15" y="-.058" width=".3" height=".032" rx=".01" fill="#D6D3D1" />
-                  <path d="M-.058 -.07V-.2Q-.058 -.25 0 -.262Q.058 -.25 .058 -.2V-.07Z" fill="#8B5E34" />
-                  <path d="M-.04 -.085V-.195Q-.04 -.232 0 -.241Q.04 -.232 .04 -.195V-.085Z" fill="#15803D" />
-                  <rect x="-.082" y="-.128" width=".026" height=".07" rx=".008" fill="#8B5E34" />
-                  <rect x=".056" y="-.128" width=".026" height=".07" rx=".008" fill="#8B5E34" />
-                  <rect x="-.074" y="-.094" width=".148" height=".03" rx=".01" fill="#6B4423" />
+                  <rect x="-.2" y="-.032" width=".4" height=".042" rx=".012" fill="#E7E5E4" />
+                  <rect x="-.2" y="-.032" width=".4" height=".007" rx=".003" fill="#D4A72C" />
+                  <rect x="-.14" y="-.062" width=".28" height=".032" rx=".01" fill="#D6D3D1" />
+                  <rect x="-.14" y="-.062" width=".28" height=".006" rx=".003" fill="#D4A72C" />
+                  <path d="M-.062 -.066V-.2Q-.062 -.246 0 -.256Q.062 -.246 .062 -.2V-.066Z" fill="#7C4A21" />
+                  <path d="M-.044 -.1V-.196Q-.044 -.228 0 -.236Q.044 -.228 .044 -.196V-.1Z" fill="#15803D" />
+                  <path d="M-.03 -.2Q0 -.208 .03 -.2M-.03 -.16Q0 -.168 .03 -.16" stroke="#4ADE80" strokeWidth=".005" fill="none" opacity=".7" />
+                  <circle cy="-.266" r=".013" fill="#D4A72C" />
+                  <rect x="-.088" y="-.13" width=".026" height=".066" rx=".008" fill="#7C4A21" />
+                  <rect x=".062" y="-.13" width=".026" height=".066" rx=".008" fill="#7C4A21" />
+                  <rect x="-.076" y="-.098" width=".152" height=".03" rx=".01" fill="#15803D" />
+                  <rect x="-.076" y="-.072" width=".152" height=".008" rx=".003" fill="#5B3416" />
                 </g>
                 <g className="ticks">
                   {ticks.map((t) => (
@@ -1341,18 +1353,21 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
                   <PartySymbol code={b.c} size={b.bs} />
                 </button>
               ))}
-              <div className="hc">
+              <div className="hc" style={at(0, -0.345)}>
                 <b>{hitCount}</b>
               </div>
-              <span className="mjl" style={at(0.385 * major.x, 0.385 * major.y)}>
-                {T.mjl(maj)}
-              </span>
-              <span className="spl" style={at(0.2, -0.02)}>
+              <span className="spl" style={at(0, 0.062)}>
                 {T.spk}
               </span>
             </div>
-            <p className="hcl" aria-live="polite">
-              {focus ? `${label(focus)} · ${T.of} · ${((hitCount / all) * 100).toFixed(1)}%` : T.hcL(vacant)}
+            <p className="hcl">
+              <span aria-live="polite">
+                {focus ? `${label(focus)} · ${T.of(all)} · ${((hitCount / all) * 100).toFixed(1)}%` : T.hcL(vacant)}
+              </span>
+              <span className="mk">
+                <i aria-hidden="true" />
+                {T.mjl(maj)}
+              </span>
             </p>
           </div>
           <div className="lgd" onMouseLeave={() => setHover(null)}>

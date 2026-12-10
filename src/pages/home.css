@@ -132,7 +132,7 @@
 .hp .gc > span.ok { color: #15803d; }
 .hp .jdw { display: flex; gap: 10px; align-items: center; margin: 14px 0 0; font-size: 14.5px; font-weight: 600; color: #334155; line-height: 1.4; }
 .hp .jdw-ic { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #c2410c; box-shadow: 0 0 0 1px #fed7aa; }
-.hp .fig { position: relative; aspect-ratio: 2 / 1.08; margin: 46px 0 6px; }
+.hp .fig { position: relative; aspect-ratio: 2.08 / 1.14; margin: 46px 0 6px; }
 .hp .fig svg.hemi { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .hp .fig use { transform-box: fill-box; transform-origin: 50% 100%; transform: translateY(-30%) scale(0); transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.2) var(--d, 0ms), opacity 0.25s; cursor: pointer; }
 .hp .in .fig use { transform: none; }
@@ -150,16 +150,17 @@
 .hp .pb:hover > .pbd, .hp .pb.hit > .pbd { box-shadow: 0 0 0 2.5px #fff, 0 0 0 6px color-mix(in srgb, var(--c) 30%, transparent), 0 6px 14px rgba(15, 23, 42, 0.22); }
 .hp .fig.f .pb { opacity: 0.3; }
 .hp .fig.f .pb.hit { opacity: 1; }
-.hp .hc { position: absolute; left: 0; right: 0; bottom: 25%; text-align: center; pointer-events: none; }
-.hp .spl, .hp .mjl { position: absolute; font-size: 12.5px; font-weight: 700; color: var(--mu); white-space: nowrap; pointer-events: none; }
-.hp .spl { transform: translate(0, -50%); }
-.hp .mjl { transform: translate(-50%, -50%); color: var(--ink); background: #fff; border: 1px solid var(--li); border-radius: 99px; padding: 1px 8px; opacity: 0; transition: opacity 0.4s 0.9s; }
-.hp .in .mjl { opacity: 1; }
+/* HP13: the middle of the chart is the floor of the House, with the count and the Speaker's chair */
+.hp .hc { position: absolute; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+.hp .spl { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #166534; white-space: nowrap; pointer-events: none; }
+html[lang='hi'] .hp .spl { letter-spacing: 0; font-size: 13px; } /* spacing breaks Hindi letters apart */
 .hp .fig .mj { stroke: var(--ink); stroke-width: 0.006; stroke-dasharray: 0.018 0.014; opacity: 0; transition: opacity 0.4s 0.9s; }
 .hp .in .fig .mj { opacity: 0.75; }
 .hp .fig.f .mj { opacity: 0.25; }
-.hp .hc b { display: block; font-family: var(--fd); font-size: clamp(28px, 3.2vw, 42px); font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.hp .hcl { text-align: center; font-size: 14px; color: var(--mu); font-weight: 600; min-height: 22px; margin: 0 0 4px; }
+.hp .hc b { display: block; font-family: var(--fd); font-size: max(20px, calc(var(--u, 260px) * 0.135)); color: #14532d; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.hp .hcl { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: 14px; color: var(--mu); font-weight: 600; min-height: 22px; margin: 0 0 4px; }
+.hp .hcl .mk { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+.hp .hcl .mk i { width: 0; height: 16px; border-left: 2px dashed var(--ink); }
 .hp .lgd { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; grid-column: 1 / -1; margin-top: 4px; }
 .hp .lg { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 1px solid var(--li); background: #fff; border-radius: 14px; padding: 6px 14px 8px 6px; font-size: 15px; font-weight: 700; cursor: pointer; min-height: 50px; text-align: left; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
 .hp .lg .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -253,7 +254,6 @@
   .hp .lg { padding: 6px 10px 8px 6px; gap: 8px; font-size: 14px; }
   .hp .lg .nm { white-space: normal; line-height: 1.2; }
   .hp .lg b { font-size: 16px; }
-  .hp .mjl, .hp .spl { display: none; }
   .hp .sg { grid-template-columns: auto minmax(0, 1fr); }
   .hp .sgw { grid-column: 2; text-align: left; }
   .hp .fc { flex-basis: 82%; }
@@ -268,6 +268,6 @@
   .hp *, .hp *::before, .hp *::after { animation: none !important; transition: none !important; }
   .hp .rv { opacity: 1; transform: none; }
   .hp .bar, .hp .dr .t i, .hp .fig use, .hp .pb { transform: none; }
-  .hp .fig .ticks, .hp .mjl { opacity: 1; }
+  .hp .fig .ticks { opacity: 1; }
   .hp .fig .mj { opacity: 0.75; }
 }
