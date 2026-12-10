@@ -23,6 +23,7 @@ const seats = read("data/seats_index.json");
 const mps = read("data/sansad.json").mps;
 const mlas = read("data/mlas.json").mlas;
 const states = Object.values(read("data/states_summary.json"));
+const homeStates = Object.fromEntries(read("data/home.json").states.map((s) => [s.slug, s])); // latest result per seat, by party
 const UPDATED = meta.generatedAt; // ISO time of the last data refresh
 const CHECKED = meta.checkedLabel || ""; // e.g. "Verified 03 Dec 2026"
 const n = (x) => Number(x).toLocaleString("en-IN");
@@ -250,18 +251,29 @@ function build(lang) {
   for (const s of states) {
     const st = stateNm(s.stateSlug, s.state);
     const own = seats.filter((x) => x.stateSlug === s.stateSlug);
+    const hs = homeStates[s.stateSlug] || {};
+    const tally = (hs.vs ? hs.tally : hs.lsTally) || [];
+    const total = hs.vs || hs.ls || 0;
     const ls = own.filter((x) => x.level === "Lok Sabha");
     const vs = own.filter((x) => x.level === "Assembly");
     const li = (x) => `<li><a href="${href(`/seat/${x.slug}`)}">${esc(seatName(x.slug, x.title))}</a>: ${esc(person(x.leader))} (${esc(party(x.party))}), ${esc(wonBy(x.margin, fullSeat(x.stateSlug, x.slug)?.candidates?.find((k) => k.isWinner)?.sex))}</li>`;
     page({
       url: `/state/${s.stateSlug}`,
-      title: fit(60, tr(`${st} election results: ${seatsOf(s)}`, `${st} चुनाव नतीजे: ${seatsOf(s)}`), tr(`${st} election results`, `${st} चुनाव नतीजे`)),
+      // P8: "Uttar Pradesh election results: BJP holds 258 of 403 assembly seats | Chunav Plus"
+      title: tally.length
+        ? tr(
+            `${st} election results: ${tally[0][0] === "IND" ? "Independent" : party(tally[0][0])} holds ${tally[0][1]} of ${total} ${hs.vs ? "assembly" : "Lok Sabha"} seat${total > 1 ? "s" : ""} | Chunav Plus`,
+            `${st} चुनाव नतीजे: ${total} ${hs.vs ? "विधानसभा" : "लोकसभा"} ${total > 1 ? "सीटों" : "सीट"} में से ${tally[0][1]} ${party(tally[0][0])} के पास | Chunav Plus`
+          )
+        : tr(`${st} election results | Chunav Plus`, `${st} चुनाव नतीजे | Chunav Plus`),
+      longTitle: true,
       desc: tr(
         `${st}: ${cnt(s.lsSeats, "Lok Sabha seat", "Lok Sabha seats")}${s.vsSeats ? ` and ${cnt(s.vsSeats, "Vidhan Sabha seat", "Vidhan Sabha seats")}` : ""} with winner, party, margin and the official source.${s.latestAssemblyYear ? ` Latest assembly election: ${s.latestAssemblyYear}.` : ""}`,
         `${st} की ${n(s.lsSeats)} लोकसभा${s.vsSeats ? ` और ${n(s.vsSeats)} विधानसभा` : ""} सीटों के नतीजे: विजेता, दल, जीत का अंतर और सरकारी स्रोत।${s.latestAssemblyYear ? ` पिछला विधानसभा चुनाव: ${s.latestAssemblyYear}।` : ""}`
       ),
       crumbs: [{ name: st, url: `/state/${s.stateSlug}` }],
       body:
+        (tally.length ? `<h2>${hs.vs ? tr("Who holds the Vidhan Sabha today", "आज विधानसभा में किसकी कितनी सीटें") : tr("Lok Sabha seats by party", "लोकसभा सीटें, दल के हिसाब से")}</h2><ul>${tally.map(([c, k]) => `<li>${esc(party(c))}: ${k}</li>`).join("")}</ul>` : "") +
         (ls.length ? `<h2>${tr("Lok Sabha seats", "लोकसभा सीटें")}</h2><ul>${ls.map(li).join("")}</ul>` : "") +
         (vs.length ? `<h2>${tr("Vidhan Sabha seats", "विधानसभा सीटें")}</h2><ul>${vs.map(li).join("")}</ul>` : ""),
     });

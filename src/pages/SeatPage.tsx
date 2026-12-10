@@ -129,7 +129,7 @@ const T = {
     notSitMp: 'Not the MP today — see the note above.',
     later: (y: string, bye: boolean, who: React.ReactNode, p: string, _f: boolean) => (
       <>
-        {bye ? 'A by-election' : 'The general election'} was held here {bye ? 'in' : 'later in'} {y}. <b>{who}</b> ({p}) won it.
+        {bye ? 'A by-election' : 'The general election'} was held here {bye ? 'in' : 'later, in'} {y}. <b>{who}</b> ({p}) won it.
       </>
     ),
     laterL: 'See that result',

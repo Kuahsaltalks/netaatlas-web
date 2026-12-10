@@ -23,6 +23,7 @@ const marginNum = (m) => {
 const isBye = (s) => s.slug.includes('-bye-') || s.isByElection === true;
 
 // Rule 1: latest result per seat. Key = state + house + seat number; newest year; on a tie the by-election row.
+const EARLY_BYES = new Set(['ae-2024-bye-haryana-karnal', 'ae-2024-bye-jharkhand-gandey']);
 const latest = new Map();
 for (const s of seats) {
   if (s.level !== 'Lok Sabha' && s.level !== 'Assembly') continue;
@@ -34,7 +35,9 @@ for (const s of seats) {
     continue;
   }
   const py = Number(prev.year) || 0;
-  if (y > py || (y === py && isBye(s) && !isBye(prev))) latest.set(key, s);
+  // Two by-elections came before the general election of the same year (the general result is the later one).
+  const newerBye = (a, b) => isBye(a) && !EARLY_BYES.has(a.slug) && !isBye(b);
+  if (y > py || (y === py && (newerBye(s, prev) || EARLY_BYES.has(prev.slug)))) latest.set(key, s);
 }
 const latestRows = [...latest.values()];
 
@@ -123,6 +126,8 @@ const out = {
     mlas: meta.totalMlas,
     sarpanch: meta.localSarpanchRecords,
   },
+  // Lok Sabha seats waiting for a by-election (shown as "vacant" on the state page).
+  vacantSeats: (sansad.vacantSeats || []).map((v) => v.seatSlug),
   parties,
   close,
   under500,

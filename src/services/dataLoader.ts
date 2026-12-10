@@ -309,6 +309,7 @@ export async function findSeatBySlug(rawSlug: string): Promise<RealSeatRecord | 
 export interface HomeSnapshot {
   verified: string;
   totals: { seats: number; mps: number; vacant: number; lokSabhaSeats: number; mlas: number; sarpanch: number };
+  vacantSeats: string[];
   parties: { code: string; n: number }[];
   close: { seat: string; state: string; level: 'L' | 'A'; year: number; leader: string; party: string; margin: number; slug: string }[];
   under500: number;
