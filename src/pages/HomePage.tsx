@@ -1,6 +1,7 @@
 // New home page (handoff Part B, tasks B1-B12). Rebuilt from the 8 Dec 2026 prototype as React components.
 // Every number comes from /data/home.json, made at build time by scripts/build-home-data.mjs.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   IconArmchair,
@@ -18,6 +19,7 @@ import {
   IconDots,
   IconFilter,
   IconHandFinger,
+  IconHandGrab,
   IconHomeCheck,
   IconMapPin,
   IconScale,
@@ -28,6 +30,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { categoryName, districtName } from '../data/localNamesHi';
 import { hasHindi, hindiKey } from '../lib/match';
+import { pullSeats, seatAt } from '../lib/pullSeats';
 import { loadHindiNames, type HindiNames } from '../services/hindiNames';
 import { CmCredits } from '../components/CmCredits';
 import { PartySymbol } from '../components/PartyBadge';
@@ -89,6 +92,10 @@ const COPY = {
     of: (all: number) => `of ${all}`,
     oth: 'Others',
     vac: 'Vacant',
+    pullM: 'Just for fun: grab any seat and pull it!',
+    pullT: 'Just for fun: hold any seat, then pull!',
+    gMP: (n: number) => `${n} ${n === 1 ? 'MP' : 'MPs'}`,
+    gVac: (n: number) => `${n} empty ${n === 1 ? 'seat' : 'seats'}`,
     cT: 'Won by a whisker',
     cS: 'Every vote counts! These candidates won by the fewest votes in India. The orange stamp shows how many more votes the winner got than the person who came 2nd.',
     cU: (d: HomeSnapshot) => [
@@ -227,6 +234,10 @@ const COPY = {
     of: (all: number) => `${all} में से`,
     oth: 'अन्य',
     vac: 'खाली',
+    pullM: 'मज़े के लिए: किसी भी सीट को पकड़कर खींचिए!',
+    pullT: 'मज़े के लिए: किसी सीट को दबाकर रखिए, फिर खींचिए!',
+    gMP: (n: number) => `${n} सांसद`,
+    gVac: (n: number) => `${n} खाली ${n === 1 ? 'सीट' : 'सीटें'}`,
     cT: 'बाल-बाल जीत',
     cS: 'हर वोट की कीमत है! ये उम्मीदवार देश में सबसे कम वोटों से जीते। नारंगी ठप्पा बताता है कि जीतने वाले को दूसरे नंबर वाले से कितने वोट ज़्यादा मिले।',
     cU: (d: HomeSnapshot) => [
@@ -1140,6 +1151,16 @@ const SEAT = 0.044;
 const GAP = 0.032; // a small walkway between parties, in radians (HP10)
 const TOP = 9;
 
+/**
+ * HP16 "Pull the seats": Abhhi asks for a test on a real Android phone and a real iPhone before visitors see it.
+ * Until then it only runs at chunavplus.com/?pull=1. Set this to true once both phones are fine.
+ */
+const PULL_FOR_EVERYONE = false;
+const pullIsOn = () => !prefersReducedMotion() && (PULL_FOR_EVERYONE || new URLSearchParams(window.location.search).has('pull'));
+const media = (q: string) => Boolean(window.matchMedia?.(q).matches);
+/** A phone or tablet: worked by finger, not by mouse. */
+const byFinger = () => media('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && !media('(hover: hover)'));
+
 const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
   const T = COPY[lang];
   const RM = useMemo(prefersReducedMotion, []);
@@ -1147,7 +1168,18 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
   const figRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [pin, setPin] = useState<string | null>(null);
-  const [hover, setHover] = useState<string | null>(null);
+  const [hover, setHoverNow] = useState<string | null>(null);
+  // "Pull the seats": the party in the hand (kept after letting go, so the label fades out with its words)
+  const [game] = useState(pullIsOn);
+  const [pulled, setPulled] = useState<{ c: string; n: number; on: boolean } | null>(null);
+  const [finger, setFinger] = useState(byFinger);
+  const labelRef = useRef<HTMLDivElement | null>(null);
+  const gameRef = useRef<ReturnType<typeof pullSeats> | null>(null);
+  // Hover is for mice only: on a phone it would stay on after a tap, and the second tap could not switch the party off.
+  const canHover = useMemo(() => media('(hover: hover)'), []);
+  const setHover = (c: string | null) => {
+    if (c === null || (canHover && !gameRef.current?.moving())) setHoverNow(c);
+  };
   const [badges, setBadges] = useState<{ c: string; n: number; x: number; y: number; bs: number; i: number }[]>([]);
   const [ticks, setTicks] = useState<{ c: string; x1: number; y1: number; x2: number; y2: number }[]>([]);
 
@@ -1253,13 +1285,44 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
     };
   }, [placeBadges]);
 
-  const focus = pin ?? hover;
+  useEffect(() => {
+    const svg = svgRef.current;
+    const fig = figRef.current;
+    const label = labelRef.current;
+    if (!game || !svg || !fig || !label) return;
+    const g = pullSeats({
+      svg,
+      fig,
+      label,
+      onGrab: (c, n) => flushSync(() => setPulled({ c, n, on: true })),
+      onRelease: () => {
+        setPulled((p) => p && { ...p, on: false });
+        setHoverNow(null);
+      },
+    });
+    gameRef.current = g;
+    const m = window.matchMedia('(pointer: coarse)');
+    const on = () => setFinger(byFinger());
+    m.addEventListener('change', on);
+    return () => {
+      g.stop();
+      gameRef.current = null;
+      m.removeEventListener('change', on);
+    };
+  }, [game]);
+
+  const focus = (pulled?.on ? pulled.c : null) ?? pin ?? hover;
   const groupOf = (c: string) => (topP.includes(c) || c === 'VAC' ? c : '__o');
   const isHit = (c: string) => (focus === '__o' ? !topP.includes(c) && c !== 'VAC' : c === focus);
   const hitCount = focus ? seats.filter((s) => isHit(s.c)).length : data.totals.mps;
   const label = (c: string) => (c === '__o' ? T.oth : c === 'VAC' ? T.vac : partyShort(c, lang));
   const oth = parts.slice(TOP).reduce((a, p) => a + p.n, 0);
   const toggle = (c: string) => setPin((p) => (p === c ? null : c));
+  // A tap on a seat, or in the small gap next to it, lights up its party. The symbols round the edge have their own click.
+  const tapSeat = (e: React.MouseEvent) => {
+    const el = svgRef.current && !(e.target as Element).closest('button') ? seatAt(svgRef.current, e) : null;
+    if (el?.dataset.p) toggle(groupOf(el.dataset.p));
+  };
   const lead = parts[0];
   const at = (x: number, y: number) => ({ left: `${(((x + 1.04) / 2.08) * 100).toFixed(2)}%`, top: `${(((y + 1.04) / 1.14) * 100).toFixed(2)}%` });
 
@@ -1305,7 +1368,7 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
             <JaaduiMeter code={lead.code} n={lead.n} all={all} maj={maj} lang={lang} />
           </div>
           <div>
-            <div className={`fig ${focus ? 'f' : ''}`} ref={figRef} onMouseLeave={() => setHover(null)}>
+            <div className={`fig ${focus ? 'f' : ''} ${game ? 'pl' : ''}`} ref={figRef} onClick={tapSeat} onMouseLeave={() => setHover(null)}>
               <svg
                 ref={svgRef}
                 className="hemi"
@@ -1345,6 +1408,7 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
                   return (
                     <use
                       key={k}
+                      data-p={s.c}
                       href={v ? '#ch0' : '#mp'}
                       x={s.x.toFixed(4)}
                       y={s.y.toFixed(4)}
@@ -1353,7 +1417,6 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
                       className={focus && isHit(s.c) ? 'hit' : undefined}
                       style={{ ...(v ? {} : { color: colour, fill: colour }), ['--d' as string]: `${s.d}ms` }}
                       onMouseEnter={() => !pin && setHover(groupOf(s.c))}
-                      onClick={() => toggle(groupOf(s.c))}
                     />
                   );
                 })}
@@ -1412,6 +1475,17 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
               <span className="spl" style={at(0, 0.062)}>
                 {T.spk}
               </span>
+              {game && (
+                <div className={`gb ${pulled?.on ? 'on' : ''} ${pulled?.c === 'VAC' ? 'nb' : ''}`} ref={labelRef} aria-hidden="true">
+                  {pulled && pulled.c !== 'VAC' && (
+                    <>
+                      <PartySymbol code={pulled.c} size={22} />
+                      <b>{label(pulled.c)}</b>
+                    </>
+                  )}
+                  {pulled && <span className="n">{pulled.c === 'VAC' ? T.gVac(pulled.n) : T.gMP(pulled.n)}</span>}
+                </div>
+              )}
             </div>
             <p className="hcl">
               <span aria-live="polite">
@@ -1422,6 +1496,12 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
                 {T.mjl(maj)}
               </span>
             </p>
+            {game && (
+              <p className="pull">
+                <IconHandGrab size={18} stroke={2} aria-hidden="true" />
+                {finger ? T.pullT : T.pullM}
+              </p>
+            )}
           </div>
           <div className="lgd" onMouseLeave={() => setHover(null)}>
             {parts

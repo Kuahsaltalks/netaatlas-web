@@ -161,6 +161,20 @@ html[lang='hi'] .hp .spl { letter-spacing: 0; font-size: 13px; } /* spacing brea
 .hp .hcl { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: 14px; color: var(--mu); font-weight: 600; min-height: 22px; margin: 0 0 4px; }
 .hp .hcl .mk { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
 .hp .hcl .mk i { width: 0; height: 16px; border-left: 2px dashed var(--ink); }
+/* HP16: pull the seats, just for fun. The hand and the moving seats are marked with data attributes (src/lib/pullSeats.ts). */
+.hp .fig.pl { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.hp .fig.pl use { cursor: grab; }
+.hp .fig[data-pull], .hp .fig[data-pull] use { cursor: grabbing; }
+.hp .fig[data-live] { z-index: 5; }
+.hp .in .fig use[data-gr] { transform: scale(1.6); transform-origin: 50% 50%; transition: transform 0.15s; }
+.hp .gb { position: absolute; left: 0; top: 0; z-index: 6; transform: translate(-50%, -100%) scale(0.85); opacity: 0; pointer-events: none; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; background: var(--ink); color: #fff; border-radius: 99px; padding: 5px 13px 5px 5px; font-size: 13px; font-weight: 700; line-height: 22px; box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28); transition: opacity 0.15s, transform 0.15s; }
+.hp .gb.on { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+.hp .gb.nb { padding-left: 13px; }
+.hp .gb .n { font-weight: 600; color: #cbd5e1; }
+.hp .gb.nb .n { font-weight: 700; color: #fff; }
+.hp .pull { margin: 2px 0 8px; font-size: 13.5px; font-weight: 700; color: #c2410c; text-align: center; text-wrap: balance; }
+.hp .pull svg { display: inline-block; vertical-align: -3px; margin-right: 6px; animation: hp-wig 2.6s ease-in-out infinite; }
+@keyframes hp-wig { 0%, 70%, 100% { transform: none; } 78% { transform: translate(-3px, -2px) rotate(-14deg); } 88% { transform: translate(2px, -1px) rotate(9deg); } }
 .hp .lgd { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; grid-column: 1 / -1; margin-top: 4px; }
 .hp .lg { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; border: 1px solid var(--li); background: #fff; border-radius: 14px; padding: 6px 14px 8px 6px; font-size: 15px; font-weight: 700; cursor: pointer; min-height: 50px; text-align: left; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
 .hp .lg .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
