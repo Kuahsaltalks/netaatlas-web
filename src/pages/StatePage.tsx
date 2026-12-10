@@ -524,7 +524,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
           <div className="cl4" style={{ marginTop: 14 }}>
             {mpsNow > 0 && <MoreLink to={`/sansad?state=${slug}`} icon={IconUsers} label={t.mps(mpsNow, name)} />}
             {nA > 0 && <MoreLink to={`/vidhayak?state=${slug}`} icon={IconUsers} label={t.mlas(latestPerSeat(all!, 'Assembly').length, name)} />}
-            {(slug === 'rajasthan' || slug === 'telangana') && <MoreLink to={`/panchayat?state=${slug}`} icon={IconBuildingCottage} label={t.sar} />}
+            {(slug === 'rajasthan' || slug === 'telangana') && <MoreLink to={`/panchayat/${slug}`} icon={IconBuildingCottage} label={t.sar} />}
             <MoreLink to={`/villages?state=${slug}`} icon={IconBuildingCottage} label={t.vil} />
             <MoreLink to="/#states" icon={IconMap2} label={t.states} />
           </div>

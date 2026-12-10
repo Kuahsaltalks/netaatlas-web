@@ -146,10 +146,10 @@ export const Tile: React.FC<{
   );
 };
 
-export const Select: React.FC<{ id: string; label: string; value: string; options: [string, string][]; onChange: (v: string) => void }> = ({ id, label, value, options, onChange }) => (
+export const Select: React.FC<{ id: string; label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean }> = ({ id, label, value, options, onChange, disabled }) => (
   <div className="sel">
     <label htmlFor={id}>{label}</label>
-    <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+    <select id={id} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       {options.map(([v, l]) => (
         <option key={v} value={v}>
           {l}

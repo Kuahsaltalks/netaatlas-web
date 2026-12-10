@@ -25,8 +25,8 @@ const ROUTE_TITLES: Record<string, Omit<RecentVisitItem, 'path' | 'visitedAt'>> 
   '/panchayat': {
     labelEn: 'Panchayat & Sarpanch',
     labelHi: 'पंचायत व सरपंच',
-    badgeEn: '23,450+ SEC',
-    badgeHi: '23,450+ SEC',
+    badgeEn: '2026',
+    badgeHi: '2026',
   },
   '/sansad': {
     labelEn: 'Sansad Party Balance',

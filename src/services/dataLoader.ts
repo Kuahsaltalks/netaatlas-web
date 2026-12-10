@@ -277,9 +277,6 @@ export const loadStateBundle = (stateSlug: string) => {
 };
 
 const FRIENDLY_ALIASES: Record<string, string> = {
-  bornari: 'local-2020-rajasthan-bornadi',
-  bornadi: 'local-2020-rajasthan-bornadi',
-  'local-2026-rajasthan-bornari': 'local-2020-rajasthan-bornadi',
   'sanganer-jaipur': 'ae-2023-rajasthan-sanganer',
   sanganer: 'ae-2023-rajasthan-sanganer',
   kotputli: 'ae-2023-rajasthan-kotputli',
@@ -327,8 +324,8 @@ export interface HomeSnapshot {
     close: { seat: string; level: 'L' | 'A'; year: number; leader: string; party: string; margin: number; slug: string }[];
   }[];
   local: {
-    rajasthan: { n: number; districts: number; unopposed: number; top: [string, number][] };
-    telangana: { n: number; districts: number; unopposed: number; top: [string, number][] };
+    rajasthan: { n: number; year: number; districts: number; unopposed: number | null; top: [string, number][] };
+    telangana: { n: number; year: number; districts: number; unopposed: number | null; top: [string, number][] };
     example: {
       panchayat: string;
       district: string;
@@ -336,7 +333,6 @@ export interface HomeSnapshot {
       category: string;
       margin: number | null;
       unopposed: boolean;
-      sourceUrl: string | null;
       slug: string;
     } | null;
   };

@@ -41,7 +41,7 @@ function LegacySeatRedirect() {
   const cleanLevel = (level || '').toLowerCase();
   const cleanSeat = (seatSlug || '').toLowerCase();
   if (cleanLevel === 'sarpanch' && (cleanSeat === 'bornari' || cleanSeat === 'bornadi')) {
-    return <Navigate to="/seat/local-2020-rajasthan-bornadi" replace />;
+    return <Navigate to="/seat/local-2026-rajasthan-pali-bornari" replace />;
   }
   if (cleanLevel && cleanState && cleanSeat) {
     return <Navigate to={`/seat/${encodeURIComponent(`${cleanLevel}-${cleanState}-${cleanSeat}`)}`} replace />;
@@ -91,6 +91,8 @@ const Layout: React.FC = () => {
           <Route path="/en/india/sansad-list" element={<SansadPage />} />
           <Route path="/villages" element={<VillagesPage />} />
           <Route path="/panchayat" element={<PanchayatPage />} />
+          <Route path="/panchayat/:state" element={<PanchayatPage />} />
+          <Route path="/panchayat/:state/:district" element={<PanchayatPage />} />
           <Route path="/elections" element={<ElectionsPage />} />
           <Route path="/netas" element={<NetasPage />} />
           <Route path="/neta/:id" element={<NetaProfilePage />} />

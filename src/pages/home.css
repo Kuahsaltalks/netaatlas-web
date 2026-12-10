@@ -217,6 +217,9 @@
   .hp .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hp .src, .hp .two { grid-template-columns: minmax(0, 1fr); }
 }
+.hp .box h3 .yr { font-size: 14px; font-weight: 700; color: var(--mu); margin-left: 4px; }
+.hp .ex.all { background: none; padding: 0; margin-top: 10px; }
+
 @media (max-width: 760px) {
   .hp .lvl { display: flex; width: 100%; }
   .hp .lvl button { flex: 1; flex-direction: column; justify-content: center; text-align: center; padding: 9px 4px 11px; gap: 7px; min-height: 82px; }

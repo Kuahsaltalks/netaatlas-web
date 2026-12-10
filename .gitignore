@@ -22,3 +22,5 @@ __pycache__/
 
 # Hindi name files cut from data/names_hi.json at build time
 public/data/hi/
+# Sarpanch result files made from data/sarpanch/ at build time
+public/data/panchayat/

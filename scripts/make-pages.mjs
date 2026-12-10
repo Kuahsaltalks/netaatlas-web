@@ -91,8 +91,8 @@ const stateBySlug = Object.fromEntries(states.map((s) => [s.stateSlug, s]));
 // ---------- one page = head tags + readable body ----------
 const pages = [];
 // longTitle: the inner pages of phase 2 have agreed titles that may be longer than 60 characters (the important words come first).
-function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, longTitle = false }) {
-  pages.push({ lang: LANG, checked: checked(), url, longTitle, title: longTitle ? title : fit(60, title), desc: cut(desc, 155), h1, body, crumbs, noindex, canonical });
+function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, longTitle = false, checkedOn }) {
+  pages.push({ lang: LANG, checked: checkedOn ? tr(`Verified ${checkedOn}`, `जाँचा गया: ${checkedOn.replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m)}`) : checked(), url, longTitle, title: longTitle ? title : fit(60, title), desc: cut(desc, 155), h1, body, crumbs, noindex, canonical });
 }
 
 function headTags(p) {
@@ -184,7 +184,32 @@ function render(p) {
 }
 
 // ---------- the pages ----------
-const T = { mps: meta.totalSittingMps, mlas: meta.totalMlas, sarpanch: meta.localSarpanchRecords, assemblies: meta.assemblyStatesCovered };
+// Sarpanch results (made by scripts/build-panchayat.mjs)
+const LOCAL = ["rajasthan", "telangana"].map((st) => {
+  const s = read(`data/panchayat/${st}.json`);
+  const rows = s.districts.flatMap((d) => {
+    const f = read(`data/panchayat/${st}/${d.slug}.json`);
+    return f.r.map((r) => ({ ...Object.fromEntries(f.f.map((k, i) => [k, r[i]])), d, prev: f.p[r[0]] ? Object.fromEntries(f.pf.map((k, i) => [k, f.p[r[0]][i]])) : null }));
+  });
+  return { s, rows };
+});
+// Hindi district names live in the app; read them from the source so there is only one list.
+const DISTRICTS_HI = Object.fromEntries(
+  [...fs.readFileSync("src/data/localNamesHi.ts", "utf8").split("const GROUPS")[0].matchAll(/(?:'([^']+)'|\b([A-Z][a-z]+)): '([^']+)'/g)].map((m) => [m[1] || m[2], m[3]])
+);
+const distNm = (d) => (hi() && DISTRICTS_HI[d]) || d;
+const GROUP_NM = { gen: ["Open to all", "सामान्य"], obc: ["OBC", "ओबीसी"], sc: ["SC", "एससी"], st: ["ST", "एसटी"] };
+const seatKind = (c, w) => (c === "gen" ? (w ? tr("Reserved for women", "महिलाओं के लिए आरक्षित") : tr("Open to all", "सबके लिए खुली")) : `${tr("Reserved for", "आरक्षित:")} ${GROUP_NM[c][hi() ? 1 : 0]}${w ? tr(" women", " महिला") : ""}`);
+/** Same words as the page title in src/pages/LocalSeatPage.tsx; never "won by 0 votes". */
+const localMargin = (r) => (r.uo ? null : String(r.bad || "").split(" ").includes("rv") || r.v == null || r.rv == null ? undefined : r.v - r.rv);
+const localWon = (r) => {
+  const m = localMargin(r);
+  if (m === null) return tr("won unopposed", "की निर्विरोध जीत");
+  if (m === undefined) return tr("won", "की जीत");
+  if (m === 0) return tr("won after a tie", "की जीत, टाई के बाद");
+  return tr(`won by ${n(m)} ${m === 1 ? "vote" : "votes"}`, `की जीत, ${n(m)} वोट से`);
+};
+const T = { mps: meta.totalSittingMps, mlas: meta.totalMlas, sarpanch: LOCAL.reduce((a, L) => a + L.s.n, 0), assemblies: meta.assemblyStatesCovered };
 
 // full seat records from data/states/<state>.json: all candidates, turnout, source
 const stateCache = {};
@@ -248,12 +273,13 @@ function build(lang) {
     .filter((s) => s.vsSeats)
     .map((s) => `<li><a href="${href(`/vidhayak?state=${s.stateSlug}`)}">${esc(stateNm(s.stateSlug, s.state))}</a>: ${cnt(s.vsSeats, tr("MLA", "विधायक"), tr("MLAs", "विधायक"))}</li>`)
     .join("")}</ul>`;
+  const hubList = LOCAL.map((L) => `<h2>${esc(stateNm(L.s.slug, L.s.state))} ${L.s.year}</h2><ul>${L.s.districts.map((d) => `<li><a href="${href(`/panchayat/${L.s.slug}/${d.slug}`)}">${esc(distNm(d.name))}</a> (${n(d.n)})</li>`).join("")}</ul>`).join("");
   const simple = [
     ["/sansad", tr(`All ${T.mps} Lok Sabha MPs: seat, party, age and declared cases | ${BRAND}`, `लोकसभा के सभी ${T.mps} सांसद: सीट, पार्टी, उम्र और बताए गए केस | ${BRAND}`), tr(`All ${T.mps} sitting Lok Sabha MPs: seat, state, party, age, terms, education, winning margin and court cases as declared by the MP.`, `लोकसभा के सभी ${T.mps} मौजूदा सांसद: सीट, राज्य, दल, उम्र, पढ़ाई, जीत का अंतर और सांसद के अपने हलफ़नामे में बताए केस।`), tr("Lok Sabha MPs", "लोकसभा सांसद"), mpList],
     ["/vidhayak", tr(`All ${n(T.mlas)} MLAs: seat, party and how much they won by | ${BRAND}`, `सभी ${n(T.mlas)} विधायक: सीट, पार्टी और जीत का अंतर | ${BRAND}`), tr(`All ${n(T.mlas)} MLAs of ${T.assemblies} Vidhan Sabhas: seat, party, votes, vote share and winning margin. See who holds each assembly and the closest wins.`, `${T.assemblies} विधानसभाओं के सभी ${n(T.mlas)} विधायक: सीट, दल, वोट, वोट हिस्सा और जीत का अंतर। किस विधानसभा में किसका बहुमत है और सबसे करीबी जीत।`), tr("MLAs", "विधायक"), mlaList],
     ["/netas", tr(`Find your neta: ${n(T.mps)} MPs and ${n(T.mlas)} MLAs`, `अपना नेता खोजें: ${n(T.mps)} सांसद, ${n(T.mlas)} विधायक`), tr(`Search ${n(T.mps)} MPs and ${n(T.mlas)} MLAs by name, seat, state or party. Each profile shows the winning margin, votes and the official source.`, `${n(T.mps)} सांसदों और ${n(T.mlas)} विधायकों को नाम, सीट, राज्य या दल से खोजें। हर प्रोफ़ाइल में वोट, जीत का अंतर और सरकारी स्रोत।`), tr("Netas", "नेता")],
     ["/elections", tr(`Election results: Lok Sabha 2024 and ${T.assemblies} assemblies`, `चुनाव नतीजे: लोकसभा 2024 और ${T.assemblies} विधानसभाएँ`), tr(`Lok Sabha 2024 and ${T.assemblies} Vidhan Sabha results seat by seat: winner, party and margin, checked against ECI records.`, `लोकसभा 2024 और ${T.assemblies} विधानसभाओं के सीटवार नतीजे: विजेता, दल और जीत का अंतर, चुनाव आयोग के रिकॉर्ड से मिलाए हुए।`), tr("Elections", "चुनाव")],
-    ["/panchayat", tr(`Sarpanch results: ${n(T.sarpanch)} gram panchayats`, `सरपंच चुनाव नतीजे: ${n(T.sarpanch)} ग्राम पंचायत`), tr(`${n(T.sarpanch)} sarpanch results from Rajasthan and Telangana with the winner and margin, from State Election Commission records.`, `राजस्थान और तेलंगाना के ${n(T.sarpanch)} सरपंच नतीजे: विजेता और जीत का अंतर, राज्य चुनाव आयोग के रिकॉर्ड से।`), tr("Panchayat", "पंचायत")],
+    ["/panchayat", tr(`Sarpanch election results: Rajasthan and Telangana | ${BRAND}`, `सरपंच चुनाव के नतीजे: राजस्थान और तेलंगाना | ${BRAND}`), tr(`${n(T.sarpanch)} sarpanch results: every gram panchayat of Rajasthan (Oct-Nov 2026) and Telangana (2019), with the winner, the margin and who could stand.`, `${n(T.sarpanch)} सरपंच नतीजे: राजस्थान (अक्टूबर-नवंबर 2026) और तेलंगाना (2019) की हर ग्राम पंचायत, विजेता, जीत का अंतर और आरक्षण के साथ।`), tr("Sarpanch", "सरपंच"), hubList],
     ["/villages", tr("Village search: find your sarpanch result", "गाँव खोजें: अपने सरपंच का नतीजा देखें"), tr(`Search your village or gram panchayat to see the sarpanch result, margin and source. ${n(T.sarpanch)} results so far.`, `अपना गाँव या ग्राम पंचायत खोजें और सरपंच का नतीजा, जीत का अंतर और स्रोत देखें। अब तक ${n(T.sarpanch)} नतीजे।`), tr("Villages", "गाँव")],
     ["/methodology", tr(`How ${BRAND} checks every result`, "चुनाव प्लस हर नतीजे की जाँच कैसे करता है"), tr("Where our data comes from (ECI, SEC, Sansad, LGD), how vote totals are checked before publishing, and how to report a correction.", "हमारा डेटा कहाँ से आता है (चुनाव आयोग, राज्य चुनाव आयोग, संसद, LGD), वोटों का जोड़ कैसे जाँचा जाता है और गलती कैसे बताएँ।"), tr("Methodology", "तरीका")],
     ["/disclaimer", tr(`Disclaimer | ${BRAND}`, "अस्वीकरण | चुनाव प्लस"), tr(`${BRAND} is an independent website, not run by any election commission, government or party. Every result links to its official source.`, "चुनाव प्लस एक स्वतंत्र वेबसाइट है; इसे कोई चुनाव आयोग, सरकार या दल नहीं चलाता। हर नतीजे के साथ सरकारी स्रोत का लिंक है।"), tr("Disclaimer", "अस्वीकरण")],
@@ -304,6 +330,7 @@ function build(lang) {
 
   // seats
   for (const x of seats) {
+    if (x.level === "Panchayat") continue; // sarpanch results have their own pages below
     const ex = seatExtra(fullSeat(x.stateSlug, x.slug));
     const st = stateNm(x.stateSlug, stateBySlug[x.stateSlug]?.state || x.state);
     const lv = levelName(x.level);
@@ -316,11 +343,8 @@ function build(lang) {
     page({
       url: `/seat/${x.slug}`,
       // S12: "Varanasi Lok Sabha result 2024: Narendra Modi (BJP) won by 1,52,513 votes | Chunav Plus"
-      title:
-        x.level === "Panchayat"
-          ? fit(60, `${place} ${x.year}: ${who} (${pt}) ${w}`, `${place} ${x.year}: ${who} ${w}`, tr(`${place} ${x.year} result: ${who}`, `${place} ${x.year} नतीजा: ${who}`))
-          : tr(`${bare} ${x.level}${bye ? " by-election" : ""} result ${x.year}: ${who} (${pt}) ${w} | Chunav Plus`, `${bare} ${lv}${bye ? " उपचुनाव" : ""} नतीजा ${x.year}: ${who} (${pt}) ${w} | Chunav Plus`),
-      longTitle: x.level !== "Panchayat",
+      title: tr(`${bare} ${x.level}${bye ? " by-election" : ""} result ${x.year}: ${who} (${pt}) ${w} | Chunav Plus`, `${bare} ${lv}${bye ? " उपचुनाव" : ""} नतीजा ${x.year}: ${who} (${pt}) ${w} | Chunav Plus`),
+      longTitle: true,
       desc: tr(
         `${place} (${st}) ${lv} ${x.year} result: ${who} of ${pt} ${w}. ${ex.desc || `Seat no. ${x.no}.`} Official source linked.`,
         `${place} (${st}) ${lv} ${x.year} का नतीजा: ${who} (${pt}) ${w}। ${ex.desc || `सीट नंबर ${x.no}।`} सरकारी स्रोत का लिंक साथ में।`
@@ -339,6 +363,89 @@ function build(lang) {
         `<tr><th>${tr("House", "सदन")}</th><td>${esc(lv)}</td></tr><tr><th>${tr("Year", "साल")}</th><td>${esc(x.year)}</td></tr><tr><th>${tr("Winner", "विजेता")}</th><td>${esc(who)}</td></tr>` +
         `<tr><th>${tr("Party", "दल")}</th><td>${esc(pt)}</td></tr><tr><th>${tr("Margin", "जीत का अंतर")}</th><td>${esc(marginCell(x.margin))}</td></tr>${ex.rows}</table>${ex.more}`,
     });
+  }
+
+  page({
+    url: "/sarpanch-result",
+    noindex: true,
+    title: tr(`Sarpanch election result | ${BRAND}`, `सरपंच चुनाव का नतीजा | ${BRAND}`),
+    desc: tr("Winner of one gram panchayat's sarpanch election and who could stand.", "एक ग्राम पंचायत के सरपंच चुनाव का विजेता और आरक्षण।"),
+    body: `<p><a href="${href("/panchayat")}">${tr("All sarpanch results", "सभी सरपंच नतीजे")}</a></p>`,
+  });
+  // sarpanch results: every state and district, and every 2026 result of Rajasthan.
+  // Telangana's 12,018 results have no votes yet, so they share one page that search engines skip (see public/.htaccess).
+  for (const { s, rows } of LOCAL) {
+    const st = stateNm(s.slug, s.state);
+    const top = { name: tr("Sarpanch", "सरपंच"), url: "/panchayat" };
+    page({
+      url: `/panchayat/${s.slug}`,
+      checkedOn: s.checked,
+      title: tr(`Sarpanch election results ${s.year}, ${st}: ${n(s.n)} gram panchayats | ${BRAND}`, `सरपंच चुनाव नतीजे ${s.year}, ${st}: ${n(s.n)} ग्राम पंचायतें | ${BRAND}`),
+      longTitle: true,
+      desc: tr(
+        `Who won the ${s.year} sarpanch election in your gram panchayat: ${n(s.n)} results from ${s.districts.length} districts of ${st}.`,
+        `आपकी ग्राम पंचायत में ${s.year} का सरपंच चुनाव कौन जीता: ${st} के ${s.districts.length} ज़िलों के ${n(s.n)} नतीजे।`
+      ),
+      crumbs: [top, { name: st, url: `/panchayat/${s.slug}` }],
+      body: `<h2>${tr("Districts", "ज़िले")}</h2><ul>${s.districts.map((d) => `<li><a href="${href(`/panchayat/${s.slug}/${d.slug}`)}">${esc(distNm(d.name))}</a> (${n(d.n)})</li>`).join("")}</ul>`,
+    });
+    const byBlock = new Map();
+    for (const r of rows) {
+      const k = `${r.d.slug}|${r.bl}`;
+      if (!byBlock.has(k)) byBlock.set(k, []);
+      byBlock.get(k).push(r);
+    }
+    const linked = s.votes; // only results with votes have their own page
+    const li = (r) => `<li>${linked ? `<a href="${href(`/seat/${r.slug}`)}">${esc(r.gp)}</a>` : esc(r.gp)}: ${esc(r.win)}${localMargin(r) === undefined ? "" : ` (${esc(localWon(r).replace(/^की /, ""))})`}</li>`;
+    for (const d of s.districts) {
+      const dn = distNm(d.name);
+      page({
+        url: `/panchayat/${s.slug}/${d.slug}`,
+        checkedOn: s.checked,
+        title: tr(`Sarpanch election results ${s.year}, ${dn}, ${st}: ${n(d.n)} gram panchayats | ${BRAND}`, `सरपंच चुनाव नतीजे ${s.year}, ${dn}, ${st}: ${n(d.n)} ग्राम पंचायतें | ${BRAND}`),
+        longTitle: true,
+        desc: tr(`Sarpanch winners of all ${n(d.n)} gram panchayats in ${dn} district, ${st}, by block. ${s.year} election, from State Election Commission records.`, `${dn} ज़िले (${st}) की सभी ${n(d.n)} ग्राम पंचायतों के सरपंच चुनाव ${s.year} के विजेता, ब्लॉक के हिसाब से। राज्य निर्वाचन आयोग के रिकॉर्ड से।`),
+        crumbs: [top, { name: st, url: `/panchayat/${s.slug}` }, { name: dn, url: `/panchayat/${s.slug}/${d.slug}` }],
+        body: d.blocks.map(([b]) => `<h2>${esc(tr(`${b} block`, `${b} ब्लॉक`))}</h2><ul>${byBlock.get(`${d.slug}|${b}`).map(li).join("")}</ul>`).join(""),
+      });
+    }
+    if (!linked) continue;
+    for (const r of rows) {
+      const dn = distNm(r.d.name);
+      const bad = String(r.bad || "").split(" ");
+      const turnout = !r.uo && r.el && r.pol != null && !bad.includes("pe") ? `${((r.pol / r.el) * 100).toFixed(2)}%` : "";
+      const won = localWon(r);
+      const near = byBlock.get(`${r.d.slug}|${r.bl}`);
+      const i = near.indexOf(r);
+      const next = [...near.slice(i + 1), ...near.slice(0, i)].slice(0, 6);
+      const p = r.prev;
+      page({
+        url: `/seat/${r.slug}`,
+        checkedOn: s.checked,
+        title: tr(`${r.gp} gram panchayat ${s.year}: ${r.win} ${won} | ${BRAND}`, `${r.gp} ग्राम पंचायत ${s.year}: ${r.win} ${won} | ${BRAND}`),
+        longTitle: true,
+        desc: tr(
+          `${r.gp} gram panchayat (${r.bl} block, ${dn}, ${st}): ${r.win} ${won} in the ${s.year} sarpanch election.${turnout ? ` Turnout ${turnout}.` : ""}`,
+          `${r.gp} ग्राम पंचायत (${r.bl} ब्लॉक, ${dn}, ${st}): ${s.year} के सरपंच चुनाव में ${r.win} ${won}।${turnout ? ` मतदान ${turnout}।` : ""}`
+        ),
+        h1: tr(`${r.gp} sarpanch result ${s.year}`, `${r.gp} सरपंच चुनाव ${s.year} का नतीजा`),
+        crumbs: [top, { name: st, url: `/panchayat/${s.slug}` }, { name: dn, url: `/panchayat/${s.slug}/${r.d.slug}` }, { name: r.gp, url: `/seat/${r.slug}` }],
+        body:
+          `<p><strong>${esc(r.win)}</strong> ${esc(won)}.</p><table>` +
+          row(tr("Winner", "विजेता"), r.win) +
+          (r.v != null ? row(tr("Winner's votes", "विजेता के वोट"), n(r.v)) : "") +
+          row(tr("Runner-up", "दूसरे स्थान पर"), r.ru) +
+          (r.rv != null ? row(tr("Runner-up's votes", "दूसरे स्थान के वोट"), n(r.rv)) : "") +
+          row(tr("Turnout", "मतदान"), turnout) +
+          (r.el != null ? row(tr("Voters on the list", "सूची में मतदाता"), n(r.el)) : "") +
+          (r.nc != null ? row(tr("Candidates", "उम्मीदवार"), r.nc) : "") +
+          row(tr("Who could stand", "कौन खड़ा हो सकता था"), seatKind(r.c, r.w)) +
+          row(tr("Source", "स्रोत"), tr("State Election Commission, Rajasthan", "राज्य निर्वाचन आयोग, राजस्थान")) +
+          `</table>` +
+          (p ? `<p>${tr("Previous result", "पिछला नतीजा")} (${p.y}): ${esc(p.win)}${p.mg ? tr(`, won by ${n(p.mg)} votes`, `, ${n(p.mg)} वोट से जीत`) : ""}</p>` : "") +
+          (next.length ? `<h2>${esc(tr(`Other gram panchayats in ${r.bl} block`, `${r.bl} ब्लॉक की दूसरी ग्राम पंचायतें`))}</h2><ul>${next.map(li).join("")}</ul>` : ""),
+      });
+    }
   }
 
   // netas (MPs + MLAs)

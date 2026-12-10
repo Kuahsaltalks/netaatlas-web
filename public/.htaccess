@@ -28,6 +28,12 @@ RewriteRule ^ /%1 [R=301,L]
 # 5. The app checks /api/health on load; answer "static mode" from a file
 RewriteRule ^api/health$ /api/health.json [L]
 
+# 5b. The 2020 Bornadi page now opens the 2026 result of the same gram panchayat (Bornari)
+RewriteRule ^(hi/)?seat/local-2020-rajasthan-bornadi$ /$1seat/local-2026-rajasthan-pali-bornari [R=301,L]
+
+# 5c. Telangana sarpanch results (2019) have no votes yet: they share one page, which search engines skip
+RewriteRule ^(hi/)?seat/local-2019-telangana-[a-z0-9-]+$ /$1sarpanch-result.html [L]
+
 # 6. Serve /seat/x from the file /seat/x.html made by scripts/make-pages.mjs
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.html -f

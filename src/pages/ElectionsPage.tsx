@@ -260,8 +260,8 @@ export const ElectionsPage: React.FC = () => {
     {
       badgeEn: 'GRASSROOTS SEC POLLS',
       badgeHi: 'सरपंच व पंचायत चुनाव',
-      titleEn: '23,450+ Sarpanch Winners',
-      titleHi: '23,450+ सरपंच चुनाव परिणाम',
+      titleEn: 'Sarpanch results',
+      titleHi: 'सरपंच चुनाव के नतीजे',
       descEn:
         'Explore SEC-verified Gram Panchayat Sarpanch winners, reservation rotation, and official PDFs.',
       descHi:

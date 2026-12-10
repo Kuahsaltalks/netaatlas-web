@@ -28,7 +28,9 @@ import { loadHindiNames, type HindiNames } from '../services/hindiNames';
 import { PartySymbol } from '../components/PartyBadge';
 import { partyColour, partyShort } from '../data/party';
 import { STATE_NAMES_HI, normHi, stateName } from '../data/stateNamesHi';
-import { HomeSnapshot, SeatIndexEntry, loadHome, loadSeatsIndex, safeHttpUrl } from '../services/dataLoader';
+import { marginLine } from '../data/localWords';
+import { bestLocal, loadAllLocal, type LocalRow } from '../services/panchayat';
+import { HomeSnapshot, SeatIndexEntry, loadHome, loadSeatsIndex } from '../services/dataLoader';
 import './home.css';
 
 type Lang = 'en' | 'hi';
@@ -115,7 +117,7 @@ const COPY = {
         — {e.winner} {e.unopposed || !e.margin ? 'was elected unopposed' : `won by ${num(e.margin)} votes`} ({e.category}).
       </>
     ),
-    exL: 'Official result (PDF)',
+    allR: 'See all results',
     exSeat: 'See the result',
     oT: 'Every number shows where it came from',
     oS: (v: string) => `Checked against the official record on ${v}. Each page links to its source.`,
@@ -226,12 +228,12 @@ const COPY = {
     ex: (e: NonNullable<HomeSnapshot['local']['example']>) => (
       <>
         <b>
-          {e.panchayat === 'Bornadi' ? 'बोरनाडी' : e.panchayat}, {districtName(e.district, 'hi')}
+          {e.panchayat}, {districtName(e.district, 'hi')}
         </b>{' '}
         — {e.winner} {e.unopposed || !e.margin ? 'निर्विरोध चुने गए' : `${num(e.margin)} वोट से जीते`} ({categoryName(e.category, 'hi')})।
       </>
     ),
-    exL: 'सरकारी नतीजा (PDF)',
+    allR: 'सभी नतीजे देखें',
     exSeat: 'नतीजा देखें',
     oT: 'हर आँकड़े के साथ उसका स्रोत',
     oS: (v: string) => `${v} को सरकारी रिकॉर्ड से मिलाया गया। हर पेज पर स्रोत का लिंक है।`,
@@ -711,12 +713,19 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
   const allHits = useMemo(
     () => {
       if (!index || raw.length < 2 || isPin) return [];
-      if (isHindi) return hiNames ? findSeatsHindi(index, hindiKey(raw), hiNames) : [];
-      return qn ? findSeats(index, qn) : [];
+      const found = isHindi ? (hiNames ? findSeatsHindi(index, hindiKey(raw), hiNames) : []) : qn ? findSeats(index, qn) : [];
+      return found.filter((r) => r.level !== 'Panchayat'); // sarpanch results have their own list below
     },
     [index, raw, qn, isPin, isHindi, hiNames]
   );
-  const hits = allHits.slice(0, 7);
+  // Sarpanch results: first when "Sarpanch" is picked; for the other two only when no seat fits.
+  const [local, setLocal] = useState<LocalRow[] | null>(null);
+  const wantLocal = raw.length > 2 && !isPin && (cur === 0 || (index !== null && (!isHindi || hiNames !== null) && allHits.length === 0));
+  useEffect(() => {
+    if (wantLocal && !local) loadAllLocal().then(setLocal).catch(() => setLocal([]));
+  }, [wantLocal, local]);
+  const localHits = useMemo(() => (wantLocal && local ? bestLocal(local, raw, cur === 0 ? 6 : 4) : []), [wantLocal, local, raw, cur]);
+  const hits = allHits.slice(0, Math.max(2, 7 - localHits.length));
   const hiStates = useMemo(() => {
     if (!isHindi) return [];
     const h = normHi(raw);
@@ -732,7 +741,11 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
     return () => document.removeEventListener('click', close);
   }, []);
 
-  const results = [...(isHindi ? hiStates.map((s) => `/state/${s.slug}`) : []), ...hits.map((r) => `/seat/${r.slug}`)];
+  const results = [
+    ...(isHindi ? hiStates.map((s) => `/state/${s.slug}`) : []),
+    ...localHits.map((r) => `/seat/${r.slug}`),
+    ...hits.map((r) => `/seat/${r.slug}`),
+  ];
   const onSearchKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') setOpen(false);
     if (!results.length) return;
@@ -865,7 +878,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
               <div className="sug" id="home-sug" role="listbox">
                 {isPin ? (
                   <div className="note">{T.pin}</div>
-                ) : !index || (isHindi && !hiNames) ? (
+                ) : !index || (isHindi && !hiNames) || (wantLocal && !local) ? (
                   <div className="note">{T.loading}</div>
                 ) : results.length ? (
                   <>
@@ -889,8 +902,30 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                         </span>
                       </Link>
                     ))}
-                    {hits.map((r, j) => {
+                    {localHits.map((r, j) => {
                       const k = j + hiStates.length;
+                      return (
+                        <Link key={r.slug} to={`/seat/${r.slug}`} className={`sg ${k === kx ? 'k' : ''}`} role="option" aria-selected={k === kx}>
+                          <span className="sgi">
+                            <IconHomeCheck size={22} aria-hidden="true" />
+                          </span>
+                          <span>
+                            <b>
+                              <Mark text={r.oldName && !norm(r.gp).includes(qn) ? `${r.gp} (${r.oldName})` : r.gp} q={qn} />
+                            </b>
+                            <small>
+                              {T.lv[0]} · {districtName(r.district, lang)} · {r.slug.split('-')[1]}
+                            </small>
+                          </span>
+                          <span className="sgw">
+                            <b>{r.winner}</b>
+                            <small>{marginLine(r, lang)}</small>
+                          </span>
+                        </Link>
+                      );
+                    })}
+                    {hits.map((r, j) => {
+                      const k = j + hiStates.length + localHits.length;
                       const title = (isHindi && hiNames?.seats[r.slug]) || r.title;
                       const leader = (isHindi && hiNames?.people[r.leader]) || r.leader;
                       const m = marginOf(r.margin);
@@ -925,7 +960,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                         </Link>
                       );
                     })}
-                    {allHits.length > 7 && <div className="note">{T.more(allHits.length - 7)}</div>}
+                    {allHits.length > hits.length && <div className="note">{T.more(allHits.length - hits.length)}</div>}
                   </>
                 ) : (
                   <div className="note">{T.none}</div>
@@ -1440,15 +1475,17 @@ const SarpanchBox: React.FC<{
   title: string;
   o: HomeSnapshot['local']['rajasthan'];
   lang: Lang;
+  to: string;
   example?: HomeSnapshot['local']['example'];
-}> = ({ title, o, lang, example }) => {
+}> = ({ title, o, lang, to, example }) => {
   const T = COPY[lang];
   const [ref, inView] = useInView<HTMLDivElement>();
   const mx = o.top[0]?.[1] || 1;
-  const pdf = example?.sourceUrl ? safeHttpUrl(example.sourceUrl) : null;
   return (
     <div className={`box rv ${inView ? 'in' : ''}`} ref={ref}>
-      <h3>{title}</h3>
+      <h3>
+        {title} <small className="yr">{o.year}</small>
+      </h3>
       <div className="big">
         <CountUp n={o.n} run={inView} />
       </div>
@@ -1471,19 +1508,16 @@ const SarpanchBox: React.FC<{
           <b>{num(n)}</b>
         </div>
       ))}
+      <div className="ex all">
+        <Link to={to}>
+          {T.allR} →
+        </Link>
+      </div>
       {example && (
         <div className="ex">
           <IconHomeCheck size={28} aria-hidden="true" />
           <div>
             {T.ex(example)} <Link to={`/seat/${example.slug}`}>{T.exSeat}</Link>
-            {pdf && (
-              <>
-                {' · '}
-                <a href={pdf} target="_blank" rel="noopener noreferrer">
-                  {T.exL} ↗
-                </a>
-              </>
-            )}
           </div>
         </div>
       )}
@@ -1503,8 +1537,8 @@ const Sarpanch: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) 
           </div>
         </Reveal>
         <div className="two">
-          <SarpanchBox title={T.raj} o={data.local.rajasthan} lang={lang} example={data.local.example} />
-          <SarpanchBox title={T.tel} o={data.local.telangana} lang={lang} />
+          <SarpanchBox title={T.raj} o={data.local.rajasthan} lang={lang} to="/panchayat/rajasthan" example={data.local.example} />
+          <SarpanchBox title={T.tel} o={data.local.telangana} lang={lang} to="/panchayat/telangana" />
         </div>
       </div>
     </section>

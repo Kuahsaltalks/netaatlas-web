@@ -12,7 +12,6 @@ const meta = read('meta.json');
 const sansad = read('sansad.json');
 const seats = read('seats_index.json');
 const statesSummary = read('states_summary.json');
-const local = read('local_elections_highlights.json');
 
 const SS_ALIASES = { 'ShivSena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', 'Shiv Sena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', NPEP: 'NPP' };
 const partyOf = (p) => SS_ALIASES[p] || p;
@@ -108,13 +107,23 @@ const parties = [...sansad.parties]
   .map((p) => ({ code: partyOf(p.code), n: p.seats }))
   .sort((a, b) => b.n - a.n);
 
+// Sarpanch results: from the files made by scripts/build-panchayat.mjs (it runs first).
+const panchayat = (state) => JSON.parse(fs.readFileSync(path.join(DATA, 'panchayat', `${state}.json`), 'utf8'));
+const raj = panchayat('rajasthan');
+const tel = panchayat('telangana');
 const loc = (o) => ({
-  n: o.totalSarpanchRecords,
-  districts: o.districtsCount,
-  unopposed: o.unopposedCount || 0,
-  top: (o.topDistricts || []).slice(0, 6).map((d) => [d.district, d.count]),
+  n: o.n,
+  year: o.year,
+  districts: o.districts.length,
+  unopposed: o.unopposed,
+  top: [...o.districts].sort((a, b) => b.n - a.n).slice(0, 6).map((d) => [d.name, d.n]),
 });
-const bornadi = (local.rajasthan.samples || []).find((s) => /bornadi/i.test(s.panchayat)) || local.rajasthan.samples?.[0] || null;
+// The example on the home page: one real, very close result.
+const EXAMPLE = 'local-2026-rajasthan-pali-bornari';
+const pali = JSON.parse(fs.readFileSync(path.join(DATA, 'panchayat', 'rajasthan', 'pali.json'), 'utf8'));
+const exRow = pali.r.find((r) => r[0] === EXAMPLE);
+const ex = exRow && Object.fromEntries(pali.f.map((k, i) => [k, exRow[i]]));
+const GROUP = { gen: 'General', obc: 'OBC', sc: 'SC', st: 'ST' };
 
 const out = {
   verified: String(meta.checkedLabel || '').replace(/^Verified\s+/i, ''),
@@ -124,7 +133,7 @@ const out = {
     vacant: sansad.vacantCount ?? meta.vacantSeats,
     lokSabhaSeats: meta.totalLokSabhaSeats,
     mlas: meta.totalMlas,
-    sarpanch: meta.localSarpanchRecords,
+    sarpanch: raj.n + tel.n,
   },
   // Lok Sabha seats waiting for a by-election (shown as "vacant" on the state page).
   vacantSeats: (sansad.vacantSeats || []).map((v) => v.seatSlug),
@@ -134,18 +143,17 @@ const out = {
   under1000,
   states: stateList,
   local: {
-    rajasthan: loc(local.rajasthan),
-    telangana: loc(local.telangana),
-    example: bornadi
+    rajasthan: loc(raj),
+    telangana: loc(tel),
+    example: ex
       ? {
-          panchayat: bornadi.panchayat,
-          district: bornadi.district,
-          winner: bornadi.winner,
-          category: bornadi.category,
-          margin: marginNum(bornadi.margin),
-          unopposed: Boolean(bornadi.unopposed),
-          sourceUrl: bornadi.sourceUrl || bornadi.source_url || null,
-          slug: 'local-2020-rajasthan-bornadi',
+          panchayat: ex.gp,
+          district: pali.district,
+          winner: ex.win,
+          category: GROUP[ex.c] + (ex.w ? ' (Woman)' : ''),
+          margin: ex.uo ? null : ex.v - ex.rv,
+          unopposed: Boolean(ex.uo),
+          slug: ex.slug,
         }
       : null,
   },

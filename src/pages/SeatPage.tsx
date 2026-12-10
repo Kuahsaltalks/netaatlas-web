@@ -1,6 +1,6 @@
 // Seat page (phase 2, tasks S1-S12): who won and by how much first, then every candidate, turnout and the winner.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import {
   IconAlertCircle,
   IconArrowAutofitWidth,
@@ -51,6 +51,7 @@ import {
   type RealSeatRecord,
   type VacantSeat,
 } from '../services/dataLoader';
+import { LOCAL_ALIASES } from '../services/panchayat';
 import { LocalSeatPage } from './LocalSeatPage';
 import './inner.css';
 
@@ -256,8 +257,9 @@ interface Loaded {
 
 export const SeatPage: React.FC = () => {
   const { slug = '' } = useParams<{ slug: string }>();
-  // Sarpanch results have their own page.
-  if (/^local-|^bornad?ri$|^bornadi$/.test(slug)) return <LocalSeatPage />;
+  // Sarpanch results have their own page; addresses from before the 2026 results open the new one.
+  if (Object.hasOwn(LOCAL_ALIASES, slug)) return <Navigate to={`/seat/${LOCAL_ALIASES[slug]}`} replace />;
+  if (slug.startsWith('local-')) return <LocalSeatPage slug={slug} />;
   return <HouseSeatPage slug={slug} />;
 };
 

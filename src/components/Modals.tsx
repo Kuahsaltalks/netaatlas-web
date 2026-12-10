@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { districtName } from '../data/localNamesHi';
+import { marginLine } from '../data/localWords';
+import { bestLocal, loadAllLocal, type LocalRow } from '../services/panchayat';
 import { Link } from 'react-router-dom';
 import {
   Search,
@@ -161,6 +164,14 @@ export const GlobalSearchModal: React.FC = () => {
     if (searchOpen && typedHindi && !hiNames) loadHindiNames('names').then(setHiNames);
   }, [searchOpen, typedHindi, hiNames]);
 
+  // Sarpanch results of every panchayat, loaded once someone has typed three letters.
+  const [localRows, setLocalRows] = useState<LocalRow[] | null>(null);
+  const trimmed = query.trim();
+  useEffect(() => {
+    if (searchOpen && trimmed.length > 2 && !localRows) loadAllLocal().then(setLocalRows).catch(() => setLocalRows([]));
+  }, [searchOpen, trimmed, localRows]);
+  const sarpanchHits = useMemo(() => (localRows && trimmed.length > 2 && !/^\d+$/.test(trimmed) ? bestLocal(localRows, trimmed, 4) : []), [localRows, trimmed]);
+
   const { stateHits, seatHits, mpHits, mlaHits } = useMemo(() => {
     const rawQ = query.trim();
     const lowered = rawQ.toLowerCase();
@@ -172,7 +183,7 @@ export const GlobalSearchModal: React.FC = () => {
       const inSeat = (slug: string | null, t: string) => hindiKey((slug && hiNames?.seats[slug]) || t).includes(h);
       return {
         stateHits: statesList.filter((st) => hindiKey(stateName(st.state, 'hi')).includes(h)).slice(0, 4),
-        seatHits: seatsIdx.filter((x) => inSeat(x.slug, x.title)).slice(0, 8),
+        seatHits: seatsIdx.filter((x) => x.level !== 'Panchayat' && inSeat(x.slug, x.title)).slice(0, 8),
         mpHits: mpsList.filter((m) => inPerson(m.name)).slice(0, 6),
         mlaHits: mlasList.filter((m) => inPerson(m.name)).slice(0, 6),
       };
@@ -193,7 +204,7 @@ export const GlobalSearchModal: React.FC = () => {
       seatHits: seatsIdx
         .filter(
           (s) =>
-            matchesText(q, [s.title, s.state, s.leader, s.party], s.searchEn),
+            s.level !== 'Panchayat' && matchesText(q, [s.title, s.state, s.leader, s.party], s.searchEn),
         )
         .slice(0, 8),
       mpHits: mpsList
@@ -214,7 +225,6 @@ export const GlobalSearchModal: React.FC = () => {
   if (!searchOpen) return null;
 
   const placeHits = apiResults?.places || [];
-  const localHits = apiResults?.localResults || [];
   const apiMlas = (apiResults?.leaders || []).filter((l) => l.house === 'Vidhan Sabha');
   const displayMlas: Array<{
     id: string;
@@ -255,7 +265,7 @@ export const GlobalSearchModal: React.FC = () => {
     seatHits.length > 0 ||
     mpHits.length > 0 ||
     placeHits.length > 0 ||
-    localHits.length > 0 ||
+    sarpanchHits.length > 0 ||
     displayMlas.length > 0;
 
   return (
@@ -314,10 +324,10 @@ export const GlobalSearchModal: React.FC = () => {
           )}
 
           {/* Local Sarpanch Results */}
-          {localHits.slice(0, 4).map((lr) => (
+          {sarpanchHits.map((lr) => (
             <Link
-              key={`lr-${lr.id}`}
-              to={`/panchayat?state=${encodeURIComponent(lr.state_slug)}&q=${encodeURIComponent(lr.panchayat)}`}
+              key={lr.slug}
+              to={`/seat/${lr.slug}`}
               onClick={() => setSearchOpen(false)}
               className="flex items-center justify-between px-4 py-3 hover:bg-[#FAF8F4] transition gap-2"
             >
@@ -326,17 +336,13 @@ export const GlobalSearchModal: React.FC = () => {
                   <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#13233A] truncate">
-                    {lr.panchayat} {lang === 'hi' ? 'ग्राम पंचायत' : 'GP'}
-                  </div>
+                  <div className="text-sm font-semibold text-[#13233A] truncate">{lr.gp}</div>
                   <div className="text-xs text-[#526176] truncate">
-                    {lang === 'hi' ? 'सरपंच:' : 'Sarpanch:'} <strong>{lr.winner_name}</strong> · {lr.block} ({lr.district})
+                    <strong>{lr.winner}</strong> · {marginLine(lr, lang)} · {districtName(lr.district, lang)} {lr.slug.split('-')[1]}
                   </div>
                 </div>
               </div>
-              <span className="text-xs font-bold text-[#C8501F] shrink-0">
-                {lang === 'hi' ? 'सरपंच' : 'Sarpanch'}
-              </span>
+              <span className="text-xs font-bold text-[#C8501F] shrink-0">{lang === 'hi' ? 'सरपंच' : 'Sarpanch'}</span>
             </Link>
           ))}
 

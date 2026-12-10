@@ -5,7 +5,11 @@ const DISTRICTS: Record<string, string> = {
   Bikaner: 'बीकानेर', Bundi: 'बूंदी', Chittorgarh: 'चित्तौड़गढ़', Churu: 'चूरू', Dausa: 'दौसा', Dholpur: 'धौलपुर', Dungarpur: 'डूंगरपुर',
   Ganganagar: 'श्रीगंगानगर', Hanumangarh: 'हनुमानगढ़', Jaipur: 'जयपुर', Jaisalmer: 'जैसलमेर', Jalore: 'जालौर', Jhalawar: 'झालावाड़',
   Jhunjhunu: 'झुंझुनूं', Jodhpur: 'जोधपुर', Karauli: 'करौली', Kota: 'कोटा', Nagaur: 'नागौर', Pali: 'पाली', Pratapgarh: 'प्रतापगढ़',
-  Rajsamand: 'राजसमंद', 'S. Madhopur': 'सवाई माधोपुर', Sikar: 'सीकर', Sirohi: 'सिरोही', Tonk: 'टोंक', Udaipur: 'उदयपुर',
+  Rajsamand: 'राजसमंद', 'S. Madhopur': 'सवाई माधोपुर', 'Sawai Madhopur': 'सवाई माधोपुर',
+  // made in 2023
+  Balotra: 'बालोतरा', Beawar: 'ब्यावर', 'Deedwana-Kuchaman': 'डीडवाना-कुचामन', Deeg: 'डीग', 'Khairthal-Tijara': 'खैरथल-तिजारा',
+  'Kotputli-Behror': 'कोटपूतली-बहरोड़', Phalodi: 'फलोदी', Salumber: 'सलूंबर',
+  Sikar: 'सीकर', Sirohi: 'सिरोही', Tonk: 'टोंक', Udaipur: 'उदयपुर',
   Adilabad: 'आदिलाबाद', Bhadradri: 'भद्राद्री', Hanumakonda: 'हनुमकोंडा', Jagtial: 'जगतियाल', Jangaon: 'जनगांव',
   'Jayashankar Bhupalpally': 'जयशंकर भूपालपल्ली', 'Jogulamba Gadwal': 'जोगुलांबा गदवाल', Kamareddy: 'कामारेड्डी', Karimnagar: 'करीमनगर',
   Khammam: 'खम्मम', 'Komaram Bheem': 'कोमरम भीम', Mahabubabad: 'महबूबाबाद', Mahabubnagar: 'महबूबनगर', Mancherial: 'मंचेरियल', Medak: 'मेदक',

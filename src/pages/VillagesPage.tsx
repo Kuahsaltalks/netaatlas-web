@@ -1308,15 +1308,15 @@ export const VillagesPage: React.FC = () => {
     {
       badgeEn: 'GRASSROOTS SARPANCH POLLS',
       badgeHi: 'सरपंच और पंचायत चुनाव',
-      titleEn: '23,450+ Sarpanch Election Results',
-      titleHi: '23,450+ सरपंच और ग्राम पंचायत परिणाम',
+      titleEn: 'Sarpanch election results',
+      titleHi: 'सरपंच चुनाव के नतीजे',
       descEn:
         'Browse SEC-verified Gram Panchayat Sarpanch winners across Rajasthan & Telangana with official PDFs.',
       descHi:
         'राजस्थान और तेलंगाना के SEC सत्यापित ग्राम पंचायत सरपंच विजेताओं व आधिकारिक PDF देखें।',
       ctaEn: 'Explore Panchayat Results',
       ctaHi: 'सरपंच परिणाम देखें',
-      to: `/panchayat${targetStateSlug === 'telangana' || targetStateSlug === 'rajasthan' ? `?state=${targetStateSlug}` : ''}`,
+      to: `/panchayat${targetStateSlug === 'telangana' || targetStateSlug === 'rajasthan' ? `/${targetStateSlug}` : ''}`,
       accent: 'green',
     },
     {
