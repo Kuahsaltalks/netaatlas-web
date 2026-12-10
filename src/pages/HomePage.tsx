@@ -6,6 +6,7 @@ import {
   IconArmchair,
   IconArrowDown,
   IconArrowRight,
+  IconBolt,
   IconBuildingArch,
   IconBuildingBank,
   IconBuildingCottage,
@@ -18,6 +19,7 @@ import {
   IconHandFinger,
   IconHomeCheck,
   IconMapPin,
+  IconScale,
   IconSearch,
   IconShieldCheck,
   IconUsersGroup,
@@ -85,8 +87,21 @@ const COPY = {
     oth: 'Others',
     vac: 'Vacant',
     cT: 'Won by a whisker',
-    cS: (d: HomeSnapshot) =>
-      `${num(d.under500)} seats were won by fewer than 500 votes, and ${num(d.under1000)} by fewer than 1,000. These are the closest.`,
+    cS: 'Every vote counts! These candidates won by the fewest votes in India. The orange stamp shows how many more votes the winner got than the person who came 2nd.',
+    cU: (d: HomeSnapshot) => [
+      [`${num(d.under500)} seats`, 'won by fewer than 500 votes'],
+      [`${num(d.under1000)} seats`, 'won by fewer than 1,000 votes'],
+    ],
+    won: 'Won',
+    sec: '2nd',
+    vs: 'vs',
+    wonBy2: (m: number) => (
+      <>
+        Won by <b>{num(m)}</b> {m === 1 ? 'vote' : 'votes'}
+      </>
+    ),
+    indC: 'the Independent candidate',
+    tie: (m: number, p: string) => `Just ${num(m)} more ${m === 1 ? 'vote' : 'votes'} for ${p} and it was a tie!`,
     votes: (n: number) => (n === 1 ? 'vote' : 'votes'),
     wonBy: 'won by',
     see: 'See the count',
@@ -199,8 +214,21 @@ const COPY = {
     oth: 'अन्य',
     vac: 'खाली',
     cT: 'बाल-बाल जीत',
-    cS: (d: HomeSnapshot) =>
-      `${num(d.under500)} सीटें 500 से कम वोटों से और ${num(d.under1000)} सीटें 1,000 से कम वोटों से जीती गईं। ये सबसे करीबी मुकाबले हैं।`,
+    cS: 'हर वोट की कीमत है! ये उम्मीदवार देश में सबसे कम वोटों से जीते। नारंगी ठप्पा बताता है कि जीतने वाले को दूसरे नंबर वाले से कितने वोट ज़्यादा मिले।',
+    cU: (d: HomeSnapshot) => [
+      [`${num(d.under500)} सीटें`, '500 से कम वोटों से जीती गईं'],
+      [`${num(d.under1000)} सीटें`, '1,000 से कम वोटों से जीती गईं'],
+    ],
+    won: 'जीते',
+    sec: 'दूसरे',
+    vs: 'बनाम',
+    wonBy2: (m: number) => (
+      <>
+        <b>{num(m)}</b> वोट से जीत
+      </>
+    ),
+    indC: 'निर्दलीय उम्मीदवार',
+    tie: (m: number, p: string) => `${p} को बस ${num(m)} वोट और मिलते तो बराबरी हो जाती!`,
     votes: (_n: number) => 'वोट',
     wonBy: 'जीत का अंतर',
     see: 'गिनती देखें',
@@ -1383,7 +1411,10 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
   );
 };
 
-/* ---------- B6: won by a whisker ---------- */
+/* ---------- B6, HP14: won by a whisker, the winner against the person who came 2nd ---------- */
+/** Initials stay on one line: "K. R." never splits into "K." and "R." */
+const keepInitials = (name: string) => name.replace(/(^|\s)(\S{1,3}\.) (?=\S{1,3}\.(\s|$))/g, '$1$2\u00a0');
+
 const CloseFights: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
   const T = COPY[lang];
   const rowRef = useRef<HTMLDivElement | null>(null);
@@ -1398,7 +1429,17 @@ const CloseFights: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang 
         <Reveal className="hd">
           <div>
             <h2>{T.cT}</h2>
-            <p>{T.cS(data)}</p>
+            <p>{T.cS}</p>
+            <div className="cu">
+              {T.cU(data).map(([n, rest], k) => (
+                <span key={rest}>
+                  <i aria-hidden="true">{k ? <IconScale size={17} stroke={2} /> : <IconBolt size={17} stroke={2} />}</i>
+                  <span>
+                    <b>{n}</b> {rest}
+                  </span>
+                </span>
+              ))}
+            </div>
           </div>
           <div className="arr">
             <button type="button" aria-label={T.prev} onClick={() => step(-1)}>
@@ -1422,23 +1463,37 @@ const CloseFights: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang 
           >
             {data.close.map((r) => (
               <Link key={r.slug} className="fc" to={`/seat/${r.slug}`}>
-                <div className="m">
-                  {num(r.margin)}
-                  <small>{T.votes(r.margin)}</small>
-                </div>
                 <div>
                   <div className="seat">{r.seat}</div>
                   <div className="meta">
                     {T.lvS[r.level]} · {stateName(r.state, lang)} · {r.year}
                   </div>
                 </div>
-                <div className="flex items-center gap-2.5 text-[15px]">
-                  <PartySymbol code={r.party} size={36} />
-                  <div className="min-w-0">
-                    <b className="block truncate">{r.leader}</b>
-                    <small className="block text-[13px] text-[#526176]">{partyShort(r.party, lang)}</small>
+                <div className="duel">
+                  <div className="sd">
+                    <PartySymbol code={r.party} size={40} />
+                    <span className="won">{T.won}</span>
+                    <b>{keepInitials(r.leader)}</b>
+                    <small>{partyShort(r.party, lang)}</small>
+                    <em>{num(r.votes)}</em>
+                  </div>
+                  <span className="vs">{T.vs}</span>
+                  <div className="sd">
+                    <PartySymbol code={r.second.party} size={40} />
+                    <span className="sec">{T.sec}</span>
+                    <b>{keepInitials(r.second.name)}</b>
+                    <small>{partyShort(r.second.party, lang)}</small>
+                    <em>{num(r.second.votes)}</em>
                   </div>
                 </div>
+                {/* the two shares of their votes: with a margin of 1 it is almost exactly half and half */}
+                <div className="tug" role="img" aria-label={`${num(r.votes)} ${T.vs} ${num(r.second.votes)}`}>
+                  <i style={{ width: `${((r.votes / (r.votes + r.second.votes)) * 100).toFixed(3)}%`, background: partyColour(r.party) }} />
+                  <i style={{ flex: 1, background: partyColour(r.second.party) }} />
+                  <s />
+                </div>
+                <div className="stamp">{T.wonBy2(r.margin)}</div>
+                <p className="tie">{T.tie(r.margin, r.second.party === 'IND' ? T.indC : partyShort(r.second.party, lang))}</p>
                 <span className="go">
                   {T.see} <IconArrowRight size={16} aria-hidden="true" />
                 </span>

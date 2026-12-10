@@ -45,16 +45,33 @@ const withMargin = latestRows
   .map((s) => ({ s, m: marginNum(s.margin) }))
   .filter((x) => x.m !== null && x.m > 0);
 withMargin.sort((a, b) => a.m - b.m || Number(b.s.year) - Number(a.s.year));
-const close = withMargin.slice(0, 14).map(({ s, m }) => ({
-  seat: s.title,
-  state: s.state,
-  level: s.level === 'Lok Sabha' ? 'L' : 'A',
-  year: Number(s.year),
-  leader: s.leader,
-  party: partyOf(s.party),
-  margin: m,
-  slug: s.slug,
-}));
+// HP14: each fight with the person who came 2nd, read from the seat's own candidate list (never NOTA).
+// A fight is shown only when winner's votes minus 2nd votes is exactly the published margin.
+const CLOSE_FIGHTS = 8;
+const bundles = {};
+const record = (s) => (bundles[s.stateSlug] ??= new Map(read(`states/${s.stateSlug}.json`).seats.map((r) => [r.slug, r]))).get(s.slug);
+const isNota = (c) => Boolean(c.isNota) || c.party === 'NOTA' || c.party === 'OTH / NOTA';
+const close = [];
+for (const { s, m } of withMargin) {
+  if (close.length === CLOSE_FIGHTS) break;
+  const [w, r] = (record(s)?.candidates || []).filter((c) => !isNota(c) && c.votesNum > 0).sort((a, b) => b.votesNum - a.votesNum);
+  if (!w?.isWinner || !r || w.votesNum - r.votesNum !== m) {
+    console.warn(`home.json: ${s.slug} is not shown under "Won by a whisker": its votes do not add up to the margin of ${m}`);
+    continue;
+  }
+  close.push({
+    seat: s.title,
+    state: s.state,
+    level: s.level === 'Lok Sabha' ? 'L' : 'A',
+    year: Number(s.year),
+    leader: s.leader,
+    party: partyOf(s.party),
+    votes: w.votesNum,
+    margin: m,
+    slug: s.slug,
+    second: { name: r.name, party: partyOf(r.party), votes: r.votesNum },
+  });
+}
 const under500 = withMargin.filter((x) => x.m < 500).length;
 const under1000 = withMargin.filter((x) => x.m < 1000).length;
 

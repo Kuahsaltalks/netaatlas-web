@@ -34,7 +34,7 @@ const home = read(path.join(DATA, 'home.json'));
 const rows = [...home.close, ...home.states.flatMap((s) => s.close)];
 write('home.json', {
   seats: pick(rows.map((r) => r.slug), names.seats),
-  people: pick([...rows.map((r) => r.leader), home.local.example?.winner], all),
+  people: pick([...rows.map((r) => r.leader), ...home.close.map((r) => r.second.name), home.local.example?.winner], all),
 });
 
 const index = read(path.join(DATA, 'seats_index.json'));

@@ -329,7 +329,19 @@ export interface HomeSnapshot {
   totals: { seats: number; mps: number; vacant: number; lokSabhaSeats: number; mlas: number; sarpanch: number };
   vacantSeats: string[];
   parties: { code: string; n: number }[];
-  close: { seat: string; state: string; level: 'L' | 'A'; year: number; leader: string; party: string; margin: number; slug: string }[];
+  /** The closest fights, with the person who came 2nd (never NOTA). */
+  close: {
+    seat: string;
+    state: string;
+    level: 'L' | 'A';
+    year: number;
+    leader: string;
+    party: string;
+    votes: number;
+    margin: number;
+    slug: string;
+    second: { name: string; party: string; votes: number };
+  }[];
   under500: number;
   under1000: number;
   states: {
