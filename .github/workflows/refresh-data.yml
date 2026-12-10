@@ -24,6 +24,8 @@ jobs:
           python-version: '3.11'
       - name: Run Official ECI + Sansad Collector & Validation Gate
         run: python3 scripts/collect_eci_sansad.py --refresh --preserve-local-snapshots
+      - name: Keep the final ECI Statistical Report figures (11 assemblies)
+        run: python3 scripts/fill_eci_final.py
       - name: Check Snapshot Integrity
         run: |
           python3 -c "

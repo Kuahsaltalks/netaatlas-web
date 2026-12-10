@@ -3,16 +3,16 @@
   "checkedLabel": "Verified 03 Dec 2026",
   "totalLokSabhaSeats": 543,
   "totalSittingMps": 540,
-  "totalMlas": 4122,
+  "totalMlas": 4123,
   "assemblyStatesCovered": 31,
   "vacantSeats": 3,
-  "totalIndexedSeats": 4826,
+  "totalIndexedSeats": 4827,
   "localSarpanchRecords": 23450,
   "validationDiscrepanciesHeld": 0,
   "sources": [
     "Parliament of India (sansad.in/api_ls/member)",
-    "ECI General Election 2024 & By-Elections 2022\u20132026",
-    "ECI Vidhan Sabha 2022\u20132026 Statistical Reports (31 Assemblies)",
+    "ECI General Election 2024 & By-Elections 2022–2026",
+    "ECI Vidhan Sabha 2022–2026 Statistical Reports (31 Assemblies)",
     "Form 26 / ADR Lok Sabha 2024 Affidavit Summaries",
     "Local Government Directory (LGD 2026-11-30) + SEC Rajasthan & Telangana Sarpanch Records"
   ]

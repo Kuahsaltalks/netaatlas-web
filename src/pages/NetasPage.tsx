@@ -325,7 +325,7 @@ export const NetasPage: React.FC = () => {
               {t.titleSuffix}
             </h1>
             <p className="text-sm sm:text-base text-[#526176]">
-              {t.subtitle(mps.length || 540, (mlas.length || 4122).toLocaleString())}
+              {t.subtitle(mps.length || 540, (mlas.length || 4123).toLocaleString())}
             </p>
           </div>
 
@@ -374,10 +374,10 @@ export const NetasPage: React.FC = () => {
                   }`}
                 >
                   {h === 'ALL'
-                    ? t.allTab((allLeaders.length || 4662).toLocaleString())
+                    ? t.allTab((allLeaders.length || 4663).toLocaleString())
                     : h === 'MP'
                     ? t.mpTab(mps.length || 540)
-                    : t.mlaTab((mlas.length || 4122).toLocaleString())}
+                    : t.mlaTab((mlas.length || 4123).toLocaleString())}
                 </button>
               ))}
             </div>

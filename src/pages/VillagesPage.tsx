@@ -79,7 +79,7 @@ const COPY = {
     quickTry: 'Try searching:',
     staticBannerTitle: 'Instant Constituency, MP, MLA & Sarpanch Search Active',
     staticBannerDesc:
-      'Search across 4,826 Lok Sabha & Assembly seats, 540 MPs, 4,122 MLAs, all 36 States, and featured Sarpanch records below.',
+      'Search every Lok Sabha and assembly seat, every MP and MLA, all 36 states and UTs, and featured sarpanch records below.',
     openFinder: 'Open Representative Finder',
     openElections: 'Browse State Hubs',
     openSansad: 'All 540 Sansad MPs',
@@ -199,7 +199,7 @@ const COPY = {
     quickTry: 'उदाहरण खोजें:',
     staticBannerTitle: 'त्वरित सीट, जनप्रतिनिधि व सरपंच खोज सक्रिय है',
     staticBannerDesc:
-      'नीचे 4,826 लोकसभा व विधानसभा सीटों, 540 सांसदों, 4,122 विधायकों, सभी 36 राज्यों और सत्यापित सरपंच रिकॉर्ड में तुरंत खोजें।',
+      'नीचे हर लोकसभा व विधानसभा सीट, हर सांसद और विधायक, सभी 36 राज्यों और सरपंच रिकॉर्ड में तुरंत खोजें।',
     openFinder: 'जनप्रतिनिधि फाइंडर खोलें',
     openElections: 'राज्य चुनाव हब देखें',
     openSansad: 'सभी 540 सांसद देखें',
