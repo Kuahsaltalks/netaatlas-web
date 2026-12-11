@@ -4,6 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/", "destination": "https://chunavplus.com/", "permanent": true },
     { "source": "/:path*", "destination": "https://chunavplus.com/:path*", "permanent": true }
   ],
   "rewrites": [
