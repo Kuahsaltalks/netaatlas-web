@@ -1,7 +1,7 @@
 // Hindi names for seats and people (handoff Part E). Source file: data/names_hi.json (kept in the repo);
 // scripts/build-names-hi.mjs cuts it into small files so a page loads only the names it shows:
 //   /data/hi/names.json          all seats and winners (lists and search)
-//   /data/hi/states/<slug>.json  one state's seats, winners and candidates (seat and state pages)
+//   /data/hi/states/<slug>.json  one state's seats, winners and candidates (seat, state and MLA pages)
 //   /data/hi/home.json           names on the home page
 // A missing name always falls back to the English one, never a blank (data rule 7).
 import { PAGE_LANG } from '../lib/lang';
@@ -35,7 +35,7 @@ export function loadHindiNames(file: string): Promise<HindiNames> {
 
 /** Which names file belongs to a data file; null when that file has no names in it. */
 export function namesFileFor(path: string): string | null {
-  const st = path.match(/^\/data\/states\/([^/]+)\.json$/);
+  const st = path.match(/^\/data\/(?:states|mlas)\/([^/]+)\.json$/);
   if (st) return `states/${st[1]}`;
   if (path === '/data/home.json') return 'home';
   if (['/data/seats_index.json', '/data/sansad.json', '/data/mlas.json'].includes(path)) return 'names';

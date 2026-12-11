@@ -13,7 +13,7 @@ import {
   Users,
   Landmark,
 } from 'lucide-react';
-import { loadMlas, loadSansad, RealMLA, RealMP, safeHttpUrl } from '../services/dataLoader';
+import { loadMlasNear, loadSansad, RealMLA, RealMP, safeHttpUrl } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
 import { localPath } from '../lib/lang';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
@@ -210,14 +210,14 @@ export const NetaProfilePage: React.FC = () => {
       setMla(null);
       setNeighborLeaders([]);
       if (id && id.startsWith('mla-')) {
-        loadMlas()
-          .then((d) => {
+        loadMlasNear(id)
+          .then((mlas) => {
             if (!isAlive()) return;
-            const found = d.mlas.find((a) => a.id === id) || null;
+            const found = mlas.find((a) => a.id === id) || null;
             setMla(found);
             if (found) {
-              const neighbors: NeighborLeader[] = d.mlas
-                .filter((a) => a.stateSlug === found.stateSlug && a.id !== found.id)
+              const neighbors: NeighborLeader[] = mlas
+                .filter((a) => a.id !== found.id)
                 .sort(
                   (a, b) =>
                     Math.abs((a.constituencyNo || 0) - (found.constituencyNo || 0)) -
@@ -412,10 +412,11 @@ export const NetaProfilePage: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-12 space-y-6 min-w-0">
-      <div className="flex flex-wrap items-center gap-4">
+      {/* one row on every phone: a long state name wraps inside its link, so nothing moves when the font arrives */}
+      <div className="flex items-center gap-4">
         <Link
           to="/netas"
-          className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-bold text-[#526176] hover:text-[#13233A]"
+          className="inline-flex items-center gap-1.5 min-h-[44px] shrink-0 text-xs font-bold text-[#526176] hover:text-[#13233A]"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> {t.backAllLeaders}
         </Link>
@@ -479,7 +480,7 @@ export const NetaProfilePage: React.FC = () => {
                 · {targetSeat}, {targetState}
               </p>
               <div className="pt-2">
-                <PartyBadge code={targetParty} size={44} />
+                <PartyBadge code={targetParty} size={44} className="max-w-full" />
               </div>
             </div>
           </div>

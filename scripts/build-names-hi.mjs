@@ -2,6 +2,7 @@
 //   public/data/hi/names.json          every seat and every winner (lists and search)
 //   public/data/hi/states/<slug>.json  one state's seats, winners and candidates
 //   public/data/hi/home.json           names on the home page
+// Also cuts the MLA list into public/data/mlas/<slug>.json, so a profile page loads one state and not all 4,123 MLAs.
 // Run before `vite build`, after scripts/build-home-data.mjs. The files are build output and are not committed.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,6 +20,13 @@ const pick = (keys, from) => Object.fromEntries([...new Set(keys)].filter((k) =>
 
 write('names.json', { seats: names.seats, people: names.people, mps: names.mps });
 
+const mlaDir = path.join(DATA, 'mlas');
+fs.rmSync(mlaDir, { recursive: true, force: true });
+fs.mkdirSync(mlaDir, { recursive: true });
+const mlas = {};
+for (const m of read(path.join(DATA, 'mlas.json')).mlas) (mlas[m.stateSlug] ||= []).push(m);
+for (const [slug, list] of Object.entries(mlas)) fs.writeFileSync(path.join(mlaDir, `${slug}.json`), JSON.stringify({ mlas: list }));
+
 let total = 0;
 let missing = 0;
 const sansad = read(path.join(DATA, 'sansad.json'));
@@ -27,7 +35,8 @@ for (const f of fs.readdirSync(path.join(DATA, 'states'))) {
   const people = seats.flatMap((s) => [s.leaderName, ...s.candidates.map((c) => c.name)]);
   total += new Set(people).size;
   missing += [...new Set(people)].filter((p) => !all[p]).length;
-  write(`states/${f}`, { seats: pick(seats.map((s) => s.slug), names.seats), people: pick(people, all) });
+  const own = (mlas[f.replace('.json', '')] || []).map((m) => m.name);
+  write(`states/${f}`, { seats: pick(seats.map((s) => s.slug), names.seats), people: pick([...people, ...own], all) });
 }
 
 const home = read(path.join(DATA, 'home.json'));

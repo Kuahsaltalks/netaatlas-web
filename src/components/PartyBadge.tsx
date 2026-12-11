@@ -261,7 +261,8 @@ export const PartyBadge: React.FC<{
         <span className={`block font-bold text-[#13233A] truncate ${size >= 44 ? 'text-base' : size >= 30 ? 'text-sm' : 'text-xs'} ${textClassName}`}>
           {short}
         </span>
-        {fullLine && <span className="block text-xs text-[#526176] truncate">{fullLine}</span>}
+        {/* the big badge wraps a long name ("Jammu and Kashmir National Conference"); the small ones cut it */}
+        {fullLine && <span className={`block text-xs text-[#526176] ${size >= 44 ? '' : 'truncate'}`}>{fullLine}</span>}
       </span>
     </span>
   );

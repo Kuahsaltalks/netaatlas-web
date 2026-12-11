@@ -1348,7 +1348,10 @@ export const VillagesPage: React.FC = () => {
       <section className="relative bg-[#13233A] text-white overflow-hidden">
         <div className="absolute inset-0">
           <img
-            src="/images/hero-civic.jpg"
+            src="/images/webp/hero-civic-1376.webp"
+            srcSet="/images/webp/hero-civic-768.webp 768w, /images/webp/hero-civic-1376.webp 1376w"
+            sizes="(max-width: 640px) 60vw, 100vw"
+            fetchPriority="high"
             alt={c.heroImgAlt}
             className="w-full h-full object-cover object-right opacity-70"
           />

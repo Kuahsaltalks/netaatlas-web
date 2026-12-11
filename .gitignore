@@ -22,6 +22,8 @@ __pycache__/
 
 # Hindi name files cut from data/names_hi.json at build time
 public/data/hi/
+# MLAs of one state per file, cut from public/data/mlas.json at build time
+public/data/mlas/
 # Sarpanch result files made from data/sarpanch/ at build time
 public/data/panchayat/
 # Credits of the Chief Minister photos, made from data/chief-ministers.json at build time

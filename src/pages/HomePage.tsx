@@ -671,7 +671,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
     if (!h || !m) return;
     m.style.width = `${h.clientWidth}px`;
     let max = 0;
-    m.querySelectorAll<HTMLElement>('h1').forEach((el) => (max = Math.max(max, el.offsetHeight)));
+    m.querySelectorAll<HTMLElement>('.hh').forEach((el) => (max = Math.max(max, el.offsetHeight)));
     h.style.minHeight = `${max}px`;
   }, []);
 
@@ -892,9 +892,9 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
             style={{ position: 'absolute', visibility: 'hidden', left: 0, top: 0, pointerEvents: 'none' }}
           >
             {T.lv.map((_, i) => (
-              <h1 key={i} className="hh" style={{ margin: 0 }}>
+              <div key={i} className="hh" style={{ margin: 0 }}>
                 {T.h1(word(i))}
-              </h1>
+              </div>
             ))}
           </div>
           <p className="sub">{T.sub}</p>

@@ -278,7 +278,10 @@ export const ElectionsPage: React.FC = () => {
       <section className="relative bg-[#13233A] text-white overflow-hidden">
         <div className="absolute inset-0">
           <img
-            src="/images/vidhan-sabha.jpg"
+            src="/images/webp/vidhan-sabha-1376.webp"
+            srcSet="/images/webp/vidhan-sabha-768.webp 768w, /images/webp/vidhan-sabha-1376.webp 1376w"
+            sizes="(max-width: 640px) 60vw, 100vw"
+            fetchPriority="high"
             alt="Indian State Legislative Assembly"
             className="w-full h-full object-cover object-right opacity-80"
           />

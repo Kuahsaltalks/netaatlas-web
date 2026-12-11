@@ -237,7 +237,13 @@ export const MethodologyPage: React.FC = () => {
         id="sources"
         className="scroll-mt-20 bg-white border border-[#E5DFD3] rounded-3xl overflow-hidden shadow-sm"
       >
-        <img src="/images/trust-records.jpg" alt="Official Civic Records" className="w-full h-56 object-cover" />
+        <img
+          src="/images/webp/trust-records-1376.webp"
+          srcSet="/images/webp/trust-records-768.webp 768w, /images/webp/trust-records-1376.webp 1376w"
+          sizes="(max-width: 640px) 60vw, 100vw"
+          alt="Official Civic Records"
+          className="w-full h-56 object-cover"
+        />
         <div className="p-6 sm:p-8 space-y-5">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0E7A57]">
             <ShieldCheck className="w-4 h-4" /> {t.eyebrow}

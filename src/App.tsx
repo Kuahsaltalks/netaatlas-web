@@ -82,7 +82,8 @@ const Layout: React.FC = () => {
       </a>
       <ScrollToTop />
       <Navbar />
-      <main id="main-content" className="flex-1 min-w-0">
+      {/* At least one screen high: else the footer shows up while the data loads and is then pushed away (Google measures this jump) */}
+      <main id="main-content" className="flex-1 min-w-0 min-h-screen">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/en" element={<HomePage />} />

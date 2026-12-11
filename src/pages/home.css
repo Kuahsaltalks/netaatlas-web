@@ -53,11 +53,11 @@
 @keyframes hp-blink { 0%, 30% { background: #7f1d1d; box-shadow: none; } 31%, 100% { background: #ef4444; } }
 .hp .lvl button:focus-visible { outline: 2px solid var(--sa); outline-offset: 2px; }
 
-.hp h1.hh { font-family: var(--fd); font-size: clamp(40px, 5.4vw, 70px); line-height: 1.08; letter-spacing: -0.03em; margin: 30px 0 22px; font-weight: 800; text-wrap: balance; color: #fff; }
-.hp h1.hh .w { display: inline-block; position: relative; color: #fdba74; background: linear-gradient(100deg, #ffe0b2 0%, #fdba74 40%, #fb923c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: 0.06em; }
-.hp h1.hh .w::after { content: ''; position: absolute; left: 1%; right: 3%; bottom: -0.06em; height: 0.2em; background: url('/hero/swoosh.svg') no-repeat center / 100% 100%; opacity: 0.9; }
-.hp h1.hh br.m { display: none; }
-.hp h1.hh .w.go { animation: hp-up 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.hp .hh { font-family: var(--fd); font-size: clamp(40px, 5.4vw, 70px); line-height: 1.08; letter-spacing: -0.03em; margin: 30px 0 22px; font-weight: 800; text-wrap: balance; color: #fff; }
+.hp .hh .w { display: inline-block; position: relative; color: #fdba74; background: linear-gradient(100deg, #ffe0b2 0%, #fdba74 40%, #fb923c 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: 0.06em; }
+.hp .hh .w::after { content: ''; position: absolute; left: 1%; right: 3%; bottom: -0.06em; height: 0.2em; background: url('/hero/swoosh.svg') no-repeat center / 100% 100%; opacity: 0.9; }
+.hp .hh br.m { display: none; }
+.hp .hh .w.go { animation: hp-up 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @keyframes hp-up { from { opacity: 0; transform: translateY(40%); } to { opacity: 1; transform: none; } }
 .hp .sub { font-size: clamp(17px, 1.5vw, 20px); color: #e2e8f0; max-width: 34em; margin: 0 0 26px; }
 
@@ -301,7 +301,7 @@ html[lang='hi'] .hp .spl { letter-spacing: 0; font-size: 13px; } /* spacing brea
   .hp .evm { margin: 0; }
 }
 @media (max-width: 600px) {
-  .hp h1.hh br.m { display: inline; }
+  .hp .hh br.m { display: inline; }
   .hp .hero { min-height: 0; }
   .hp .hin { padding-top: 32px; padding-bottom: 88px; }
   .hp .sf { padding: 6px 6px 6px 14px; }
