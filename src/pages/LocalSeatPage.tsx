@@ -13,6 +13,7 @@ import {
   IconWoman,
 } from '@tabler/icons-react';
 import { Crumbs, PageMessage, ShareRow, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
+import { ResultPicture } from '../components/ResultPicture';
 import { Questions } from '../components/SeatExtras';
 import { useApp } from '../context/AppContext';
 import { districtName } from '../data/localNamesHi';
@@ -32,6 +33,11 @@ const T = {
     india: 'India',
     crumb: 'Sarpanch',
     kick: (b: string, d: string) => `Gram panchayat · ${b} block · ${d}`,
+    picK: (y: number) => `Sarpanch · ${y} result`,
+    picP: (b: string, d: string, s: string) => `${b} block · ${d} · ${s}`,
+    picBy: (n: number | null) => (n === null ? 'won unopposed' : `by ${num(n)} ${vote(n)}`),
+    picTie: 'after a tie',
+    picClose: (p: string) => `Close fight: won by ${p} of every 100 votes`,
     head: 'Sarpanch result',
     el: (y: number) => `Elected ${y}`,
     winner: 'Sarpanch winner',
@@ -82,6 +88,11 @@ const T = {
     india: 'भारत',
     crumb: 'सरपंच',
     kick: (b: string, d: string) => `ग्राम पंचायत · ${b} ब्लॉक · ${d}`,
+    picK: (y: number) => `सरपंच · ${y} का नतीजा`,
+    picP: (b: string, d: string, s: string) => `${b} ब्लॉक · ${d} · ${s}`,
+    picBy: (n: number | null) => (n === null ? 'निर्विरोध जीत' : `${num(n)} वोट से`),
+    picTie: 'टाई के बाद',
+    picClose: (p: string) => `कांटे की टक्कर: हर 100 वोट में ${p} का फ़र्क`,
     head: 'सरपंच चुनाव का नतीजा',
     el: (y: number) => `${y} का चुनाव`,
     winner: 'सरपंच चुनाव में विजेता',
@@ -372,6 +383,25 @@ export const LocalSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
           {E.names && <p className="fine">{E.names[lang]}</p>}
           <div style={{ marginTop: 16 }}>
             <ShareRow message={t.share(r.gp, dN, stN, r.winner, r, summary.year, url)} url={url}>
+              <ResultPicture
+                file={`chunavplus-${r.slug}.png`}
+                text={t.share(r.gp, dN, stN, r.winner, r, summary.year, url)}
+                alt={`${r.gp}: ${r.winner}`}
+                facts={{
+                  lang,
+                  kicker: t.picK(summary.year),
+                  seat: r.gp,
+                  place: t.picP(r.block, dN, stN),
+                  won: lang === 'hi' ? 'जीत' : 'won',
+                  winner: r.winner,
+                  party: '',
+                  colour: '#0E7A57',
+                  by: r.flag === 1 || r.margin !== null ? (r.margin === 0 ? t.picTie : t.picBy(r.flag === 1 ? null : r.margin)) : '',
+                  bars: r.flag !== 1 && r.margin !== null && r.votes !== null && r.ruVotes !== null ? [{ name: r.winner, votes: r.votes }, { name: r.runnerUp, votes: r.ruVotes }] : [],
+                  note: closeFight(said) ? t.picClose(((r.margin! / said.cast!) * 100).toFixed(1)) : '',
+                  source: E.source[lang],
+                }}
+              />
               {pdf && (
                 <a className="btn" href={pdf} target="_blank" rel="noopener noreferrer">
                   <IconFileTypePdf size={20} aria-hidden="true" />

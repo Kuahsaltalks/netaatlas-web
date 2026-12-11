@@ -487,6 +487,13 @@ html[lang='hi'] .ip .sban { line-height: 1.65; }
 .ip h1 .vs { font-size: 0.46em; letter-spacing: -0.015em; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
 .ip .tag.v27 { border-color: #fdba74; color: #fed7aa; min-height: 32px; }
 .ip .tag.v27:hover { background: rgba(253, 186, 116, 0.16); }
+/* P4-6 the window with the picture */
+.ip.picw { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(11, 21, 48, 0.75); }
+.ip .picb { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 440px; max-height: 100%; overflow: auto; background: #fff; border-radius: 22px; padding: 16px; text-align: center; outline: none; }
+.ip .pich { margin: 0; font-weight: 700; color: var(--mu); font-size: 15px; }
+.ip .picb img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 260px); min-height: 180px; border-radius: 12px; }
+.ip .picm { display: grid; place-items: center; height: calc(100dvh - 260px); min-height: 180px; aspect-ratio: 9 / 16; max-width: 100%; padding: 16px; border-radius: 12px; background: #f1f0ec; font-weight: 700; }
+.ip .picn { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
 /* P4-5 won by less than 2 of every 100 votes */
 .ip .tag.hot { border-color: #fdba74; background: #fff7ed; color: #9a3412; font-weight: 700; }
 .ip .tag.hot svg { opacity: 1; fill: currentColor; }
@@ -632,7 +639,9 @@ html[lang='hi'] .ip .plain > p { line-height: 1.85; }
   .ip .by { border-left: 0; padding-left: 0; border-top: 1px solid var(--li); padding-top: 18px; }
   .ip .by b small { display: inline; }
   .ip .av { width: 74px; height: 74px; font-size: 25px; }
-  .ip .share .btn.wa { flex: 1; }
+  /* WhatsApp on its own row, then the link (icon only) and the picture */
+  .ip .share .btn.wa { flex: 1 0 100%; }
+  .ip .share .btn.pic { flex: 1; padding: 0 12px; }
   .ip .share .cpy { width: 52px; padding: 0; }
   .ip .share .cpy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .ip .card { padding: 20px 16px; }

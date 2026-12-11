@@ -26,6 +26,7 @@ import {
 import { PartySymbol } from '../components/PartyBadge';
 import { CaseRow, Crumbs, PageMessage, ShareRow, SourceLine, TenPeople, useGo, usePageTitle } from '../components/InnerParts';
 import { NextVote, OldResult, Questions, SeatWords } from '../components/SeatExtras';
+import { ResultPicture } from '../components/ResultPicture';
 import { SeatBanner } from '../components/WhoSits';
 import { useApp } from '../context/AppContext';
 import { partyColour, partyShort } from '../data/party';
@@ -105,6 +106,9 @@ const T = {
     by: 'by-election',
     msg: (place: string, lv: string, who: string, p: string, m: number | null, unop: boolean, _f: boolean) =>
       `${place} (${lv}): ${who} (${p}) ${unop ? 'was elected unopposed' : m ? `won by ${num(m)} ${m === 1 ? 'vote' : 'votes'}` : 'won'}.`,
+    picUo: (_f: boolean) => 'won unopposed',
+    picBy: (n: number) => `by ${num(n)} ${n === 1 ? 'vote' : 'votes'}`,
+    picClose: (p: string) => `Close fight: won by ${p} of every 100 votes`,
     fT: 'Full result',
     fS: (n: number, nota: boolean) =>
       n === 1 ? 'Only one candidate stood here.' : `All ${n} candidates, most votes first.${nota ? ' NOTA (None of the above) is always last.' : ''}`,
@@ -199,6 +203,9 @@ const T = {
     by: 'उपचुनाव',
     msg: (place: string, lv: string, who: string, p: string, m: number | null, unop: boolean, f: boolean) =>
       `${place} (${lv}): ${who} (${p}) ${unop ? (f ? 'निर्विरोध चुनी गईं' : 'निर्विरोध चुने गए') : `${m ? `${num(m)} वोट से ` : ''}${f ? 'जीतीं' : 'जीते'}`}।`,
+    picUo: (f: boolean) => (f ? 'निर्विरोध जीतीं' : 'निर्विरोध जीते'),
+    picBy: (n: number) => `${num(n)} वोट से`,
+    picClose: (p: string) => `कांटे की टक्कर: हर 100 वोट में ${p} का फ़र्क`,
     fT: 'पूरा नतीजा',
     fS: (n: number, nota: boolean) =>
       n === 1 ? 'यहाँ एक ही उम्मीदवार था।' : `सभी ${n} उम्मीदवार, सबसे ज़्यादा वोट वाले पहले।${nota ? ' नोटा (इनमें से कोई नहीं) हमेशा आख़िर में।' : ''}`,
@@ -580,7 +587,27 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
               <span>{t.vac(w.name)}</span>
             </div>
           )}
-          <ShareRow message={message} url={url} />
+          <ShareRow message={message} url={url}>
+            <ResultPicture
+              file={`chunavplus-${r.slug}.png`}
+              text={message}
+              alt={`${place}: ${w.name}`}
+              facts={{
+                lang,
+                kicker: `${t.lv[r.level]} · ${t.yr(r)}`,
+                seat: place,
+                place: st,
+                won: lang === 'hi' ? (fem(w) ? 'जीतीं' : 'जीते') : 'won',
+                winner: w.name,
+                party: yourParty.main,
+                colour: colour(w),
+                by: unop ? t.picUo(fem(w)) : margin ? t.picBy(margin) : '',
+                bars: !unop && ru && w.votesNum !== null && ru.votesNum !== null ? [{ name: w.name, votes: w.votesNum }, { name: ru.name, votes: ru.votesNum }] : [],
+                note: closeFight({ margin, cast: v.cast, ru }) ? t.picClose(pct1((margin! / v.cast!) * 100)) : '',
+                source: sourceLine(r.sourceName, lang),
+              }}
+            />
+          </ShareRow>
         </section>
 
         {ctx && <NextVote c={ctx} stateSlug={r.stateSlug} />}
