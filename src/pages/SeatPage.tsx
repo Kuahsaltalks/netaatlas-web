@@ -684,7 +684,7 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
                     {t.prof}
                   </Link>
                 )}
-                <Link className="doc" to={`/${r.level === 'Lok Sabha' ? 'sansad' : 'vidhayak'}?state=${r.stateSlug}`}>
+                <Link className="doc" to={`/${r.level === 'Lok Sabha' ? 'sansad' : 'vidhayak'}/${r.stateSlug}`}>
                   <IconUsers size={19} aria-hidden="true" />
                   {t.all(r.level, st)}
                 </Link>

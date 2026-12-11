@@ -1,6 +1,7 @@
 // MP list (phase 2, tasks M1-M9): all sitting Lok Sabha MPs, who they are, and every one of them findable.
+// /sansad shows all of India, /sansad/bihar is the page of one state.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import {
   IconArmchair,
   IconBrandWhatsapp,
@@ -12,12 +13,15 @@ import {
   IconSchool,
   IconSparkles,
   IconUserCircle,
+  IconUsers,
   IconWoman,
 } from '@tabler/icons-react';
-import { CaseRow, Crumbs, PageMessage, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
-import { BandSearch, MoreButton, PersonCard, RemoveChip, Select, Tile, findPerson, useChoices, useListView } from '../components/PeopleList';
+import { CaseRow, Crumbs, MoreLink, PageMessage, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
+import { BandSearch, FullTable, MoreButton, PersonCard, RemoveChip, Select, StateLinks, Tile, findPerson, useChoices, useListView } from '../components/PeopleList';
 import { useApp } from '../context/AppContext';
+import { NO_ASSEMBLY } from '../data/assemblies';
 import { partyShort } from '../data/party';
+import { stateNameOf } from '../data/stateNamesHi';
 import { checkedDate, num, ordinal, pageUrl, pct1, toNum } from '../lib/seats';
 import { loadSansad, safeHttpUrl, type RealMP, type SansadSnapshot } from '../services/dataLoader';
 import './inner.css';
@@ -31,6 +35,19 @@ const T = {
     crumb: 'Lok Sabha MPs',
     kick: (n: number, v: number) => `18th Lok Sabha · ${n} MPs · ${v} seat${v === 1 ? '' : 's'} vacant`,
     h1: 'Your MPs in the Lok Sabha',
+    kickS: (n: number, v: number) => `18th Lok Sabha · ${n} MP${n === 1 ? '' : 's'}${v ? ` · ${v} seat${v === 1 ? '' : 's'} vacant` : ''}`,
+    h1S: (s: string) => `MPs from ${s}`,
+    // the same words as in scripts/make-pages.mjs; only = the one MP of a state with one seat
+    titleS: (s: string, y: string, n: number, v: number, only: string) =>
+      `${only ? `${s} MP ${y}: ${only}` : `${s} MP list ${y}: ${v ? `${n} Lok Sabha MP${n === 1 ? '' : 's'}, ${v} seat${v === 1 ? '' : 's'} vacant` : `${n === 2 ? 'both' : `all ${n}`} Lok Sabha MPs, party and winning margin`}`} | Chunav Plus`,
+    tab: (n: number, s: string) => `${n === 2 ? 'Both' : `All ${n}`} seats of ${s} in one table`,
+    heads: ['No.', 'Seat', 'MP', 'Won by'],
+    vacant: 'Vacant',
+    dir: 'MP list of every state',
+    dirO: 'MP lists of other states',
+    moreT: (s: string) => `More from ${s}`,
+    mlaL: (s: string) => `MLAs of ${s}`,
+    resL: (s: string) => `All results of ${s}`,
     ph: 'Find your MP: name, seat or state',
     who: (p: string, s: string) => (p && s ? `Who are the ${p} MPs from ${s}` : s ? `Who are the MPs from ${s}` : p ? `Who are the ${p} MPs` : 'Who are our MPs'),
     whoS: 'Tap a box or a bar to see those MPs.',
@@ -86,6 +103,18 @@ const T = {
     crumb: 'लोकसभा सांसद',
     kick: (n: number, v: number) => `18वीं लोकसभा · ${n} सांसद · ${v} ${v === 1 ? 'सीट' : 'सीटें'} खाली`,
     h1: 'लोकसभा में आपके सांसद',
+    kickS: (n: number, v: number) => `18वीं लोकसभा · ${n} सांसद${v ? ` · ${v} ${v === 1 ? 'सीट' : 'सीटें'} खाली` : ''}`,
+    h1S: (s: string) => `${s} के सांसद`,
+    titleS: (s: string, y: string, n: number, v: number, only: string) =>
+      `${only ? `${s} के सांसद ${y}: ${only}` : `${s} सांसद लिस्ट ${y}: ${v ? `लोकसभा में ${n} सांसद, ${v} ${v === 1 ? 'सीट' : 'सीटें'} खाली` : `लोकसभा के ${n === 2 ? 'दोनों' : `सभी ${n}`} सांसद, पार्टी और जीत का अंतर`}`} | Chunav Plus`,
+    tab: (n: number, s: string) => `${s} की ${n === 2 ? 'दोनों' : `सभी ${n}`} सीटें, एक ही टेबल में`,
+    heads: ['नंबर', 'सीट', 'सांसद', 'जीत का अंतर'],
+    vacant: 'खाली',
+    dir: 'हर राज्य के सांसदों की लिस्ट',
+    dirO: 'दूसरे राज्यों के सांसदों की लिस्ट',
+    moreT: (s: string) => `${s} से और`,
+    mlaL: (s: string) => `${s} के विधायक`,
+    resL: (s: string) => `${s} के सभी नतीजे`,
     ph: 'अपना सांसद खोजें: नाम, सीट या राज्य',
     who: (p: string, s: string) => (p && s ? `${s} में ${p} के सांसद कौन हैं` : s ? `${s} के सांसद कौन हैं` : p ? `${p} के सांसद कौन हैं` : 'हमारे सांसद कौन हैं'),
     whoS: 'किसी डिब्बे या पट्टी पर टैप करें, वे सांसद दिखेंगे।',
@@ -168,6 +197,7 @@ const SORTS: Record<string, (a: Row, b: Row) => number> = {
 export const SansadPage: React.FC = () => {
   const { lang } = useApp();
   const t = T[lang];
+  const { state: inPath = '' } = useParams();
   const [data, setData] = useState<SansadSnapshot | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
@@ -198,7 +228,7 @@ export const SansadPage: React.FC = () => {
     age: (v) => /^[0-5]$/.test(v),
     sort: (v) => v !== 'seat' && Object.hasOwn(SORTS, v),
     q: (v) => v.length <= 80,
-  }, rows.length > 0);
+  }, rows.length > 0, '/sansad');
   const state = view.get('state');
   const party = view.get('party');
   const flag = view.get('f') as Flag | '';
@@ -215,8 +245,14 @@ export const SansadPage: React.FC = () => {
     return [...xs].sort(SORTS[sort]);
   }, [base, flag, ageBin, q, sort]);
   const go = useGo(rows.length ? `${state}|${party}` : null);
-  usePageTitle(rows.length ? t.title(rows.length) : null);
+  const stName = stateNameOf(state || inPath, lang);
+  const own = useMemo(() => rows.filter((m) => m.stateSlug === state).sort(bySeat), [rows, state]);
+  const vacant = (data?.vacantSeats || []).filter((v) => !state || v.stateSlug === state);
+  const year = data?.generatedAt.match(/\d{4}/)?.[0] || '';
+  const only = own.length === 1 && !vacant.length ? `${own[0].name} (${partyShort(own[0].party, lang)})` : '';
+  usePageTitle(state ? t.titleS(stName, year, own.length, vacant.length, only) : rows.length ? t.title(rows.length) : null);
 
+  if (data && inPath && !state) return <Navigate to="/sansad" replace />;
   if (failed) {
     return (
       <PageMessage title={t.err} text={t.errS}>
@@ -232,9 +268,9 @@ export const SansadPage: React.FC = () => {
       <div className="ip">
         <section className="head lst">
           <div className="wrap">
-            <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb }]} />
+            <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb, ...(stName && { to: '/sansad' }) }, ...(stName ? [{ label: stName }] : [])]} />
             <p className="kick">{t.loading}</p>
-            <h1>{t.h1}</h1>
+            <h1>{stName ? t.h1S(stName) : t.h1}</h1>
           </div>
         </section>
       </div>
@@ -245,24 +281,28 @@ export const SansadPage: React.FC = () => {
   const ages = base.map((m) => m.age || 0).filter(Boolean);
   const bins = BINS.map(([a, b]) => ages.filter((x) => x >= a && x <= b).length);
   const top = Math.max(1, ...bins);
-  const stName = states.find(([s]) => s === state)?.[1].replace(/ \(\d+\)$/, '') || '';
   const pName = party ? partyShort(party, lang) : '';
   const part = list.slice(0, view.shown);
 
   // The message says what this list is, with its link.
-  const qs = new URLSearchParams();
-  for (const k of ['state', 'party', 'f', 'age', 'sort', 'q']) if (view.get(k)) qs.set(k, view.get(k));
-  const listUrl = `${pageUrl('/sansad')}${qs.toString() ? `?${qs}` : ''}`;
+  const listUrl = pageUrl(view.address);
   const label = `${t.lbl[flag]}${stName ? t.from(stName) : ''}${pName ? ` (${pName})` : ''}${ageBin ? ` · ${t.age} ${BINS[+ageBin][2]}` : ''}${q ? ` · “${q}”` : ''}`;
+  const seatOf = (m: Row) => `${m.seatN}${m.res ? ` (${m.res})` : ''}`;
+  const perState = new Map<string, number>();
+  for (const m of rows) perState.set(m.stateSlug, (perState.get(m.stateSlug) || 0) + 1);
+  const others = [...perState]
+    .filter(([s]) => s !== state)
+    .map(([s, n]): [string, string, number] => [s, stateNameOf(s, lang), n])
+    .sort((a, b) => a[1].localeCompare(b[1], lang));
 
   return (
     <div className={`ip ${go ? 'go' : ''}`}>
       {/* M1 */}
       <section className="head lst">
         <div className="wrap">
-          <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb }]} />
-          <p className="kick">{t.kick(rows.length, data.vacantSeats.length)}</p>
-          <h1>{t.h1}</h1>
+          <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb, ...(state && { to: '/sansad' }) }, ...(state ? [{ label: stName }] : [])]} />
+          <p className="kick">{state ? t.kickS(own.length, vacant.length) : t.kick(rows.length, vacant.length)}</p>
+          <h1>{state ? t.h1S(stName) : t.h1}</h1>
           <BandSearch value={q} label={t.ph} onChange={(v) => view.set({ q: v })} />
         </div>
       </section>
@@ -344,7 +384,8 @@ export const SansadPage: React.FC = () => {
                 key={m.id}
                 name={m.name}
                 party={m.party}
-                line={one ? m.state : `${m.seatN}${m.res ? ` (${m.res})` : ''} · ${m.state}`}
+                line={one ? m.state : `${seatOf(m)} · ${m.state}`}
+                open={own.length === 1 && list.length === 1}
                 tags={
                   <>
                     {m.age ? <span className="f">{t.ageV(m.age)}</span> : null}
@@ -419,13 +460,13 @@ export const SansadPage: React.FC = () => {
         <MoreButton left={list.length - part.length} onClick={view.showMore} />
 
         {/* M6 */}
-        {data.vacantSeats.length > 0 && (
+        {vacant.length > 0 && (
           <section className="sec">
             <h2>
-              {t.vacT} ({data.vacantSeats.length})
+              {t.vacT} ({vacant.length})
             </h2>
             <ul className="vac">
-              {data.vacantSeats.map((v) => (
+              {vacant.map((v) => (
                 <li key={v.seatSlug}>
                   <Link to={`/seat/${v.seatSlug}`}>
                     <IconArmchair size={26} aria-hidden="true" />
@@ -439,6 +480,30 @@ export const SansadPage: React.FC = () => {
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {/* One page per state: every seat in one table, the other lists, and what else there is about the state */}
+        <section className="sec gde">
+          {state && own.length + vacant.length > 1 && (
+            <FullTable
+              title={t.tab(own.length + vacant.length, stName)}
+              heads={t.heads}
+              lines={[
+                ...own.map((m) => ({ no: m.constituencyNo, seat: seatOf(m), seatTo: m.seatSlug ? `/seat/${m.seatSlug}` : undefined, name: m.name, to: `/neta/${m.id}`, party: partyShort(m.party, lang), won: m.uo ? t.uo : m.mg !== null ? num(m.mg) : '—' })),
+                ...vacant.map((v) => ({ no: v.constituencyNo, seat: v.seat, seatTo: `/seat/${v.seatSlug}`, name: t.vacant, won: '—' })),
+              ].sort((a, b) => a.no - b.no)}
+            />
+          )}
+          <StateLinks title={state ? t.dirO : t.dir} page="/sansad" states={others} />
+        </section>
+        {state && (
+          <section className="sec">
+            <h2>{t.moreT(stName)}</h2>
+            <div className="cl4" style={{ marginTop: 14 }}>
+              {!NO_ASSEMBLY.has(state) && <MoreLink to={`/vidhayak/${state}`} icon={IconUsers} label={t.mlaL(stName)} />}
+              <MoreLink to={`/state/${state}`} icon={IconListNumbers} label={t.resL(stName)} />
+            </div>
           </section>
         )}
 

@@ -1,6 +1,7 @@
 // MLA list (phase 2, tasks MLA-A1 to MLA-A10): every sitting MLA, who holds each assembly, and how close each win was.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+// /vidhayak shows all of India, /vidhayak/bihar is the page of one state.
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import {
   IconArmchair,
   IconBolt,
@@ -11,17 +12,18 @@ import {
   IconMapPin,
   IconRefresh,
   IconUserCircle,
+  IconUsers,
   IconWoman,
 } from '@tabler/icons-react';
-import { Crumbs, PageMessage, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
+import { Crumbs, MoreLink, PageMessage, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
 import { PartySymbol } from '../components/PartyBadge';
-import { BandSearch, MoreButton, PersonCard, RemoveChip, Select, Tile, findPerson, useChoices, useListView } from '../components/PeopleList';
+import { BandSearch, FullTable, MoreButton, PersonCard, RemoveChip, Select, StateLinks, Tile, findPerson, useChoices, useListView } from '../components/PeopleList';
 import { useApp } from '../context/AppContext';
 import { MISSING_MLA_SEATS, houseSize } from '../data/assemblies';
 import { partyColour, partyShort } from '../data/party';
-import { stateName } from '../data/stateNamesHi';
+import { stateName, stateNameOf } from '../data/stateNamesHi';
 import { checkedDate, num, pageUrl, pct1, toNum } from '../lib/seats';
-import { loadMlas, type MlasSnapshot, type RealMLA } from '../services/dataLoader';
+import { loadMlas, loadStateMlas, type MlasSnapshot, type RealMLA } from '../services/dataLoader';
 import { Field } from './SansadPage';
 import './inner.css';
 
@@ -33,6 +35,17 @@ const T = {
     crumb: 'MLAs',
     kick: (a: number, n: number) => `${a} Vidhan Sabhas · ${num(n)} MLAs`,
     h1: 'Your MLAs in the Vidhan Sabha',
+    kickS: (n: number) => `Vidhan Sabha · ${num(n)} MLAs`,
+    h1S: (s: string) => `MLAs of ${s}`,
+    // the same words as in scripts/make-pages.mjs
+    titleS: (s: string, y: string, n: number, of: number) => `${s} MLA list ${y}: ${n < of ? `${num(n)} of ${num(of)}` : `all ${num(n)}`} MLAs, party and winning margin | Chunav Plus`,
+    tab: (n: number, of: number, s: string) => `${n < of ? '' : 'All '}${num(n)} MLAs of ${s} in one table`,
+    heads: ['No.', 'Seat', 'MLA', 'Won by'],
+    dir: 'MLA list of every state',
+    dirO: 'MLA lists of other states',
+    moreT: (s: string) => `More from ${s}`,
+    mpL: (s: string) => `MPs from ${s}`,
+    resL: (s: string) => `All results of ${s}`,
     ph: 'Find your MLA: name, seat or state',
     who: (p: string, s: string) => (p && s ? `Who are the ${p} MLAs of ${s}` : s ? `Who are the MLAs of ${s}` : p ? `Who are the ${p} MLAs` : 'Who are our MLAs'),
     whoS: 'Tap a box or a bar to see those MLAs.',
@@ -82,7 +95,7 @@ const T = {
     missT: (n: number) => `Not in this list yet (${n})`,
     missS: 'Result not in our data yet',
     seatNo: (n: number) => `seat ${n}`,
-    src: (a: number, b: number) => `Election Commission of India: Vidhan Sabha results ${a}–${b}, and by-elections`,
+    src: (a: number, b: number) => `Election Commission of India: Vidhan Sabha results ${a === b ? a : `${a}–${b}`}, and by-elections`,
     lbl: { '': 'All MLAs', women: 'Women MLAs', half: 'MLAs who won over half the votes', close: 'MLAs who won by under 2% of votes', bye: 'MLAs who won a by-election' } as Record<string, string>,
     title: (n: number) => `All ${num(n)} MLAs: seat, party and how much they won by | Chunav Plus`,
     loading: 'Loading the MLAs…',
@@ -95,6 +108,16 @@ const T = {
     crumb: 'विधायक',
     kick: (a: number, n: number) => `${a} विधानसभाएँ · ${num(n)} विधायक`,
     h1: 'विधानसभा में आपके विधायक',
+    kickS: (n: number) => `विधानसभा · ${num(n)} विधायक`,
+    h1S: (s: string) => `${s} के विधायक`,
+    titleS: (s: string, y: string, n: number, of: number) => `${s} विधायक लिस्ट ${y}: ${n < of ? `${num(of)} में से ${num(n)}` : `सभी ${num(n)}`} विधायक, पार्टी और जीत का अंतर | Chunav Plus`,
+    tab: (n: number, of: number, s: string) => `${s} के ${n < of ? '' : 'सभी '}${num(n)} विधायक, एक ही टेबल में`,
+    heads: ['नंबर', 'सीट', 'विधायक', 'जीत का अंतर'],
+    dir: 'हर राज्य के विधायकों की लिस्ट',
+    dirO: 'दूसरे राज्यों के विधायकों की लिस्ट',
+    moreT: (s: string) => `${s} से और`,
+    mpL: (s: string) => `${s} के सांसद`,
+    resL: (s: string) => `${s} के सभी नतीजे`,
     ph: 'अपना विधायक खोजें: नाम, सीट या राज्य',
     who: (p: string, s: string) => (p && s ? `${s} में ${p} के विधायक कौन हैं` : s ? `${s} के विधायक कौन हैं` : p ? `${p} के विधायक कौन हैं` : 'हमारे विधायक कौन हैं'),
     whoS: 'किसी डिब्बे या पट्टी पर टैप करें, वे विधायक दिखेंगे।',
@@ -143,7 +166,7 @@ const T = {
     missT: (n: number) => `अभी इस सूची में नहीं (${n})`,
     missS: 'नतीजा अभी हमारे डेटा में नहीं',
     seatNo: (n: number) => `सीट ${n}`,
-    src: (a: number, b: number) => `भारत निर्वाचन आयोग: विधानसभा नतीजे ${a}–${b} और उपचुनाव`,
+    src: (a: number, b: number) => `भारत निर्वाचन आयोग: विधानसभा नतीजे ${a === b ? a : `${a}–${b}`} और उपचुनाव`,
     lbl: { '': 'सभी विधायक', women: 'महिला विधायक', half: 'आधे से ज़्यादा वोट पाकर जीते विधायक', close: '2% से कम वोट से जीते विधायक', bye: 'उपचुनाव में जीते विधायक' } as Record<string, string>,
     title: (n: number) => `सभी ${num(n)} विधायक: सीट, पार्टी और जीत का अंतर | Chunav Plus`,
     loading: 'विधायकों की सूची लोड हो रही है…',
@@ -189,15 +212,25 @@ const count = (xs: Row[], key: (m: Row) => string): [string, number][] => {
 export const VidhayakPage: React.FC = () => {
   const { lang } = useApp();
   const t = T[lang];
+  const { state: inPath = '' } = useParams();
   const [data, setData] = useState<MlasSnapshot | null>(null);
+  const [all, setAll] = useState(false); // false: only the state in the address is here so far
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setFailed(false);
     loadMlas()
-      .then(setData)
+      .then((d) => {
+        setData(d);
+        setAll(true);
+      })
       .catch(() => setFailed(true));
   }, []);
   useEffect(load, [load]);
+  // A state page starts with its own small file; the other states (for the menus) follow with the full list.
+  const first = useRef(inPath).current;
+  useEffect(() => {
+    if (first) loadStateMlas(first).then((d) => setData((old) => old || d), () => undefined);
+  }, [first]);
 
   const rows = useMemo<Row[]>(
     () =>
@@ -229,7 +262,7 @@ export const VidhayakPage: React.FC = () => {
     f: (v) => Object.hasOwn(FLAGS, v),
     sort: (v) => v !== 'seat' && Object.hasOwn(SORTS, v),
     q: (v) => v.length <= 80,
-  }, rows.length > 0);
+  }, rows.length > 0, '/vidhayak');
   const state = view.get('state');
   const party = view.get('party');
   const flag = view.get('f') as Flag | '';
@@ -244,9 +277,14 @@ export const VidhayakPage: React.FC = () => {
     return [...xs].sort(SORTS[sort]);
   }, [base, flag, q, sort]);
   const go = useGo(rows.length ? `${state}|${party}` : null);
-  usePageTitle(rows.length ? t.title(rows.length) : null);
+  const stName = stateNameOf(state || inPath, lang);
+  const own = useMemo(() => rows.filter((m) => m.stateSlug === state).sort(bySeat), [rows, state]);
+  const size = state ? houseSize(state, own.length) : 0;
+  const year = data?.generatedAt.match(/\d{4}/)?.[0] || '';
+  usePageTitle(state ? t.titleS(stName, year, own.length, size) : all ? t.title(rows.length) : null);
 
-  if (failed) {
+  if (all && inPath && !state) return <Navigate to="/vidhayak" replace />;
+  if (failed && !state) {
     return (
       <PageMessage title={t.err} text={t.errS}>
         <button type="button" className="btn" onClick={load}>
@@ -256,24 +294,23 @@ export const VidhayakPage: React.FC = () => {
     );
   }
 
-  if (!data) {
+  if (!data || (!state && !all)) {
     return (
       <div className="ip">
         <section className="head lst">
           <div className="wrap">
-            <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb }]} />
+            <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb, ...(stName && { to: '/vidhayak' }) }, ...(stName ? [{ label: stName }] : [])]} />
             <p className="kick">{t.loading}</p>
-            <h1>{t.h1}</h1>
+            <h1>{stName ? t.h1S(stName) : t.h1}</h1>
           </div>
         </section>
       </div>
     );
   }
 
-  const stName = states.find(([s]) => s === state)?.[1].replace(/ \(\d+\)$/, '') || '';
   const pName = party ? partyShort(party, lang) : '';
   const part = list.slice(0, view.shown);
-  const years = rows.map((m) => Number(m.year));
+  const years = (state ? own : rows).map((m) => Number(m.year));
   const known = base.filter((m) => m.sex).length;
 
   // Bars: one state = its whole assembly with the majority mark; one party (no state) = its MLAs by state; else the biggest parties.
@@ -286,25 +323,27 @@ export const VidhayakPage: React.FC = () => {
   }
   const rest = barRows.filter(([k]) => !top.some((x) => x[0] === k));
   const restN = rest.reduce((a, [, n]) => a + n, 0);
-  const size = state ? houseSize(state, rows.filter((m) => m.stateSlug === state).length) : 0;
   const maj = size ? Math.floor(size / 2) + 1 : 0;
   const scale = size || Math.max(1, ...barRows.map(([, n]) => n));
   const nameOfState = (slug: string) => rows.find((m) => m.stateSlug === slug)?.state || slug;
 
-  const qs = new URLSearchParams();
-  for (const k of ['state', 'party', 'f', 'sort', 'q']) if (view.get(k)) qs.set(k, view.get(k));
-  const listUrl = `${pageUrl('/vidhayak')}${qs.toString() ? `?${qs}` : ''}`;
+  const listUrl = pageUrl(view.address);
   const label = `${stName ? `${stName} · ` : ''}${t.lbl[flag]}${pName ? ` (${pName})` : ''}${q ? ` · “${q}”` : ''}`;
   const missing = MISSING_MLA_SEATS.filter((x) => (!state || x.stateSlug === state) && !rows.some((m) => m.stateSlug === x.stateSlug && m.constituencyNo === x.no));
+  const seatOf = (m: Row) => `${m.seatN}${m.res ? ` (${m.res})` : ''}`;
+  const others = count(rows, (m) => m.stateSlug)
+    .filter(([s]) => s !== state)
+    .map(([s, n]): [string, string, number] => [s, stateNameOf(s, lang), n])
+    .sort((a, b) => a[1].localeCompare(b[1], lang));
 
   return (
     <div className={`ip ${go ? 'go' : ''}`}>
       {/* A1 */}
       <section className="head lst">
         <div className="wrap">
-          <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb }]} />
-          <p className="kick">{t.kick(houses.size, rows.length)}</p>
-          <h1>{t.h1}</h1>
+          <Crumbs items={[{ label: t.india, to: '/' }, { label: t.crumb, ...(state && { to: '/vidhayak' }) }, ...(state ? [{ label: stName }] : [])]} />
+          <p className="kick">{state ? t.kickS(own.length) : t.kick(houses.size, rows.length)}</p>
+          <h1>{state ? t.h1S(stName) : t.h1}</h1>
           <BandSearch value={q} label={t.ph} onChange={(v) => view.set({ q: v })} />
         </div>
       </section>
@@ -398,7 +437,7 @@ export const VidhayakPage: React.FC = () => {
 
         {/* A4, A5 */}
         <div className="flt">
-          <Select id="mla-st" label={t.st} value={state} options={[['', t.allSt], ...states]} onChange={(v) => view.set({ state: v })} />
+          <Select id="mla-st" label={t.st} value={state} options={[['', t.allSt], ...states]} onChange={(v) => view.set({ state: v })} disabled={!all} />
           <Select id="mla-pt" label={t.pt} value={party} options={[['', t.allP], ...parties]} onChange={(v) => view.set({ party: v })} />
           <Select id="mla-so" label={t.so} value={sort} options={Object.entries(t.sorts)} onChange={(v) => view.set({ sort: v === 'seat' ? '' : v })} />
         </div>
@@ -425,7 +464,7 @@ export const VidhayakPage: React.FC = () => {
                 key={m.id}
                 name={m.name}
                 party={m.party}
-                line={`${m.seatN}${m.res ? ` (${m.res})` : ''}${twice.has(`${m.stateSlug}|${m.seatN}`) ? ` · ${t.seatNo(m.constituencyNo)}` : ''} · ${m.state}`}
+                line={`${seatOf(m)}${twice.has(`${m.stateSlug}|${m.seatN}`) ? ` · ${t.seatNo(m.constituencyNo)}` : ''} · ${m.state}`}
                 tags={
                   <>
                     {(m.uo || m.mg !== null) && (
@@ -499,6 +538,30 @@ export const VidhayakPage: React.FC = () => {
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+
+        {/* One page per state: everybody in one table, the other lists, and what else there is about the state */}
+        <section className="sec gde">
+          {state && (
+            <FullTable
+              title={t.tab(own.length, size, stName)}
+              heads={t.heads}
+              lines={[
+                ...own.map((m) => ({ no: m.constituencyNo, seat: seatOf(m), seatTo: m.seatSlug ? `/seat/${m.seatSlug}` : undefined, name: m.name, to: `/neta/${m.id}`, party: partyShort(m.party, lang), won: m.uo ? t.uo : m.mg !== null ? num(m.mg) : '—' })),
+                ...missing.map((x) => ({ no: x.no, seat: lang === 'hi' ? x.seatHi : x.seat, name: t.missS, won: '—' })),
+              ].sort((a, b) => a.no - b.no)}
+            />
+          )}
+          {all && <StateLinks title={state ? t.dirO : t.dir} page="/vidhayak" states={others} />}
+        </section>
+        {state && (
+          <section className="sec">
+            <h2>{t.moreT(stName)}</h2>
+            <div className="cl4" style={{ marginTop: 14 }}>
+              <MoreLink to={`/sansad/${state}`} icon={IconUsers} label={t.mpL(stName)} />
+              <MoreLink to={`/state/${state}`} icon={IconListNumbers} label={t.resL(stName)} />
+            </div>
           </section>
         )}
 

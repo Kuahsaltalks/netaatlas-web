@@ -34,6 +34,10 @@ RewriteRule ^(hi/)?seat/local-2020-rajasthan-bornadi$ /$1seat/local-2026-rajasth
 # 5c. Telangana sarpanch results (2019) have no votes yet: they share one page, which search engines skip
 RewriteRule ^(hi/)?seat/local-2019-telangana-[a-z0-9-]+$ /$1sarpanch-result.html [L]
 
+# 5d. Every state has its own list page: /vidhayak?state=bihar -> /vidhayak/bihar (links with more filters: the app does it)
+RewriteCond %{QUERY_STRING} ^state=([a-z-]+)$
+RewriteRule ^(hi/)?(vidhayak|sansad)$ /$1$2/%1? [R=301,L]
+
 # 6. Serve /seat/x from the file /seat/x.html made by scripts/make-pages.mjs
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.html -f

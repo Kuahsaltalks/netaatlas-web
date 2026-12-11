@@ -315,10 +315,13 @@ const STATE_SLUGS = Object.keys(STATE_NAMES_HI)
   .map((n) => n.toLowerCase().replace(/&/g, 'and').replace(/\s+/g, '-'))
   .sort((a, b) => b.length - a.length);
 
-/** The MLAs of the state in an MLA's address (mla-andhra-pradesh-101): one small file, not all 4,123. */
+/** The MLAs of one state: a small file, not all 4,123. */
+export const loadStateMlas = (stateSlug: string) => fetchJson<MlasSnapshot>(`/data/mlas/${encodeURIComponent(stateSlug)}.json`);
+
+/** The MLAs of the state in an MLA's address (mla-andhra-pradesh-101). */
 export async function loadMlasNear(id: string): Promise<RealMLA[]> {
   const state = STATE_SLUGS.find((s) => id.startsWith(`mla-${s}-`));
-  return state ? (await fetchJson<{ mlas: RealMLA[] }>(`/data/mlas/${state}.json`)).mlas : [];
+  return state ? (await loadStateMlas(state)).mlas : [];
 }
 
 export async function findSeatBySlug(rawSlug: string): Promise<RealSeatRecord | null> {

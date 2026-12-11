@@ -97,6 +97,17 @@ export const SourceLine: React.FC<{ name: string; href: string | null; checked: 
   </p>
 );
 
+/** One link card: an icon, a few words, an arrow. */
+export const MoreLink: React.FC<{ to: string; icon: React.ElementType; label: string }> = ({ to, icon: Ic, label }) => (
+  <Link className="lk" to={to}>
+    <Ic size={22} aria-hidden="true" />
+    <span className="lt">
+      <b>{label}</b>
+    </span>
+    <IconChevronRight size={18} aria-hidden="true" />
+  </Link>
+);
+
 const Person = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="7" r="4.2" />

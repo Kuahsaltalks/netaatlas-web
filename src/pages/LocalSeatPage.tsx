@@ -412,11 +412,11 @@ export const LocalSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
           <h2>{t.nets}</h2>
           <p className="sub">{t.netsS}</p>
           <div className="share">
-            <Link className="btn" to={`/vidhayak?state=${state}`}>
+            <Link className="btn" to={`/vidhayak/${state}`}>
               <IconBuildingBank size={20} aria-hidden="true" />
               {t.mlas(stN)} →
             </Link>
-            <Link className="btn" to={`/sansad?state=${state}`}>
+            <Link className="btn" to={`/sansad/${state}`}>
               <IconBuildingMonument size={20} aria-hidden="true" />
               {t.mps(stN)} →
             </Link>

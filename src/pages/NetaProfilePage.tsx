@@ -422,7 +422,7 @@ export const NetaProfilePage: React.FC = () => {
         </Link>
         {mp ? (
           <Link
-            to={`/sansad?state=${targetStateSlug}`}
+            to={`/sansad/${targetStateSlug}`}
             className="inline-flex items-center min-h-[44px] text-xs font-bold text-[#C8501F] hover:underline"
           >
             {t.sansadDirectoryLink}

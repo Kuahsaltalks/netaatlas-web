@@ -15,7 +15,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { Chairs } from '../components/Chairs';
-import { Crumbs, PageMessage, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
+import { Crumbs, MoreLink, PageMessage, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
 import { PartySymbol } from '../components/PartyBadge';
 import { useApp } from '../context/AppContext';
 import { houseSize } from '../data/assemblies';
@@ -524,8 +524,8 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
         <section className="sec">
           <h2>{t.moreT(name)}</h2>
           <div className="cl4" style={{ marginTop: 14 }}>
-            {mpsNow > 0 && <MoreLink to={`/sansad?state=${slug}`} icon={IconUsers} label={t.mps(mpsNow, name)} />}
-            {nA > 0 && <MoreLink to={`/vidhayak?state=${slug}`} icon={IconUsers} label={t.mlas(latestPerSeat(all!, 'Assembly').length, name)} />}
+            {mpsNow > 0 && <MoreLink to={`/sansad/${slug}`} icon={IconUsers} label={t.mps(mpsNow, name)} />}
+            {nA > 0 && <MoreLink to={`/vidhayak/${slug}`} icon={IconUsers} label={t.mlas(latestPerSeat(all!, 'Assembly').length, name)} />}
             {(slug === 'rajasthan' || slug === 'telangana') && <MoreLink to={`/panchayat/${slug}`} icon={IconBuildingCottage} label={t.sar} />}
             <MoreLink to={`/villages?state=${slug}`} icon={IconBuildingCottage} label={t.vil} />
             <MoreLink to="/#states" icon={IconMap2} label={t.states} />
@@ -540,13 +540,3 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
     </div>
   );
 };
-
-const MoreLink: React.FC<{ to: string; icon: typeof IconUsers; label: string }> = ({ to, icon: Ic, label }) => (
-  <Link className="lk" to={to}>
-    <Ic size={22} aria-hidden="true" />
-    <span className="lt">
-      <b>{label}</b>
-    </span>
-    <IconChevronRight size={18} aria-hidden="true" />
-  </Link>
-);

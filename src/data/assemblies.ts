@@ -6,5 +6,8 @@ const OFFICIAL_SEATS: Record<string, number> = {
 };
 export const houseSize = (stateSlug: string, results: number) => OFFICIAL_SEATS[stateSlug] ?? results;
 
+/** The 5 Union Territories that elect MPs but have no Vidhan Sabha. */
+export const NO_ASSEMBLY = new Set(['andaman-and-nicobar-islands', 'chandigarh', 'dadra-and-nagar-haveli-and-daman-and-diu', 'ladakh', 'lakshadweep']);
+
 /** Seats whose result is not in mlas.json yet. A seat leaves this list by itself once its result is in the data. */
 export const MISSING_MLA_SEATS = [{ stateSlug: 'meghalaya', state: 'Meghalaya', no: 23, seat: 'Sohiong', seatHi: 'सोहियोंग' }];

@@ -434,6 +434,20 @@ html[lang='hi'] .ip .head.lst h1 { line-height: 1.22; }
 .ip .gde ul { margin: 0 0 14px; padding-left: 20px; list-style: disc; color: var(--mu); font-size: 15px; display: grid; gap: 8px; }
 .ip .gde p { margin: 0 0 10px; color: var(--mu); font-size: 15px; }
 .ip .gde li a { font-weight: 700; color: var(--sa2); display: inline-flex; align-items: center; min-height: 44px; }
+/* everybody of one state in one table, and the links to the other states' lists */
+.ip .ftb { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 15px; line-height: 1.35; }
+.ip .ftb th { text-align: left; font-size: 13px; font-weight: 700; color: var(--mu); padding: 4px 10px 8px 0; border-bottom: 1px solid var(--li); }
+.ip .ftb td { padding: 4px 10px 4px 0; height: 48px; border-bottom: 1px solid var(--li); overflow-wrap: anywhere; }
+.ip .ftb td:first-child { color: var(--mu); }
+.ip .ftb th:last-child, .ip .ftb td:last-child { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; }
+.ip .ftb tr:last-child td { border-bottom: 0; }
+.ip .ftb a { display: flex; flex-direction: column; justify-content: center; min-height: 44px; }
+.ip .ftb a:hover { color: var(--sa2); text-decoration: underline; }
+.ip .ftb small { font-size: 13px; color: var(--mu); }
+.ip .gde .stl { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+.ip .gde .stl a { gap: 8px; padding: 0 14px; border: 1px solid var(--li); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.ip .gde .stl a:hover { border-color: var(--sa); }
+.ip .gde .stl span { color: var(--mu); font-weight: 600; font-size: 14px; }
 
 @media (max-width: 1020px) {
   .ip .res { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

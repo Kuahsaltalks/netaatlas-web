@@ -20,7 +20,7 @@ const read = (p) => JSON.parse(fs.readFileSync(path.join(DIST, p), "utf8"));
 const template = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
 const meta = read("data/meta.json");
 const seats = read("data/seats_index.json");
-const mps = read("data/sansad.json").mps;
+const { mps, vacantSeats } = read("data/sansad.json");
 const mlas = read("data/mlas.json").mlas;
 const states = Object.values(read("data/states_summary.json"));
 const HOUSE_SIZE = { meghalaya: 60 }; // official size where one result is still missing (same as src/data/assemblies.ts)
@@ -247,6 +247,10 @@ const netaLink = (seatSlug, name) => (NETA_OF[seatSlug] ? `<a href="${href(`/net
 const byState = (list) => list.reduce((o, m) => ((o[m.stateSlug] ||= []).push(m), o), {});
 const MPS_IN = byState(mps);
 const MLAS_IN = byState(mlas);
+const YEAR = CHECKED.match(/\d{4}/)[0]; // "Bihar MLA list 2026": the year the lists were last checked
+const shortParty = (c) => (c === "IND" && !hi() ? "Independent" : party(c)); // as partyShort() in the app
+/** "BJP 88, JD(U) 85, RJD 25" */
+const topParties = (list, k) => Object.entries(list.reduce((o, m) => ((o[m.party] = (o[m.party] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]).slice(0, k).map(([c, x]) => `${shortParty(c)} ${x}`).join(", ");
 
 // full seat records from data/states/<state>.json: all candidates, turnout, source
 const stateCache = {};
@@ -314,14 +318,17 @@ function build(lang) {
     .join("")}</ul>`;
   const mlaList = `<h2>${tr("MLAs by state", "राज्य के हिसाब से विधायक")}</h2><ul>${states
     .filter((s) => s.vsSeats)
-    .map((s) => `<li><a href="${href(`/state/${s.stateSlug}`)}">${esc(stateNm(s.stateSlug, s.state))}</a>: ${cnt(s.vsSeats, tr("MLA", "विधायक"), tr("MLAs", "विधायक"))}</li>`)
+    .map((s) => `<li><a href="${href(`/vidhayak/${s.stateSlug}`)}">${esc(stateNm(s.stateSlug, s.state))}</a>: ${cnt(MLAS_IN[s.stateSlug].length, tr("MLA", "विधायक"), tr("MLAs", "विधायक"))}</li>`)
+    .join("")}</ul>`;
+  const mpStates = `<h2>${tr("MPs by state", "राज्य के हिसाब से सांसद")}</h2><ul>${states
+    .map((s) => `<li><a href="${href(`/sansad/${s.stateSlug}`)}">${esc(stateNm(s.stateSlug, s.state))}</a>: ${cnt(MPS_IN[s.stateSlug].length, tr("MP", "सांसद"), tr("MPs", "सांसद"))}</li>`)
     .join("")}</ul>`;
   const hubList = LOCAL.map((L) => `<h2><a href="${href(`/panchayat/${L.s.slug}`)}">${esc(stateNm(L.s.slug, L.s.state))} ${L.s.year}</a></h2><ul>${L.s.districts.map((d) => `<li><a href="${href(`/panchayat/${L.s.slug}/${d.slug}`)}">${esc(distNm(d.name))}</a> (${n(d.n)})</li>`).join("")}</ul>`).join("");
   const creditList = `<h2>${tr("Chief Minister photos", "मुख्यमंत्रियों की फ़ोटो")}</h2><ul>${CM_CREDITS.credits
     .map((c) => `<li>${esc(c.n)}, ${esc(stateNm(c.slug, c.place))}: ${esc(c.by)}, ${esc(c.lic)} · <a href="${esc(c.src)}" rel="noopener">Commons</a></li>`)
     .join("")}</ul>`;
   const simple = [
-    ["/sansad", tr(`All ${T.mps} Lok Sabha MPs: seat, party, age and declared cases | ${BRAND}`, `लोकसभा के सभी ${T.mps} सांसद: सीट, पार्टी, उम्र और बताए गए केस | ${BRAND}`), tr(`All ${T.mps} sitting Lok Sabha MPs: seat, state, party, age, terms, education, winning margin and court cases as declared by the MP.`, `लोकसभा के सभी ${T.mps} मौजूदा सांसद: सीट, राज्य, दल, उम्र, पढ़ाई, जीत का अंतर और सांसद के अपने हलफ़नामे में बताए केस।`), tr("Lok Sabha MPs", "लोकसभा सांसद"), mpList],
+    ["/sansad", tr(`All ${T.mps} Lok Sabha MPs: seat, party, age and declared cases | ${BRAND}`, `लोकसभा के सभी ${T.mps} सांसद: सीट, पार्टी, उम्र और बताए गए केस | ${BRAND}`), tr(`All ${T.mps} sitting Lok Sabha MPs: seat, state, party, age, terms, education, winning margin and court cases as declared by the MP.`, `लोकसभा के सभी ${T.mps} मौजूदा सांसद: सीट, राज्य, दल, उम्र, पढ़ाई, जीत का अंतर और सांसद के अपने हलफ़नामे में बताए केस।`), tr("Lok Sabha MPs", "लोकसभा सांसद"), mpStates + mpList],
     ["/vidhayak", tr(`All ${n(T.mlas)} MLAs: seat, party and how much they won by | ${BRAND}`, `सभी ${n(T.mlas)} विधायक: सीट, पार्टी और जीत का अंतर | ${BRAND}`), tr(`All ${n(T.mlas)} MLAs of ${T.assemblies} Vidhan Sabhas: seat, party, votes, vote share and winning margin. See who holds each assembly and the closest wins.`, `${T.assemblies} विधानसभाओं के सभी ${n(T.mlas)} विधायक: सीट, दल, वोट, वोट हिस्सा और जीत का अंतर। किस विधानसभा में किसका बहुमत है और सबसे करीबी जीत।`), tr("MLAs", "विधायक"), mlaList],
     ["/netas", tr(`Find your neta: ${n(T.mps)} MPs and ${n(T.mlas)} MLAs`, `अपना नेता खोजें: ${n(T.mps)} सांसद, ${n(T.mlas)} विधायक`), tr(`Search ${n(T.mps)} MPs and ${n(T.mlas)} MLAs by name, seat, state or party. Each profile shows the winning margin, votes and the official source.`, `${n(T.mps)} सांसदों और ${n(T.mlas)} विधायकों को नाम, सीट, राज्य या दल से खोजें। हर प्रोफ़ाइल में वोट, जीत का अंतर और सरकारी स्रोत।`), tr("Netas", "नेता")],
     ["/elections", tr(`Election results: Lok Sabha 2024 and ${T.assemblies} assemblies`, `चुनाव नतीजे: लोकसभा 2024 और ${T.assemblies} विधानसभाएँ`), tr(`Lok Sabha 2024 and ${T.assemblies} Vidhan Sabha results seat by seat: winner, party and margin, checked against ECI records.`, `लोकसभा 2024 और ${T.assemblies} विधानसभाओं के सीटवार नतीजे: विजेता, दल और जीत का अंतर, चुनाव आयोग के रिकॉर्ड से मिलाए हुए।`), tr("Elections", "चुनाव")],
@@ -340,6 +347,68 @@ function build(lang) {
     // app aliases: real pages, but Google is told the main address
     page({ url: "/en", canonical: "/", title: `${BRAND}: every MP, MLA and sarpanch result`, desc: pages[0].desc, body: `<ul>${stateLinks}</ul>` });
     page({ url: "/en/india/sansad-list", canonical: "/sansad", title: simple[0][1], desc: simple[0][2], crumbs: [{ name: "Sansad", url: "/sansad" }], body: `<p>${esc(simple[0][2])}</p>` });
+  }
+
+  // One page per state: all its MLAs (/vidhayak/bihar) and all its MPs (/sansad/bihar).
+  // Titles and headlines: the same words as in src/pages/VidhayakPage.tsx and SansadPage.tsx.
+  const tableOf = (heads, rows) => `<table><tr>${heads.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.sort((a, b) => a.no - b.no).map((r) => `<tr><td>${r.no}</td><td>${r.seat}</td><td>${r.who}</td><td>${esc(r.party)}</td><td>${esc(r.won)}</td></tr>`).join("")}</table>`;
+  const seatLink = (slug, name) => `<a href="${href(`/seat/${slug}`)}">${esc(seatName(slug, name))}</a>`;
+  const lineOf = (m) => ({ no: m.constituencyNo, seat: seatLink(m.seatSlug, m.seat), who: netaLink(m.seatSlug, person(m.name)), party: shortParty(m.party), won: marginCell(m.margin) });
+  for (const s of states) {
+    const st = stateNm(s.stateSlug, s.state);
+    const slug = s.stateSlug;
+    const elsewhere = (kind, title) => `<h2>${title}</h2><ul>${states.filter((x) => x.stateSlug !== slug && (kind === "sansad" || x.vsSeats)).map((x) => `<li><a href="${href(`/${kind}/${x.stateSlug}`)}">${esc(stateNm(x.stateSlug, x.state))}</a></li>`).join("")}</ul>`;
+    const results = `<a href="${href(`/state/${slug}`)}">${esc(tr(`All results of ${st}`, `${st} के सभी नतीजे`))}</a>`;
+    const own = MLAS_IN[slug];
+    if (own) {
+      const k = own.length;
+      const of = HOUSE_SIZE[slug] || k;
+      const desc = tr(
+        `${st} MLA list: ${k < of ? `${n(k)} of ${n(of)}` : `all ${n(k)}`} MLAs with seat, party and winning margin. ${topParties(own, 3)} seats. Elected in ${homeStates[slug].yr}, from Election Commission results.`,
+        `${st} के ${k < of ? `${n(of)} में से ${n(k)}` : `सभी ${n(k)}`} विधायकों की लिस्ट: सीट, पार्टी और जीत का अंतर। ${topParties(own, 3)} सीटें। चुनाव ${homeStates[slug].yr}, चुनाव आयोग के नतीजों से।`
+      );
+      page({
+        url: `/vidhayak/${slug}`,
+        title: tr(`${st} MLA list ${YEAR}: ${k < of ? `${n(k)} of ${n(of)}` : `all ${n(k)}`} MLAs, party and winning margin | Chunav Plus`, `${st} विधायक लिस्ट ${YEAR}: ${k < of ? `${n(of)} में से ${n(k)}` : `सभी ${n(k)}`} विधायक, पार्टी और जीत का अंतर | Chunav Plus`),
+        longTitle: true,
+        desc,
+        h1: tr(`MLAs of ${st}`, `${st} के विधायक`),
+        crumbs: [{ name: tr("MLAs", "विधायक"), url: "/vidhayak" }, { name: st, url: `/vidhayak/${slug}` }],
+        body:
+          `<p>${esc(desc)}</p><h2>${tr("Seats by party", "पार्टी के हिसाब से सीटें")}</h2><p>${esc(topParties(own, 99))}</p>` +
+          `<h2>${esc(tr(`${st} MLA list, seat by seat`, `${st} के विधायक, सीट के हिसाब से`))}</h2>${tableOf([tr("No.", "नंबर"), tr("Seat", "सीट"), tr("MLA", "विधायक"), tr("Party", "पार्टी"), tr("Won by", "जीत का अंतर")], own.map(lineOf))}` +
+          `<p><a href="${href(`/sansad/${slug}`)}">${esc(tr(`MPs from ${st}`, `${st} के सांसद`))}</a> · ${results}</p>${elsewhere("vidhayak", tr("MLA lists of other states", "दूसरे राज्यों के विधायकों की लिस्ट"))}`,
+      });
+    }
+    const sitting = MPS_IN[slug];
+    const empty = vacantSeats.filter((v) => v.stateSlug === slug);
+    const [k, v] = [sitting.length, empty.length];
+    const only = k === 1 && !v ? sitting[0] : null;
+    const desc = only
+      ? tr(
+          `${person(only.name)} (${shortParty(only.party)}) is the only Lok Sabha MP from ${st}, ${wonBy(only.margin, only.gender)} in 2024. Seat, party, age, education, declared cases and the official source.`,
+          `${person(only.name)} (${shortParty(only.party)}) ${st} से लोकसभा के इकलौते सांसद हैं, 2024 में ${wonBy(only.margin, only.gender)}। पार्टी, उम्र, पढ़ाई, बताए गए केस और सरकारी स्रोत।`
+        )
+      : tr(
+          `${st} MP list: ${k} sitting Lok Sabha ${k === 1 ? "MP" : "MPs"}${v ? `, ${cnt(v, "seat", "seats")} vacant` : ""}. ${k > 1 ? `${topParties(sitting, 3)}. ` : ""}Seat, party, age, declared cases and winning margin of each MP.`,
+          `${st} के सांसदों की लिस्ट: लोकसभा में ${k} मौजूदा सांसद${v ? `, ${v} ${v === 1 ? "सीट" : "सीटें"} खाली` : ""}। ${k > 1 ? `${topParties(sitting, 3)}। ` : ""}हर सांसद की सीट, पार्टी, उम्र, बताए गए केस और जीत का अंतर।`
+        );
+    const t1 = only ? `${person(only.name)} (${shortParty(only.party)})` : "";
+    page({
+      url: `/sansad/${slug}`,
+      title: tr(
+        `${only ? `${st} MP ${YEAR}: ${t1}` : `${st} MP list ${YEAR}: ${v ? `${k} Lok Sabha ${k === 1 ? "MP" : "MPs"}, ${v} ${v === 1 ? "seat" : "seats"} vacant` : `${k === 2 ? "both" : `all ${k}`} Lok Sabha MPs, party and winning margin`}`} | Chunav Plus`,
+        `${only ? `${st} के सांसद ${YEAR}: ${t1}` : `${st} सांसद लिस्ट ${YEAR}: ${v ? `लोकसभा में ${k} सांसद, ${v} ${v === 1 ? "सीट" : "सीटें"} खाली` : `लोकसभा के ${k === 2 ? "दोनों" : `सभी ${k}`} सांसद, पार्टी और जीत का अंतर`}`} | Chunav Plus`
+      ),
+      longTitle: true,
+      desc,
+      h1: tr(`MPs from ${st}`, `${st} के सांसद`),
+      crumbs: [{ name: tr("Lok Sabha MPs", "लोकसभा सांसद"), url: "/sansad" }, { name: st, url: `/sansad/${slug}` }],
+      body:
+        `<p>${esc(desc)}</p><h2>${esc(tr(`${st} MP list, seat by seat`, `${st} के सांसद, सीट के हिसाब से`))}</h2>` +
+        tableOf([tr("No.", "नंबर"), tr("Seat", "सीट"), tr("MP", "सांसद"), tr("Party", "पार्टी"), tr("Won by", "जीत का अंतर")], [...sitting.map(lineOf), ...empty.map((x) => ({ no: x.constituencyNo, seat: seatLink(x.seatSlug, x.seat), who: tr("Vacant", "खाली"), party: "—", won: "—" }))]) +
+        `<p>${own ? `<a href="${href(`/vidhayak/${slug}`)}">${esc(tr(`MLAs of ${st}`, `${st} के विधायक`))}</a> · ` : ""}${results}</p>${elsewhere("sansad", tr("MP lists of other states", "दूसरे राज्यों के सांसदों की लिस्ट"))}`,
+    });
   }
 
   // states
@@ -368,6 +437,7 @@ function build(lang) {
       ),
       crumbs: [{ name: st, url: `/state/${s.stateSlug}` }],
       body:
+        `<p>${vs.length ? `<a href="${href(`/vidhayak/${s.stateSlug}`)}">${esc(tr(`${st} MLA list`, `${st} विधायक लिस्ट`))}</a> · ` : ""}<a href="${href(`/sansad/${s.stateSlug}`)}">${esc(tr(`${st} MP list`, `${st} सांसद लिस्ट`))}</a></p>` +
         (tally.length ? `<h2>${hs.vs ? tr("Who holds the Vidhan Sabha today", "आज विधानसभा में किसकी कितनी सीटें") : tr("Lok Sabha seats by party", "लोकसभा सीटें, दल के हिसाब से")}</h2><ul>${tally.map(([c, k]) => `<li>${esc(party(c))}: ${k}</li>`).join("")}</ul>` : "") +
         (ls.length ? `<h2>${tr("Lok Sabha seats", "लोकसभा सीटें")}</h2><ul>${ls.map(li).join("")}</ul>` : "") +
         (vs.length ? `<h2>${tr("Vidhan Sabha seats", "विधानसभा सीटें")}</h2><ul>${vs.map(li).join("")}</ul>` : ""),
@@ -534,7 +604,7 @@ function build(lang) {
         (m.affidavitUrl ? `<p><a href="${esc(m.affidavitUrl)}" rel="nofollow">${tr("Affidavit summary (source)", "शपथपत्र का सारांश (स्रोत)")}</a></p>` : "") +
         (m.seatSlug ? `<p><a href="${href(`/seat/${esc(m.seatSlug)}`)}">${tr("Full seat result", "सीट का पूरा नतीजा")}</a></p>` : "") +
         (near.length
-          ? `<h2>${esc(tr(`More ${role}s from ${st}`, `${st} के दूसरे ${role}`))}</h2><ul>${near.map((x) => `<li>${netaLink(x.seatSlug, person(x.name))} (${esc(party(x.party))}): ${esc(seatName(x.seatSlug, x.seat))}</li>`).join("")}</ul><p><a href="${href(`/state/${m.stateSlug}`)}">${esc(tr(`All seats of ${st}`, `${st} की सभी सीटें`))}</a></p>`
+          ? `<h2>${esc(tr(`More ${role}s from ${st}`, `${st} के दूसरे ${role}`))}</h2><ul>${near.map((x) => `<li>${netaLink(x.seatSlug, person(x.name))} (${esc(party(x.party))}): ${esc(seatName(x.seatSlug, x.seat))}</li>`).join("")}</ul><p><a href="${href(`/${isMp ? "sansad" : "vidhayak"}/${m.stateSlug}`)}">${esc(tr(`${st} ${role} list`, `${st} ${role} लिस्ट`))}</a> · <a href="${href(`/state/${m.stateSlug}`)}">${esc(tr(`All seats of ${st}`, `${st} की सभी सीटें`))}</a></p>`
           : ""),
     });
   };

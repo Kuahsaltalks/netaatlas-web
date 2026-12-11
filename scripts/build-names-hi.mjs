@@ -24,8 +24,9 @@ const mlaDir = path.join(DATA, 'mlas');
 fs.rmSync(mlaDir, { recursive: true, force: true });
 fs.mkdirSync(mlaDir, { recursive: true });
 const mlas = {};
-for (const m of read(path.join(DATA, 'mlas.json')).mlas) (mlas[m.stateSlug] ||= []).push(m);
-for (const [slug, list] of Object.entries(mlas)) fs.writeFileSync(path.join(mlaDir, `${slug}.json`), JSON.stringify({ mlas: list }));
+const allMlas = read(path.join(DATA, 'mlas.json'));
+for (const m of allMlas.mlas) (mlas[m.stateSlug] ||= []).push(m);
+for (const [slug, list] of Object.entries(mlas)) fs.writeFileSync(path.join(mlaDir, `${slug}.json`), JSON.stringify({ generatedAt: allMlas.generatedAt, totalMlas: list.length, statesCovered: 1, mlas: list }));
 
 let total = 0;
 let missing = 0;

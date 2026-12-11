@@ -1,7 +1,7 @@
 // Parts shared by the MP list (/sansad) and the MLA list (/vidhayak): the view kept in the address,
 // the "who are they" boxes, the three dropdowns, the chips, and cards that open in place.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { IconCheck, IconChevronDown, IconSearch, IconX } from '@tabler/icons-react';
 import { PartySymbol } from './PartyBadge';
 import { partyColour, partyFullName, partyShort } from '../data/party';
@@ -13,41 +13,62 @@ import { initials, num } from '../lib/seats';
 const hi = PAGE_LANG === 'hi';
 export const PAGE_SIZE = 20;
 
+/** "/vidhayak" + { state: "bihar", party: "BJP" } -> "/vidhayak/bihar?party=BJP": every state has its own page. */
+function addressOf(page: string, view: URLSearchParams): string {
+  const rest = new URLSearchParams(view);
+  rest.delete('state');
+  const st = view.get('state');
+  return `${page}${st ? `/${st}` : ''}${String(rest) ? `?${rest}` : ''}`;
+}
+
 /**
  * The view (filters, sort, search) lives in the address, so a filtered list can be sent to someone.
  * Unknown values are dropped; until the data is there (ready) no value is trusted.
+ * page ("/sansad", "/vidhayak"): a list with one page per state, so the state is part of the path.
  */
-export function useListView(allowed: Record<string, (v: string) => boolean>, ready: boolean) {
+export function useListView(allowed: Record<string, (v: string) => boolean>, ready: boolean, page = '') {
   const [params, setParams] = useSearchParams();
+  const { state: path = '' } = useParams();
+  const navigate = useNavigate();
   const ok = useRef(allowed);
   ok.current = allowed;
+  const raw = (k: string, from: URLSearchParams) => (page && k === 'state' && path) || from.get(k) || '';
+  const now = useRef({ raw, params });
+  now.current = { raw, params };
   const get = (k: string) => {
-    const v = params.get(k) || '';
+    const v = raw(k, params);
     return ready && v && ok.current[k]?.(v) ? v : '';
   };
   const set = useCallback(
     (changes: Record<string, string>) => {
-      setParams(
-        (old) => {
-          const next = new URLSearchParams();
-          for (const k of Object.keys(ok.current)) {
-            const v = k in changes ? changes[k] : old.get(k) || '';
-            if (v && ok.current[k](v)) next.set(k, v);
-          }
-          return next;
-        },
-        { replace: true, preventScrollReset: true }
-      );
+      const build = (old: URLSearchParams) => {
+        const next = new URLSearchParams();
+        for (const k of Object.keys(ok.current)) {
+          const v = k in changes ? changes[k] : now.current.raw(k, old);
+          if (v && ok.current[k](v)) next.set(k, v);
+        }
+        return next;
+      };
+      // keep: the reader stays at the same place on the page (see ScrollToTop in App.tsx)
+      if (page) navigate(addressOf(page, build(now.current.params)), { replace: true, state: { keep: true } });
+      else setParams(build, { replace: true, preventScrollReset: true });
     },
-    [setParams]
+    [setParams, navigate, page]
   );
+  // Links sent earlier had the state behind a question mark: /vidhayak?state=bihar
+  const earlier = Boolean(page && ready && params.get('state'));
+  useEffect(() => {
+    if (earlier) set({});
+  }, [earlier, set]);
   const key = Object.keys(allowed)
     .map((k) => get(k))
     .join('|');
+  const view = new URLSearchParams();
+  for (const k of Object.keys(allowed)) if (get(k)) view.set(k, get(k));
   // "Show 20 more" starts again when the view changes.
   const [more, setMore] = useState({ key, n: PAGE_SIZE });
   const shown = more.key === key ? more.n : PAGE_SIZE;
-  return { get, set, key, shown, showMore: () => setMore({ key, n: shown + PAGE_SIZE }) };
+  return { get, set, key, shown, showMore: () => setMore({ key, n: shown + PAGE_SIZE }), address: addressOf(page, view) };
 }
 
 /** Finds by name, seat or state in English or Hindi; a party code ("sp") finds that party. */
@@ -194,12 +215,12 @@ export const RemoveChip: React.FC<{ label: string; onClick: () => void }> = ({ l
   </button>
 );
 
-/** A card that opens in place. What is inside is only drawn once the card has been opened. */
-export const PersonCard: React.FC<{ name: string; party: string; line: string; tags: React.ReactNode; children: () => React.ReactNode }> = ({ name, party, line, tags, children }) => {
-  const [seen, setSeen] = useState(false);
+/** A card that opens in place. What is inside is only drawn once the card has been opened. open: the only card of the list. */
+export const PersonCard: React.FC<{ name: string; party: string; line: string; tags: React.ReactNode; open?: boolean; children: () => React.ReactNode }> = ({ name, party, line, tags, open = false, children }) => {
+  const [seen, setSeen] = useState(open);
   return (
     <li>
-      <details className="mp" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && setSeen(true)}>
+      <details className="mp" open={open || undefined} onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && setSeen(true)}>
         <summary>
           <span className="av sm" style={{ ['--c' as string]: partyColour(party) }} aria-hidden="true">
             {initials(name)}
@@ -232,3 +253,71 @@ export const MoreButton: React.FC<{ left: number; onClick: () => void }> = ({ le
       </button>
     </div>
   ) : null;
+
+export interface TableLine {
+  no: number;
+  seat: string;
+  seatTo?: string;
+  name: string;
+  to?: string;
+  party?: string;
+  won: string;
+}
+/** Everybody of one state in seat order, one line each. Closed until tapped; search engines read it from the page. */
+export const FullTable: React.FC<{ title: string; heads: string[]; lines: TableLine[] }> = ({ title, heads, lines }) => (
+  <details>
+    <summary>
+      {title}
+      <IconChevronDown size={20} aria-hidden="true" />
+    </summary>
+    <table className="ftb">
+      <thead>
+        <tr>
+          {heads.map((h) => (
+            <th key={h} scope="col">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((r) => (
+          <tr key={r.no}>
+            <td>{r.no}</td>
+            <td>{r.seatTo ? <Link to={r.seatTo}>{r.seat}</Link> : r.seat}</td>
+            <td>
+              {r.to ? (
+                <Link to={r.to}>
+                  <b>{r.name}</b>
+                  <small>{r.party}</small>
+                </Link>
+              ) : (
+                r.name
+              )}
+            </td>
+            <td>{r.won}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+);
+
+/** The list pages of all states: [slug, name, how many]. */
+export const StateLinks: React.FC<{ title: string; page: string; states: [string, string, number][] }> = ({ title, page, states }) => (
+  <details>
+    <summary>
+      {title}
+      <IconChevronDown size={20} aria-hidden="true" />
+    </summary>
+    <ul className="stl">
+      {states.map(([slug, name, n]) => (
+        <li key={slug}>
+          <Link to={`${page}/${slug}`}>
+            {name} <span>{num(n)}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </details>
+);

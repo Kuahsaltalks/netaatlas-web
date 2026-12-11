@@ -53,5 +53,11 @@ export function stateName(name: string, lang: 'en' | 'hi' | string): string {
   return STATE_NAMES_HI[key] || name;
 }
 
+/** "uttar-pradesh" -> "Uttar Pradesh" or "उत्तर प्रदेश"; '' when there is no such state. */
+export function stateNameOf(slug: string, lang: 'en' | 'hi'): string {
+  const name = Object.keys(STATE_NAMES_HI).find((n) => n.toLowerCase().replace(/\s+/g, '-') === slug);
+  return name ? stateName(name, lang) : '';
+}
+
 /** Normalises Hindi text for matching: drops the nukta dot and extra spaces. */
 export const normHi = (x: string) => String(x).normalize('NFC').replace(/़/g, '').replace(/\s+/g, ' ').trim();

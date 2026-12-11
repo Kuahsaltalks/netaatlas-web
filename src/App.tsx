@@ -20,9 +20,10 @@ import { PanchayatPage } from './pages/PanchayatPage';
 import { CorrectionsPage, DisclaimerPage, PrivacyPage, TermsPage } from './pages/LegalPages';
 
 function ScrollToTop() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, state } = useLocation();
   useEffect(() => {
     recordRecentRoute(pathname);
+    if ((state as { keep?: boolean } | null)?.keep) return; // another state picked in a list: stay where you are
     if (hash) {
       const target = document.getElementById(hash.slice(1));
       if (target) {
@@ -30,7 +31,7 @@ function ScrollToTop() {
         return;
       }
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, hash]);
   return null;
 }
@@ -87,8 +88,8 @@ const Layout: React.FC = () => {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/en" element={<HomePage />} />
-          <Route path="/sansad" element={<SansadPage />} />
-          <Route path="/vidhayak" element={<VidhayakPage />} />
+          <Route path="/sansad/:state?" element={<SansadPage />} />
+          <Route path="/vidhayak/:state?" element={<VidhayakPage />} />
           <Route path="/en/india/sansad-list" element={<SansadPage />} />
           <Route path="/villages" element={<VillagesPage />} />
           <Route path="/panchayat" element={<PanchayatPage />} />
