@@ -40,6 +40,7 @@ import { normHi, stateName } from '../data/stateNamesHi';
 import { HomeSnapshot, loadHome } from '../services/dataLoader';
 import './home.css';
 import { seatPath } from '../lib/words27';
+import { NowStrip } from '../components/NowStrip';
 import { Vote2027Strip } from '../components/Vote2027Strip';
 
 type Lang = 'en' | 'hi';
@@ -1746,6 +1747,7 @@ export const HomePage: React.FC = () => {
       <Hero data={data} lang={L} />
       <Stats data={data} lang={L} />
       <div className="wrap">
+        <NowStrip now={data.now} lang={L} />
         <Vote2027Strip className="mt-6 sm:mt-8" />
       </div>
       <LokSabhaChairs data={data} lang={L} />

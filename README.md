@@ -41,6 +41,10 @@ Seats that are empty, MPs and MLAs who changed party, and by-elections are in on
 - A party change does not change the seat totals until the House lists the MLA under the new party (field `house`).
 - The sentences are in `src/lib/whosits.js`, used by the app and by `scripts/make-pages.mjs`.
 
+## The strip NOW on the home page
+
+Coming dates (counting, polling, final voter lists) are in `data/now.json`; its first lines explain how to add one. The page shows the nearest date with a countdown and drops it when its day is over. The three newest changes beside it come from `who_sits_today.json` by themselves. Both are put into `home.json` by the build.
+
 ## Search
 
 One search for the whole site: the search window, the home page and the village page all use `src/services/search.ts`. The order of the results comes from `src/lib/search-rank/search-rank.js`, which is used exactly as our partner wrote it (state, Lok Sabha seat, assembly seat, leader, village; spelling slips are forgiven). Its test: `node src/lib/search-rank/search-rank.test.js public/data/seats_index.json <his file rajasthan-sarpanch-2026.json>`, 17 cases must pass. Other names people type (Banaras, UP) are in `ALIASES` in `search.ts`.

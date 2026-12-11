@@ -179,6 +179,19 @@ const exRow = pali.r.find((r) => r[0] === EXAMPLE);
 const ex = exRow && Object.fromEntries(pali.f.map((k, i) => [k, exRow[i]]));
 const GROUP = { gen: 'General', obc: 'OBC', sc: 'SC', st: 'ST' };
 
+// The strip NOW (P4-7): coming dates from data/now.json, and the three newest changes of who sits today.
+const { next } = JSON.parse(fs.readFileSync(new URL('../data/now.json', import.meta.url), 'utf8'));
+for (const x of next) if (!/^\d{4}-\d\d-\d\d$/.test(x.d) || !x.en || !x.hi || !x.src?.length) throw new Error(`data/now.json: ${x.d} needs en, hi and src`);
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+const now = {
+  next: next.filter((x) => x.d >= today).sort((a, b) => a.d.localeCompare(b.d)),
+  news: facts.sits.items
+    .filter((i) => i.ok && i.d)
+    .sort((a, b) => b.d.localeCompare(a.d) || b.h.localeCompare(a.h))
+    .slice(0, 3)
+    .map(({ src, ok, ...i }) => i),
+};
+
 const out = {
   verified: String(meta.checkedLabel || '').replace(/^Verified\s+/i, ''),
   totals: {
@@ -190,6 +203,7 @@ const out = {
     mlaSeats: meta.totalMlas,
     sarpanch: raj.n + tel.n,
   },
+  now,
   // Lok Sabha seats waiting for a by-election (shown as "vacant" on the state page).
   vacantSeats: (sansad.vacantSeats || []).map((v) => v.seatSlug),
   parties,

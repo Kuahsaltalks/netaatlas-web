@@ -42,6 +42,7 @@ export function changesOf(sits: Sits | null, h: 'LS' | 'AS', st?: string): SitIt
 export function srcLabel(src: SitItem['src'][number], lang: Lang): string;
 export function seatWord(i: SitItem, lang: Lang): string;
 export function changeSentence(i: SitItem, lang: Lang, P: (code: string) => string): string;
+export function newsLine(i: Omit<SitItem, 'src' | 'ok'>, lang: Lang, P: (code: string) => string, S: (slug: string) => string): string;
 export const BOX: Record<
   Lang,
   {

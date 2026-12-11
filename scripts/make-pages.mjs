@@ -13,7 +13,7 @@ import path from "node:path";
 // The same sentences and addresses as the app uses
 import { ASSEMBLY_STATES, OLD_MAP, SPELLING, VOTING_2027, changeLines, changeOf, dateText, depositsLost, emptyLine, namedIn, nextLines, numbersIn, partyTrail, plainLines, seatHead, seatPath, seatQuestions, tidyPlace, voteOf } from "../src/lib/words27.js";
 import { ROLL_LINKS, electionHead, electionLines, electionQuestions, electionTable, houseToday, phaseDistricts, rollHead, rollIndexHead, rollSections, todayNote } from "../src/lib/pages27.js";
-import { BOX, bold, changeCounts, changeSentence, changesOf, checkedNote, seatBanner, seatWord, srcLabel } from "../src/lib/whosits.js";
+import { BOX, bold, changeCounts, changeSentence, changesOf, checkedNote, newsLine as changeNews, seatBanner, seatWord, shortDate, srcLabel } from "../src/lib/whosits.js";
 import { CLOSE_FIGHT, closeFight, resultQuestions } from "../src/lib/questions.js";
 import { MAX_TITLE, mlaListTitle, mpListTitle, netaTitle, pageTitle, panchayatTitle, resultTitle, stateTitle, villageTitle } from "../src/lib/titles.js";
 import { aboutDocs } from "../src/data/aboutDocs.js";
@@ -30,7 +30,8 @@ const seats = read("data/seats_index.json");
 const { mps, vacantSeats } = read("data/sansad.json");
 const states = Object.values(read("data/states_summary.json"));
 const HOUSE_SIZE = { meghalaya: 60 }; // official size where one result is still missing (same as src/data/assemblies.ts)
-const homeStates = Object.fromEntries(read("data/home.json").states.map((s) => [s.slug, s])); // latest result per seat, by party
+const HOME = read("data/home.json");
+const homeStates = Object.fromEntries(HOME.states.map((s) => [s.slug, s])); // latest result per seat, by party
 const CM_CREDITS = read("data/cm_credits.json");
 const SITS = read("data/who_sits_today.json"); // empty seats, party changes and by-elections since each election
 const F27 = { ...read("data/elections-2027.json"), sits: SITS }; // the 2027 elections, the end of every assembly's term
@@ -611,6 +612,10 @@ function build(lang) {
     .map((s) => `<li><a href="${href(`/state/${s.slug}`)}">${esc(stateNm(s.slug, s.name))}</a> (${seatsOf({ lsSeats: s.ls, vsSeats: s.vs, stateSlug: s.slug })})${s.cm ? `, ${tr("Chief Minister", "मुख्यमंत्री")}: ${esc(s.cm.n)} (${esc(party(s.cm.p))})` : ""}</li>`)
     .join("");
 
+  // The strip NOW (P4-7), with full dates: this file does not count the days
+  const nowHtml =
+    (HOME.now.next.length ? `<h2>${tr("Coming dates", "आगे की तारीखें")}</h2><ul>${HOME.now.next.map((x) => `<li>${esc(shortDate(x.d, LANG))}: ${x.to ? `<a href="${href(x.to)}">${esc(x[LANG])}</a>` : esc(x[LANG])}</li>`).join("")}</ul>` : "") +
+    (HOME.now.news.length ? `<h2>${tr("Latest changes", "ताज़ा बदलाव")}</h2><ul>${HOME.now.news.map((i) => `<li>${esc(shortDate(i.d, LANG))}: <a href="${href(i.at ? (i.h === "AS" ? `/seat/${i.at}` : seatPath(i.at)) : `/sansad/${i.st}`)}">${esc(changeNews(i, LANG, partyWord, (slug) => stateNm(slug, stateBySlug[slug].state)))}</a></li>`).join("")}</ul>` : "");
   page({
     url: "/",
     title: pageTitle("home", lang),
@@ -620,9 +625,9 @@ function build(lang) {
     ),
     h1: tr(`${BRAND}: every MP, MLA and sarpanch result`, "चुनाव प्लस: हर सांसद, विधायक और सरपंच का नतीजा"),
     body: tr(
-      `<p>${n(T.mps)} sitting MPs, ${n(T.mlas)} MLAs from ${T.assemblies} assemblies and ${n(T.sarpanch)} sarpanch results, each linked to its official source.</p><h2>Find your state</h2>`,
-      `<p>${n(T.mps)} मौजूदा सांसद, ${T.assemblies} विधानसभाओं के ${n(T.mlas)} विधायक और ${n(T.sarpanch)} सरपंच नतीजे, हर नतीजा सरकारी स्रोत के साथ।</p><h2>अपना राज्य चुनें</h2>`
-    ) + `<ul>${homeLinks}</ul>`,
+      `<p>${n(T.mps)} sitting MPs, ${n(T.mlas)} MLAs from ${T.assemblies} assemblies and ${n(T.sarpanch)} sarpanch results, each linked to its official source.</p>`,
+      `<p>${n(T.mps)} मौजूदा सांसद, ${T.assemblies} विधानसभाओं के ${n(T.mlas)} विधायक और ${n(T.sarpanch)} सरपंच नतीजे, हर नतीजा सरकारी स्रोत के साथ।</p>`
+    ) + nowHtml + `<h2>${tr("Find your state", "अपना राज्य चुनें")}</h2><ul>${homeLinks}</ul>`,
   });
 
   // Every MP by name; MLAs by state (4,122 names would make one very heavy page, each has its own page).

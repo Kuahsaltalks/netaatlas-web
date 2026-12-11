@@ -74,6 +74,37 @@ export function changeSentence(i, lang, P) {
   }
 }
 
+/** One change as a short headline, for the strip NOW on the home page (P4-7). The date stands in front of it. S: state address -> its name. */
+export function newsLine(i, lang, P, S) {
+  const w = who(i, lang);
+  const place = `${seatWord(i, lang)} (${S(i.st)})`;
+  const ls = i.h === 'LS';
+  if (lang === 'hi') {
+    const role = ls ? 'सांसद' : 'विधायक';
+    const empty = `${place} ${ls ? 'लोकसभा' : 'विधानसभा'} सीट खाली`;
+    switch (i.type) {
+      case 'died': return `${empty}: ${role} ${w} का निधन।`;
+      case 'resigned': return `${empty}: ${role} ${w} का इस्तीफ़ा।`;
+      case 'disqualified': return `${empty}: ${role} ${w} की सदस्यता रद्द।`;
+      case 'switched': return i.p2 === 'NONE' ? `${place}: ${role} ${w} अब किसी पार्टी में नहीं।` : `${place}: ${role} ${w} (${P(i.p)}) ${P(i.p2)} में शामिल।`;
+      case 'quit': return `${place}: ${role} ${w} ने इस्तीफ़ा सौंपा।`;
+      case 'split': return `${S(i.st)}: ${P(i.p)} के ${i.n} सांसदों ने ${P(i.p2)} में विलय की घोषणा की।`;
+      default: return `${place} उपचुनाव: ${i.who2Hi} (${P(i.p2)}) की जीत।`;
+    }
+  }
+  const role = ls ? 'MP' : 'MLA';
+  const empty = `${place} ${ls ? 'Lok Sabha' : 'assembly'} seat is empty`;
+  switch (i.type) {
+    case 'died': return `${empty}: ${role} ${w} died.`;
+    case 'resigned': return `${empty}: ${role} ${w} resigned.`;
+    case 'disqualified': return `${empty}: ${role} ${w} was disqualified.`;
+    case 'switched': return i.p2 === 'NONE' ? `${place}: ${role} ${w} is now without a party.` : `${place}: ${role} ${w} (${P(i.p)}) joined ${P(i.p2)}.`;
+    case 'quit': return `${place}: ${role} ${w} handed in a resignation.`;
+    case 'split': return `${S(i.st)}: ${i.n} ${P(i.p)} MPs announced a merger with ${P(i.p2)}.`;
+    default: return `${place}: ${i.who2} (${P(i.p2)}) won the by-election.`;
+  }
+}
+
 /** The box "What changed since the election". */
 export const BOX = {
   en: {

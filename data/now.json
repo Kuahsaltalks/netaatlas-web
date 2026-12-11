@@ -1,0 +1,46 @@
+{
+ "_how_to_update": [
+  "The strip NOW on the home page (phase 4, P4-7). Each entry in next is a coming date: counting, polling, a final voter list. The home page shows the nearest one with a countdown and drops it by itself when its day is over.",
+  "Add a date only when it is on the website of the Election Commission, the State Election Commission or the state's Chief Electoral Officer, or in two news reports. src: [label, link] or [label, link, Hindi label], the official one first.",
+  "d: year-month-day. time: 24-hour clock in India, leave it out when not known. to: the page on this site about it, leave it out when there is none.",
+  "The list 'Latest on Chunav Plus' beside it is not here: it shows the three newest entries of public/data/who_sits_today.json.",
+  "After a change: npm run build, then upload dist/."
+ ],
+ "checked": "2026-12-11",
+ "next": [
+  {
+   "d": "2026-12-17",
+   "time": "08:00",
+   "en": "Counting: zila parishad and panchayat samiti members in Kota, Baran, Karauli and Sri Ganganagar (Rajasthan)",
+   "hi": "मतगणना: कोटा, बारां, करौली और श्रीगंगानगर (राजस्थान) में ज़िला परिषद और पंचायत समिति सदस्य",
+   "src": [
+    ["State Election Commission, Rajasthan, 18 Nov 2026", "https://sec.rajasthan.gov.in/cm/upload/12350.pdf", "राज्य निर्वाचन आयोग, राजस्थान, 18 नवंबर 2026"],
+    ["NewKerala, 19 Nov 2026", "https://www.newkerala.com/news/a/rajasthan-panchayat-election-results-tomorrow-votes-counted-37-279.htm"]
+   ]
+  },
+  {
+   "d": "2026-12-22",
+   "time": "10:00",
+   "en": "Zila pramukhs are elected in Kota, Baran, Karauli and Sri Ganganagar (Rajasthan)",
+   "hi": "कोटा, बारां, करौली और श्रीगंगानगर (राजस्थान) में ज़िला प्रमुखों का चुनाव",
+   "src": [["State Election Commission, Rajasthan, 18 Nov 2026", "https://sec.rajasthan.gov.in/cm/upload/12350.pdf", "राज्य निर्वाचन आयोग, राजस्थान, 18 नवंबर 2026"]]
+  },
+  {
+   "d": "2026-12-24",
+   "time": "10:00",
+   "en": "Pradhans of the panchayat samitis are elected in Kota, Baran, Karauli and Sri Ganganagar (Rajasthan)",
+   "hi": "कोटा, बारां, करौली और श्रीगंगानगर (राजस्थान) में पंचायत समितियों के प्रधानों का चुनाव",
+   "src": [["State Election Commission, Rajasthan, 18 Nov 2026", "https://sec.rajasthan.gov.in/cm/upload/12350.pdf", "राज्य निर्वाचन आयोग, राजस्थान, 18 नवंबर 2026"]]
+  },
+  {
+   "d": "2027-01-04",
+   "en": "Final voter lists come out in UP, Punjab, Uttarakhand, Goa and Manipur",
+   "hi": "यूपी, पंजाब, उत्तराखंड, गोवा और मणिपुर की फ़ाइनल वोटर लिस्ट आएगी",
+   "to": "/voter-list",
+   "src": [
+    ["The Statesman", "https://www.thestatesman.com/cities/lucknow/schedule-for-special-summary-revision-of-up-assembly-voter-lists-2027-revised-final-list-on-jan-4-1503661022.html"],
+    ["Deccan Chronicle", "https://www.deccanchronicle.com/nation/politics/ec-orders-voter-roll-revision-in-17-states-uts-1996249"]
+   ]
+  }
+ ]
+}

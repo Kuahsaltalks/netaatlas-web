@@ -3,7 +3,7 @@ import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { IS_HINDI, loadHindiNames, localizeData, namesFileFor } from './hindiNames';
 import { resultsOfSeat } from '../lib/seats';
 import { changeOf, seatPath, type Facts27, type SeatChange } from '../lib/words27';
-import type { Sits } from '../lib/whosits';
+import type { SitItem, Sits } from '../lib/whosits';
 export interface MetaSnapshot {
   generatedAt: string;
   checkedLabel: string;
@@ -380,6 +380,8 @@ export async function findSeatBySlug(rawSlug: string): Promise<RealSeatRecord | 
 
 export interface HomeSnapshot {
   verified: string;
+  /** The strip NOW: coming dates (data/now.json) and the newest changes (who_sits_today.json). */
+  now: { next: { d: string; time?: string; en: string; hi: string; to?: string; src: [string, string, string?][] }[]; news: Omit<SitItem, 'src' | 'ok'>[] };
   totals: { seats: number; mps: number; vacant: number; lokSabhaSeats: number; /** MLAs today */ mlas: number; /** assembly seats */ mlaSeats: number; sarpanch: number };
   vacantSeats: string[];
   parties: { code: string; n: number }[];
