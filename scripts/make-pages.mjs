@@ -49,7 +49,7 @@ const UPDATED = meta.generatedAt; // ISO time of the last data refresh
 const CHECKED = meta.checkedLabel || ""; // e.g. "Verified 03 Dec 2026"
 const n = (x) => Number(x).toLocaleString("en-IN");
 const cnt = (x, one, many) => `${n(x)} ${Number(x) === 1 ? one : many}`; // "1 MP", "80 MPs"
-const seatsOf = (s) => [s.lsSeats ? (LANG === "hi" ? `${n(s.lsSeats)} सांसद` : cnt(s.lsSeats, "MP", "MPs")) : "", s.vsSeats ? (LANG === "hi" ? `${n(MLAS_IN[s.stateSlug].length)} विधायक` : cnt(MLAS_IN[s.stateSlug].length, "MLA", "MLAs")) : ""].filter(Boolean).join(", ");
+const seatsOf = (s) => [s.lsSeats ? (LANG === "hi" ? `${n(MPS_IN[s.stateSlug].length)} सांसद` : cnt(MPS_IN[s.stateSlug].length, "MP", "MPs")) : "", s.vsSeats ? (LANG === "hi" ? `${n(MLAS_IN[s.stateSlug].length)} विधायक` : cnt(MLAS_IN[s.stateSlug].length, "MLA", "MLAs")) : ""].filter(Boolean).join(", ");
 
 // ---------- small helpers ----------
 const esc = (s) =>

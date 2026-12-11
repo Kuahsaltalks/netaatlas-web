@@ -1491,8 +1491,8 @@ const StateCard: React.FC<{ s: HomeState; lang: Lang }> = ({ s, lang }) => {
       <div className="sn">
         <span>
           <IconBuildingBank size={19} stroke={2} aria-hidden="true" />
-          <b>{s.ls}</b>
-          {s.ls === 1 ? T.mp1 : T.mps}
+          <b>{s.ls - s.lsVac}</b>
+          {s.ls - s.lsVac === 1 ? T.mp1 : T.mps}
         </span>
         {s.vs > 0 && (
           <span>

@@ -405,7 +405,9 @@ export interface HomeSnapshot {
     slug: string;
     /** Chief Minister: name, party code, sworn-in date, photo. null for the 5 UTs without an assembly. */
     cm: { n: string; p: string; since: string; img: string | null } | null;
+    /** Lok Sabha seats, and how many of them are vacant. */
     ls: number;
+    lsVac: number;
     /** Assembly seats, and how many of them are vacant. */
     vs: number;
     vac: number;

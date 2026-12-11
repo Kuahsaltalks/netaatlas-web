@@ -134,6 +134,7 @@ const stateList = Object.values(statesSummary)
       slug: st.stateSlug,
       cm: chiefMinister(st.stateSlug),
       ls: ls || st.lsSeats || 0,
+      lsVac: (sansad.vacantSeats || []).filter((v) => v.stateSlug === st.stateSlug).length,
       vs: asm.length,
       vac,
       yr,
