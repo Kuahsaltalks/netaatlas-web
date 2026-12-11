@@ -194,7 +194,7 @@ export const pageTitle = (page, lang, n = {}) =>
     panchayat: ['Sarpanch election results: Rajasthan and Telangana', 'सरपंच चुनाव के नतीजे: राजस्थान और तेलंगाना'],
     sarpanch: ['Sarpanch election result of one gram panchayat', 'सरपंच चुनाव का नतीजा: एक ग्राम पंचायत'],
     villages: ['Village search: find your sarpanch result', 'गाँव खोजें: अपने सरपंच का नतीजा देखें'],
-    methodology: ['How Chunav Plus checks every result', 'चुनाव प्लस हर नतीजे की जाँच कैसे करता है'],
+    methodology: ['Sources: results from the Election Commission of India', 'स्रोत: नतीजे भारत निर्वाचन आयोग के रिकॉर्ड से'],
     disclaimer: ['Disclaimer: Chunav Plus is an independent website', 'अस्वीकरण: चुनाव प्लस एक स्वतंत्र वेबसाइट है'],
     privacy: ['Privacy Policy: no account, no personal details', 'गोपनीयता नीति: न खाता चाहिए, न निजी जानकारी'],
     terms: ['Terms of Use: sharing and quoting our figures', 'उपयोग की शर्तें: हमारे आंकड़े शेयर और उद्धृत करना'],

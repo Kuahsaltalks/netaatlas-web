@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Award,
   Building2,
-  CheckCircle2,
   ChevronRight,
   Compass,
   ExternalLink,
@@ -66,7 +65,6 @@ const COPY = {
     breadcrumbHome: 'Home',
     breadcrumbCurrent: 'Villages, Panchayats & Pincodes',
     heroImgAlt: 'Indian civic square and local administration',
-    verifiedBadge: 'LGD 2026-11-30 Verified',
     liveIndexLabel: 'Full Village Directory Online',
     placesUnit: 'Places',
     sarpanchUnit: 'Sarpanch',
@@ -140,7 +138,7 @@ const COPY = {
     mpSeatLabel: 'Lok Sabha (MP)',
     stateHubFallback: 'State Hub',
     rajasthanFallback: 'Rajasthan',
-    sarpanchSectionTitle: 'Matching Sarpanch Election Winners (SEC Verified)',
+    sarpanchSectionTitle: 'Matching Sarpanch Election Winners',
     leadersSectionTitle: 'Matching Sitting MPs & MLAs',
     seatsSectionTitle: 'Matching Constituencies & Seats',
     stateHubsSectionTitle: 'Matching State & UT Hubs',
@@ -186,7 +184,6 @@ const COPY = {
     breadcrumbHome: 'होम',
     breadcrumbCurrent: 'गाँव, ग्राम पंचायत, नगर निकाय और पिनकोड',
     heroImgAlt: 'भारतीय नागरिक चौक और स्थानीय प्रशासन',
-    verifiedBadge: 'LGD 2026-11-30 सत्यापित',
     liveIndexLabel: 'पूर्ण ग्राम निर्देशिका सक्रिय',
     placesUnit: 'स्थान',
     sarpanchUnit: 'सरपंच',
@@ -260,7 +257,7 @@ const COPY = {
     mpSeatLabel: 'लोकसभा (MP)',
     stateHubFallback: 'राज्य हब',
     rajasthanFallback: 'राजस्थान',
-    sarpanchSectionTitle: 'संबंधित सरपंच चुनाव विजेता (SEC सत्यापित)',
+    sarpanchSectionTitle: 'संबंधित सरपंच चुनाव विजेता',
     leadersSectionTitle: 'संबंधित सांसद व विधायक',
     seatsSectionTitle: 'संबंधित निर्वाचन क्षेत्र व सीटें',
     stateHubsSectionTitle: 'संबंधित राज्य व केंद्र शासित प्रदेश हब',
@@ -1257,9 +1254,9 @@ export const VillagesPage: React.FC = () => {
       titleEn: 'Sarpanch election results',
       titleHi: 'सरपंच चुनाव के नतीजे',
       descEn:
-        'Browse SEC-verified Gram Panchayat Sarpanch winners across Rajasthan & Telangana with official PDFs.',
+        'Browse Gram Panchayat Sarpanch winners across Rajasthan & Telangana with official PDFs.',
       descHi:
-        'राजस्थान और तेलंगाना के SEC सत्यापित ग्राम पंचायत सरपंच विजेताओं व आधिकारिक PDF देखें।',
+        'राजस्थान और तेलंगाना के ग्राम पंचायत सरपंच विजेताओं व आधिकारिक PDF देखें।',
       ctaEn: 'Explore Panchayat Results',
       ctaHi: 'सरपंच परिणाम देखें',
       to: `/panchayat${targetStateSlug === 'telangana' || targetStateSlug === 'rajasthan' ? `/${targetStateSlug}` : ''}`,
@@ -1324,10 +1321,6 @@ export const VillagesPage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                {c.verifiedBadge}
-              </span>
               {healthChecked && (
                 <span
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-bold tabular ${

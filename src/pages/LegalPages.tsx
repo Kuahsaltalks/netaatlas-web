@@ -3,6 +3,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { CmCredits } from '../components/CmCredits';
 import { aboutDocs } from '../data/aboutDocs';
 import { usePageTitle } from '../components/InnerParts';
 import { COUNTING } from '../lib/analytics';
@@ -39,13 +40,7 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
         },
         {
           h: 'Where the numbers come from',
-          list: [
-            'Lok Sabha and Vidhan Sabha results: Election Commission of India statistical reports (eci.gov.in).',
-            'Sitting MPs: the member list published by the Lok Sabha (sansad.in).',
-            'Sarpanch results: the State Election Commissions of Rajasthan and Telangana.',
-            'Villages and Gram Panchayats: the Local Government Directory (lgdirectory.gov.in).',
-            'Court cases and education of winners: affidavits filed by the candidates themselves, as summarised by ADR / MyNeta.',
-          ],
+          p: ['Lok Sabha and Vidhan Sabha results come from the official records of the Election Commission of India (eci.gov.in). Every page names the source of what it shows.'],
         },
         {
           h: 'Mistakes can still happen',
@@ -89,13 +84,7 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
         },
         {
           h: 'आंकड़े कहाँ से आते हैं',
-          list: [
-            'लोकसभा और विधानसभा नतीजे: भारत निर्वाचन आयोग की सांख्यिकीय रिपोर्ट (eci.gov.in)।',
-            'मौजूदा सांसद: लोकसभा की सदस्य सूची (sansad.in)।',
-            'सरपंच नतीजे: राजस्थान और तेलंगाना के राज्य चुनाव आयोग।',
-            'गाँव और ग्राम पंचायत: स्थानीय शासन निर्देशिका (lgdirectory.gov.in)।',
-            'विजेताओं के केस और शिक्षा: उम्मीदवार का अपना शपथपत्र, ADR / MyNeta के सारांश के अनुसार।',
-          ],
+          p: ['लोकसभा और विधानसभा के नतीजे भारत निर्वाचन आयोग (eci.gov.in) के आधिकारिक रिकॉर्ड से हैं। हर पेज पर लिखा है कि वहाँ की जानकारी कहाँ से है।'],
         },
         {
           h: 'गलती फिर भी हो सकती है',
@@ -519,6 +508,14 @@ const LegalPage: React.FC<{ kind: Kind }> = ({ kind }) => {
           )}
         </section>
       ))}
+
+      {/* The licences of the Chief Ministers' photos ask for the credit; it has its place here, closed, and nowhere else on the site */}
+      {kind === 'disclaimer' && (
+        <details id="photo-credits" className="text-sm text-[#526176]">
+          <summary className="min-h-[44px] flex items-center cursor-pointer font-semibold">{hi ? 'फ़ोटो का श्रेय' : 'Photo credits'}</summary>
+          <CmCredits lang={hi ? 'hi' : 'en'} className="space-y-3 leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1.5 [&_a]:underline" />
+        </details>
+      )}
 
       <footer className="pt-6 border-t border-[#E5DFD3] space-y-3">
         <p className="text-sm text-[#526176]">

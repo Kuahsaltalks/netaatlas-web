@@ -1,5 +1,5 @@
-// Credits for the Chief Minister photos (HP15): the licences ask for them. Used in the fold-out box on the
-// home page and on the Sources page. The list is made at build time from data/chief-ministers.json.
+// Credits for the Chief Minister photos (HP15): the licences ask for them. Shown only in the closed box at the end of the
+// Disclaimer page (owner's wish, 11 Dec 2026). The list is made at build time from data/chief-ministers.json.
 import React, { useEffect, useState } from 'react';
 import { loadCmCredits, type CmCredit } from '../services/dataLoader';
 import { stateName } from '../data/stateNamesHi';

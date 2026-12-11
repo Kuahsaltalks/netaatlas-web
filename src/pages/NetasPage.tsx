@@ -33,7 +33,7 @@ const COPY = {
     titlePrefix: 'Search',
     titleSuffix: 'MPs & MLAs',
     subtitle: (mpCount: number, mlaCount: string) =>
-      `All ${mpCount} sitting Lok Sabha MPs (with ADR / Form 26 disclosures) and ${mlaCount} sitting Vidhan Sabha MLAs across 31 Indian State & UT Assemblies.`,
+      `All ${mpCount} sitting Lok Sabha MPs (with the court cases they declared) and ${mlaCount} sitting Vidhan Sabha MLAs across 31 Indian State & UT Assemblies.`,
     searchPlaceholder: 'Search any MP, MLA, constituency, state, or party...',
     filterBtn: 'Filter Leaders',
     allTab: (count: string) => `All (${count})`,
@@ -72,7 +72,7 @@ const COPY = {
     titlePrefix: 'खोजें',
     titleSuffix: 'सांसद और विधायक',
     subtitle: (mpCount: number, mlaCount: string) =>
-      `सभी ${mpCount} वर्तमान लोकसभा सांसद (ADR / फॉर्म-26 विवरण सहित) और भारत के 31 राज्यों व केंद्र शासित विधानसभाओं के ${mlaCount} वर्तमान विधायक।`,
+      `सभी ${mpCount} वर्तमान लोकसभा सांसद (उनके बताए कोर्ट केस के साथ) और भारत के 31 राज्यों व केंद्र शासित विधानसभाओं के ${mlaCount} वर्तमान विधायक।`,
     searchPlaceholder: 'कोई भी सांसद, विधायक, क्षेत्र, राज्य या दल खोजें...',
     filterBtn: 'नेता फ़िल्टर करें',
     allTab: (count: string) => `सभी (${count})`,
@@ -301,8 +301,8 @@ export const NetasPage: React.FC = () => {
       badgeHi: 'पंचायत व सरपंच चुनाव',
       titleEn: 'Sarpanch results by gram panchayat',
       titleHi: 'सरपंच चुनाव के नतीजे',
-      descEn: 'Inspect SEC-verified Sarpanch results, reservation categories, and winning margins.',
-      descHi: 'राजस्थान व तेलंगाना के SEC सत्यापित सरपंच विजेताओं और आरक्षण श्रेणी के आंकड़े देखें।',
+      descEn: 'See Sarpanch results, reservation categories, and winning margins.',
+      descHi: 'राजस्थान व तेलंगाना के सरपंच विजेताओं और आरक्षण श्रेणी के आंकड़े देखें।',
       ctaEn: 'Open Panchayat Hub',
       ctaHi: 'पंचायत हब खोलें',
       to: '/panchayat',

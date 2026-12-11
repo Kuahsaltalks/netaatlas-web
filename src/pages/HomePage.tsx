@@ -32,7 +32,6 @@ import { pageTitle } from '../lib/titles';
 import { categoryName, districtName } from '../data/localNamesHi';
 import { pullSeats, seatAt } from '../lib/pullSeats';
 import { preloadSearch, useSiteSearch } from '../services/search';
-import { CmCredits } from '../components/CmCredits';
 import { PartySymbol } from '../components/PartyBadge';
 import { partyColour, partyShort } from '../data/party';
 import { REGIONS } from '../data/regions';
@@ -69,7 +68,7 @@ const COPY = {
     ],
     try: 'Try:',
     go: 'Search',
-    trust: (v: string) => `Verified ${v} · Election Commission · Parliament · State Election Commissions`,
+    trust: (v: string) => `Verified ${v} · Election Commission of India`,
     credit: 'Photos: Unsplash',
     stats: [
       ['seats with results', 'Lok Sabha and assemblies'],
@@ -132,13 +131,12 @@ const COPY = {
     noA2: 'No assembly here: people elect only an MP.',
     sMore: (n: number) => `Show all ${n} states and UTs`,
     sNone: 'No state or UT by that name.',
-    phC: 'Chief Minister photos: Wikimedia Commons and official government websites, free to reuse. Credits',
     mps: 'MPs',
     mp1: 'MP',
     mlas: 'MLAs',
     stL: 'State',
     pT: 'Your village, your sarpanch',
-    pS: 'Gram panchayat results straight from the State Election Commission — with the reserved seat type and the margin.',
+    pS: 'Gram panchayat results from the official record, with the reserved seat type and the margin.',
     raj: 'Rajasthan',
     tel: 'Telangana',
     recs: 'sarpanch results',
@@ -157,11 +155,8 @@ const COPY = {
     exSeat: 'See the result',
     oT: 'Every number shows where it came from',
     oS: (v: string) => `Checked against the official record on ${v}. Each page links to its source.`,
-    src: [
-      ['Election Commission of India', 'Lok Sabha and Vidhan Sabha results, Form-20 booth data.', 'eci.gov.in', 'https://www.eci.gov.in'],
-      ['Parliament of India', 'The sitting MPs, their terms and details.', 'sansad.in', 'https://sansad.in'],
-      ['State Election Commissions', 'Sarpanch results for Rajasthan and Telangana.', 'sec.rajasthan.gov.in', 'https://sec.rajasthan.gov.in'],
-    ],
+    // only the Election Commission of India is named here (owner's wish, 11 Dec 2026); each page names its own source
+    src: ['Election Commission of India', 'Lok Sabha and Vidhan Sabha results, from its official records.', 'eci.gov.in', 'https://www.eci.gov.in'],
     none: 'No seat or leader by that name yet. Try a seat name like Varanasi, or a leader name.',
     pin: (
       <>
@@ -211,7 +206,7 @@ const COPY = {
     ],
     try: 'आज़माएँ:',
     go: 'खोजें',
-    trust: (v: string) => `जाँचा गया ${v} · चुनाव आयोग · संसद · राज्य चुनाव आयोग`,
+    trust: (v: string) => `जाँचा गया ${v} · भारत निर्वाचन आयोग`,
     credit: 'फ़ोटो: Unsplash',
     stats: [
       ['सीटों के नतीजे', 'लोकसभा और विधानसभाएँ'],
@@ -274,13 +269,12 @@ const COPY = {
     noA2: 'यहाँ विधानसभा नहीं: लोग सिर्फ़ सांसद चुनते हैं।',
     sMore: (n: number) => `सभी ${n} राज्य और केंद्र शासित प्रदेश देखें`,
     sNone: 'इस नाम का कोई राज्य नहीं मिला।',
-    phC: 'मुख्यमंत्री की फ़ोटो: Wikimedia Commons और सरकारी वेबसाइटें, मुफ़्त इस्तेमाल की छूट। श्रेय',
     mps: 'सांसद',
     mp1: 'सांसद',
     mlas: 'विधायक',
     stL: 'राज्य',
     pT: 'आपका गाँव, आपका सरपंच',
-    pS: 'ग्राम पंचायत के नतीजे सीधे राज्य चुनाव आयोग से — आरक्षण और जीत के अंतर के साथ।',
+    pS: 'ग्राम पंचायत के नतीजे आधिकारिक रिकॉर्ड से, आरक्षण और जीत के अंतर के साथ।',
     raj: 'राजस्थान',
     tel: 'तेलंगाना',
     recs: 'सरपंच नतीजे',
@@ -299,11 +293,7 @@ const COPY = {
     exSeat: 'नतीजा देखें',
     oT: 'हर आँकड़े के साथ उसका स्रोत',
     oS: (v: string) => `${v} को सरकारी रिकॉर्ड से मिलाया गया। हर पेज पर स्रोत का लिंक है।`,
-    src: [
-      ['भारत निर्वाचन आयोग', 'लोकसभा और विधानसभा के नतीजे, फ़ॉर्म-20 बूथ डेटा।', 'eci.gov.in', 'https://www.eci.gov.in'],
-      ['भारत की संसद', 'मौजूदा सांसद और उनकी जानकारी।', 'sansad.in', 'https://sansad.in'],
-      ['राज्य चुनाव आयोग', 'राजस्थान और तेलंगाना के सरपंच नतीजे।', 'sec.rajasthan.gov.in', 'https://sec.rajasthan.gov.in'],
-    ],
+    src: ['भारत निर्वाचन आयोग', 'लोकसभा और विधानसभा के नतीजे, आयोग के आधिकारिक रिकॉर्ड से।', 'eci.gov.in', 'https://www.eci.gov.in'],
     none: 'इस नाम की कोई सीट या नेता अभी नहीं मिला। सीट का नाम (जैसे वाराणसी) या नेता का नाम लिखें।',
     pin: (
       <>
@@ -1540,7 +1530,6 @@ const StateCards: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }
   const [f, setF] = useState('');
   const [region, setRegion] = useState(0); // 0 = all
   const [all, setAll] = useState(false);
-  const [credits, setCredits] = useState(false);
   const [ref, inView] = useInView<HTMLDivElement>(0.05);
   const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 600px)').matches);
   useEffect(() => {
@@ -1563,7 +1552,6 @@ const StateCards: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }
   // With no filter: 9 cards on a computer, 6 on a phone, then the button. A region or a search shows all its matches.
   const first = phone ? 6 : 9;
   const cut = !all && !region && !f.trim() && list.length > first;
-  const withCm = data.states.filter((s) => s.cm).length;
   return (
     <section className="band" id="states" style={{ paddingTop: 0 }}>
       <div className="wrap">
@@ -1594,15 +1582,6 @@ const StateCards: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }
           <button type="button" className="smore" onClick={() => setAll(true)}>
             {T.sMore(list.length)}
           </button>
-        )}
-        {withCm > 0 && (
-          <details className="pcr" onToggle={(e) => setCredits(e.currentTarget.open)}>
-            <summary>
-              {T.phC} ({withCm})
-            </summary>
-            {/* the list is loaded only when someone opens the box */}
-            {credits && <CmCredits lang={lang} />}
-          </details>
         )}
       </div>
     </section>
@@ -1697,16 +1676,16 @@ const Sources: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) =
           </div>
         </Reveal>
         <Reveal className="src">
-          {T.src.map(([h, p, l, u]) => (
-            <div className="sc" key={u}>
-              <IconShieldCheck size={28} aria-hidden="true" />
-              <h3>{h}</h3>
-              <p>{p}</p>
-              <a href={u} target="_blank" rel="noopener noreferrer">
-                {l} ↗
-              </a>
+          <div className="sc">
+            <IconShieldCheck size={36} aria-hidden="true" />
+            <div>
+              <h3>{T.src[0]}</h3>
+              <p>{T.src[1]}</p>
             </div>
-          ))}
+            <a href={T.src[3]} target="_blank" rel="noopener noreferrer">
+              {T.src[2]} ↗
+            </a>
+          </div>
         </Reveal>
       </div>
     </section>

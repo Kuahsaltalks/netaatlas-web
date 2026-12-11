@@ -263,14 +263,14 @@ export const ElectionsPage: React.FC = () => {
       accent: 'green',
     },
     {
-      badgeEn: 'GRASSROOTS SEC POLLS',
+      badgeEn: 'GRAM PANCHAYAT POLLS',
       badgeHi: 'सरपंच व पंचायत चुनाव',
       titleEn: 'Sarpanch results',
       titleHi: 'सरपंच चुनाव के नतीजे',
       descEn:
-        'Explore SEC-verified Gram Panchayat Sarpanch winners, reservation rotation, and official PDFs.',
+        'Explore Gram Panchayat Sarpanch winners, reservation rotation, and official PDFs.',
       descHi:
-        'राजस्थान व तेलंगाना के SEC सत्यापित सरपंच विजेता, आरक्षण श्रेणी और आधिकारिक PDF देखें।',
+        'राजस्थान व तेलंगाना के सरपंच विजेता, आरक्षण श्रेणी और आधिकारिक PDF देखें।',
       ctaEn: 'Open Panchayat Hub',
       ctaHi: 'पंचायत हब खोलें',
       to: '/panchayat',

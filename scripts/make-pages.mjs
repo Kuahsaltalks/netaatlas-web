@@ -620,7 +620,7 @@ function build(lang) {
     url: "/",
     title: pageTitle("home", lang),
     desc: tr(
-      `Who won your seat? ${n(T.mps)} MPs, ${n(T.mlas)} MLAs and ${n(T.sarpanch)} sarpanch results with winner, party, margin and the official ECI or SEC source.`,
+      `Who won your seat? ${n(T.mps)} MPs, ${n(T.mlas)} MLAs and ${n(T.sarpanch)} sarpanch results with winner, party, margin and the official source.`,
       `आपकी सीट से कौन जीता? ${n(T.mps)} सांसद, ${n(T.mlas)} विधायक और ${n(T.sarpanch)} सरपंच नतीजे — विजेता, दल, जीत का अंतर और सरकारी स्रोत।`
     ),
     h1: tr(`${BRAND}: every MP, MLA and sarpanch result`, "चुनाव प्लस: हर सांसद, विधायक और सरपंच का नतीजा"),
@@ -643,7 +643,7 @@ function build(lang) {
     .map((s) => `<li><a href="${href(`/sansad/${s.stateSlug}`)}">${esc(stateNm(s.stateSlug, s.state))}</a>: ${cnt(MPS_IN[s.stateSlug].length, tr("MP", "सांसद"), tr("MPs", "सांसद"))}</li>`)
     .join("")}</ul>`;
   const hubList = LOCAL.map((L) => `<h2><a href="${href(`/panchayat/${L.s.slug}`)}">${esc(stateNm(L.s.slug, L.s.state))} ${L.s.year}</a></h2><ul>${L.s.districts.map((d) => `<li><a href="${href(`/panchayat/${L.s.slug}/${d.slug}`)}">${esc(distNm(d.name))}</a> (${n(d.n)})</li>`).join("")}</ul>`).join("");
-  const creditList = `<h2>${tr("Chief Minister photos", "मुख्यमंत्रियों की फ़ोटो")}</h2><ul>${CM_CREDITS.credits
+  const creditList = `<h2>${tr("Photo credits", "फ़ोटो का श्रेय")}</h2><ul>${CM_CREDITS.credits
     .map((c) => `<li>${esc(c.n)}, ${esc(stateNm(c.slug, c.place))}: ${esc(c.by)}, ${esc(c.lic)} · <a href="${esc(c.src)}" rel="noopener">${esc(c.site || "Commons")}</a></li>`)
     .join("")}</ul>`;
   const simple = [
@@ -653,8 +653,8 @@ function build(lang) {
     ["/elections", tr(`Lok Sabha 2024 and ${T.assemblies} Vidhan Sabha results seat by seat: winner, party and margin, checked against ECI records.`, `लोकसभा 2024 और ${T.assemblies} विधानसभाओं के सीटवार नतीजे: विजेता, दल और जीत का अंतर, चुनाव आयोग के रिकॉर्ड से मिलाए हुए।`), tr("Elections", "चुनाव")],
     ["/panchayat", tr(`${n(T.sarpanch)} sarpanch results: every gram panchayat of Rajasthan (Oct-Nov 2026) and Telangana (2019), with the winner, the margin and who could stand.`, `${n(T.sarpanch)} सरपंच नतीजे: राजस्थान (अक्टूबर-नवंबर 2026) और तेलंगाना (2019) की हर ग्राम पंचायत, विजेता, जीत का अंतर और आरक्षण के साथ।`), tr("Sarpanch", "सरपंच"), hubList],
     ["/villages", tr(`Search your village or gram panchayat to see the sarpanch result, margin and source. ${n(T.sarpanch)} results so far.`, `अपना गाँव या ग्राम पंचायत खोजें और सरपंच का नतीजा, जीत का अंतर और स्रोत देखें। अब तक ${n(T.sarpanch)} नतीजे।`), tr("Villages", "गाँव")],
-    ["/methodology", tr("Where our data comes from (ECI, SEC, Sansad, LGD), how vote totals are checked before publishing, and how to report a correction.", "हमारा डेटा कहाँ से आता है (चुनाव आयोग, राज्य चुनाव आयोग, संसद, LGD), वोटों का जोड़ कैसे जाँचा जाता है और गलती कैसे बताएँ।"), tr("Methodology", "तरीका"), creditList],
-    ["/disclaimer", tr(`${BRAND} is an independent website, not run by any election commission, government or party. Every result links to its official source.`, "चुनाव प्लस एक स्वतंत्र वेबसाइट है; इसे कोई चुनाव आयोग, सरकार या दल नहीं चलाता। हर नतीजे के साथ सरकारी स्रोत का लिंक है।"), tr("Disclaimer", "अस्वीकरण")],
+    ["/methodology", tr("Where our results come from: the official records of the Election Commission of India. What this site is not, and how to report a mistake.", "हमारे नतीजे कहाँ से आते हैं: भारत निर्वाचन आयोग के आधिकारिक रिकॉर्ड से। यह साइट क्या नहीं है, और गलती कैसे बताएँ।"), tr("Sources", "स्रोत")],
+    ["/disclaimer", tr(`${BRAND} is an independent website, not run by any election commission, government or party. Every result links to its official source.`, "चुनाव प्लस एक स्वतंत्र वेबसाइट है; इसे कोई चुनाव आयोग, सरकार या दल नहीं चलाता। हर नतीजे के साथ सरकारी स्रोत का लिंक है।"), tr("Disclaimer", "अस्वीकरण"), creditList],
     ["/privacy", tr("No accounts and no personal details needed. What is saved on your device, what the server logs, and your rights under the DPDP Act, 2023.", "न खाता चाहिए, न निजी जानकारी। आपके फ़ोन पर क्या सेव होता है, सर्वर क्या देखता है और 2023 के डेटा कानून में आपके अधिकार।"), tr("Privacy", "गोपनीयता")],
     ["/terms", tr(`The rules for using ${BRAND}: sharing and quoting figures, no official status, and how to reach the Grievance Officer.`, "चुनाव प्लस के उपयोग के नियम: आंकड़े शेयर और उद्धृत करना, सरकारी दर्जा नहीं, और शिकायत अधिकारी से संपर्क।"), tr("Terms", "शर्तें")],
     ["/corrections", tr(`Mistakes we found on ${BRAND}, when we fixed them and how to report an error with the official document.`, "चुनाव प्लस पर मिली गलतियाँ, उन्हें कब ठीक किया गया और सरकारी दस्तावेज़ के साथ गलती कैसे बताएँ।"), tr("Corrections", "सुधार")],

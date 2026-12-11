@@ -145,8 +145,8 @@ export const Footer: React.FC = () => {
         <div>{t.footerCopyright}</div>
         <div>
           {lang === 'hi'
-            ? 'डेटा स्रोत: ECI · राज्य चुनाव आयोग · संसद · LGD · ADR'
-            : 'Data Sources: ECI · SEC · Sansad · LGD · ADR'}
+            ? 'लोकसभा और विधानसभा के नतीजे: भारत निर्वाचन आयोग (ECI)'
+            : 'Lok Sabha and Vidhan Sabha results: Election Commission of India (ECI)'}
         </div>
       </div>
     </footer>

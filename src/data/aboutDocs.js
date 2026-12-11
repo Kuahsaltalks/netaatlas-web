@@ -22,7 +22,7 @@ export const aboutDocs = (mail) => ({
         {
           h: 'Where the facts come from',
           p: [
-            'Results come from the Election Commission of India and the State Election Commissions. Sitting MPs come from the Lok Sabha’s own list. Ages, education and court cases are what the candidates declared in their own affidavits.',
+            'Lok Sabha and Vidhan Sabha results come from the official records of the Election Commission of India. Every page names the source of what it shows. Ages, education and court cases are what the candidates declared in their own affidavits.',
             'Names of 2027 candidates come from a party’s published list or a news report, and each one links to it. Until the Election Commission has checked the nominations, a name here only means that the party has announced it.',
           ],
         },
@@ -59,7 +59,7 @@ export const aboutDocs = (mail) => ({
         {
           h: 'जानकारी कहाँ से आती है',
           p: [
-            'नतीजे भारत निर्वाचन आयोग और राज्य निर्वाचन आयोगों से लिए जाते हैं। मौजूदा सांसदों की सूची लोकसभा की अपनी सूची से है। उम्र, पढ़ाई और कोर्ट केस वही हैं जो उम्मीदवार ने अपने हलफ़नामे में बताए।',
+            'लोकसभा और विधानसभा के नतीजे भारत निर्वाचन आयोग के आधिकारिक रिकॉर्ड से लिए जाते हैं। हर पेज पर लिखा है कि वहाँ की जानकारी कहाँ से है। उम्र, पढ़ाई और कोर्ट केस वही हैं जो उम्मीदवार ने अपने हलफ़नामे में बताए।',
             '2027 के उम्मीदवारों के नाम पार्टी की प्रकाशित सूची या किसी ख़बर से लिए जाते हैं, और हर नाम के साथ उसका लिंक है। जब तक चुनाव आयोग नामांकन नहीं जाँच लेता, यहाँ नाम होने का मतलब सिर्फ़ इतना है कि पार्टी ने उसे घोषित किया है।',
           ],
         },
