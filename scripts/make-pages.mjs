@@ -96,8 +96,8 @@ const stateBySlug = Object.fromEntries(states.map((s) => [s.stateSlug, s]));
 // ---------- one page = head tags + readable body ----------
 const pages = [];
 // longTitle: the inner pages of phase 2 have agreed titles that may be longer than 60 characters (the important words come first).
-function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, longTitle = false, checkedOn }) {
-  pages.push({ lang: LANG, checked: checkedOn ? tr(`Verified ${checkedOn}`, `जाँचा गया: ${checkedOn.replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m)}`) : checked(), url, longTitle, title: flat(longTitle ? title : fit(60, title)), desc: cut(flat(desc), 155), h1: flat(h1), body: flat(body), crumbs, noindex, canonical });
+function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, longTitle = false, checkedOn, about }) {
+  pages.push({ lang: LANG, about, lastmod: (checkedOn ? new Date(`${checkedOn} UTC`).toISOString() : UPDATED).slice(0, 10), checked: checkedOn ? tr(`Verified ${checkedOn}`, `जाँचा गया: ${checkedOn.replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m)}`) : checked(), url, longTitle, title: flat(longTitle ? title : fit(60, title)), desc: cut(flat(desc), 155), h1: flat(h1), body: flat(body), crumbs, noindex, canonical });
 }
 
 function headTags(p) {
@@ -114,8 +114,16 @@ function headTags(p) {
       inLanguage: p.lang === "hi" ? "hi-IN" : "en-IN",
       dateModified: UPDATED,
       isPartOf: { "@type": "WebSite", name: BRAND, url: SITE + "/" },
+      ...(p.about ? { mainEntity: p.about } : {}),
     },
   ];
+  // Google takes the name and logo of the whole site from the home page
+  if (p.url === "/" && p.lang === "en") {
+    graph.push(
+      { "@type": "WebSite", name: BRAND, alternateName: ["चुनाव प्लस", "ChunavPlus"], url: SITE + "/", inLanguage: ["en-IN", "hi-IN"] },
+      { "@type": "Organization", name: BRAND, url: SITE + "/", logo: SITE + "/icon-512.png" }
+    );
+  }
   if (p.crumbs.length) {
     graph.push({
       "@type": "BreadcrumbList",
@@ -155,7 +163,23 @@ const PRE_CSS =
   "<style>.cp-pre{max-width:760px;margin:0 auto;padding:24px 16px;font:16px/1.55 system-ui,sans-serif;color:#13233A}" +
   ".cp-pre h1{font-size:26px;line-height:1.25;margin:8px 0 12px}.cp-pre a{color:#C8501F}" +
   ".cp-pre table{border-collapse:collapse;width:100%;margin:12px 0}.cp-pre td,.cp-pre th{border-bottom:1px solid #E5DFD3;padding:6px 8px;text-align:left}" +
-  ".cp-pre nav,.cp-pre .cp-upd{font-size:14px;color:#5b6676}.cp-pre ul{padding-left:18px}</style>";
+  ".cp-pre nav,.cp-pre .cp-upd{font-size:14px;color:#5b6676}.cp-pre .cp-menu{line-height:2.2;margin-top:24px}.cp-pre ul{padding-left:18px}</style>";
+
+// The links of the app's footer (src/components/Footer.tsx). Crawlers that do not run the app need them to find their way.
+const MENU = [
+  ["/", "Home", "होम"],
+  ["/panchayat", "Sarpanch results", "सरपंच नतीजे"],
+  ["/sansad", "Sitting Lok Sabha MPs", "लोकसभा के मौजूदा सांसद"],
+  ["/vidhayak", "All MLAs", "सभी विधायक"],
+  ["/elections", "Lok Sabha & assembly results", "लोकसभा और विधानसभा नतीजे"],
+  ["/netas", "Find your MP or MLA", "सांसद और विधायक खोजें"],
+  ["/villages", "Village & panchayat search", "गाँव और पंचायत खोज"],
+  ["/methodology", "Methodology", "तरीका"],
+  ["/corrections", "Corrections", "सुधार"],
+  ["/disclaimer", "Disclaimer", "अस्वीकरण"],
+  ["/privacy", "Privacy", "गोपनीयता"],
+  ["/terms", "Terms", "शर्तें"],
+];
 
 function bodyHtml(p) {
   const h = p.lang === "hi";
@@ -167,7 +191,8 @@ function bodyHtml(p) {
     PRE_CSS +
     `<main class="cp-pre"><nav>${crumbs}</nav><h1>${esc(p.h1 || p.title)}</h1>${p.body}` +
     (p.noindex || p.canonical ? "" : h ? `<p><a href="${esc(p.url)}" hreflang="en-IN" lang="en">Read this page in English</a></p>` : `<p><a href="${esc(p.url === "/" ? "/hi" : `/hi${p.url}`)}" hreflang="hi-IN" lang="hi">यह पेज हिंदी में देखें</a></p>`) +
-    `<p class="cp-upd">${esc(p.checked)} · ${h ? "अपडेट" : "updated"} <time datetime="${UPDATED}">${UPDATED.slice(0, 10)}</time></p></main>`
+    `<p class="cp-upd">${esc(p.checked)} · ${h ? "अपडेट" : "updated"} <time datetime="${UPDATED}">${UPDATED.slice(0, 10)}</time></p>` +
+    `<nav class="cp-menu">${MENU.map(([url, en, hin]) => `<a href="${to(url)}">${esc(h ? hin : en)}</a>`).join(" · ")}</nav></main>`
   );
 }
 
@@ -216,6 +241,13 @@ const localWon = (r) => {
 };
 const T = { mps: meta.totalSittingMps, mlas: meta.totalMlas, sarpanch: LOCAL.reduce((a, L) => a + L.s.n, 0), assemblies: meta.assemblyStatesCovered };
 
+// Who sits for a seat today: address of the seat result -> profile page. Older results of the same seat are not in here.
+const NETA_OF = Object.fromEntries([...mps, ...mlas].filter((m) => m.seatSlug).map((m) => [m.seatSlug, m.id]));
+const netaLink = (seatSlug, name) => (NETA_OF[seatSlug] ? `<a href="${href(`/neta/${NETA_OF[seatSlug]}`)}">${esc(name)}</a>` : esc(name));
+const byState = (list) => list.reduce((o, m) => ((o[m.stateSlug] ||= []).push(m), o), {});
+const MPS_IN = byState(mps);
+const MLAS_IN = byState(mlas);
+
 // full seat records from data/states/<state>.json: all candidates, turnout, source
 const stateCache = {};
 function fullSeat(stateSlug, slug) {
@@ -240,7 +272,7 @@ function seatExtra(full) {
   const c = [...all.filter((k) => !isNota(k)).sort((a, b) => (b.votesNum ?? -1) - (a.votesNum ?? -1)).map((k, i) => ({ ...k, no: i + 1 })), ...all.filter(isNota).map((k) => ({ ...k, no: "", name: tr("NOTA (None of the Above)", "नोटा (इनमें से कोई नहीं)") }))];
   const more = c.length
     ? `<h2>${tr("Votes by candidate", "किस उम्मीदवार को कितने वोट")}</h2><table><tr><th>#</th><th>${tr("Candidate", "उम्मीदवार")}</th><th>${tr("Party", "दल")}</th><th>${tr("Votes", "वोट")}</th><th>${tr("Share", "प्रतिशत")}</th></tr>` +
-      c.map((k) => `<tr><td>${k.no}</td><td>${esc(person(k.name))}</td><td>${esc(isNota(k) ? "—" : party(k.party))}</td><td>${esc(k.votes)}</td><td>${k.share == null ? "" : esc(k.share + "%")}</td></tr>`).join("") +
+      c.map((k) => `<tr><td>${k.no}</td><td>${esc(isNota(k) ? k.name : person(k.name))}</td><td>${esc(isNota(k) ? "—" : party(k.party))}</td><td>${esc(k.votes)}</td><td>${k.share == null ? "" : esc(k.share + "%")}</td></tr>`).join("") +
       `</table>`
     : "";
   const desc = [full.turnout && full.turnout !== "—" ? tr(`Turnout ${full.turnout}.`, `मतदान ${full.turnout}।`) : "", full.totalCandidates ? tr(`${full.totalCandidates} candidates.`, `${full.totalCandidates} उम्मीदवार।`) : ""].filter(Boolean).join(" ");
@@ -282,9 +314,9 @@ function build(lang) {
     .join("")}</ul>`;
   const mlaList = `<h2>${tr("MLAs by state", "राज्य के हिसाब से विधायक")}</h2><ul>${states
     .filter((s) => s.vsSeats)
-    .map((s) => `<li><a href="${href(`/vidhayak?state=${s.stateSlug}`)}">${esc(stateNm(s.stateSlug, s.state))}</a>: ${cnt(s.vsSeats, tr("MLA", "विधायक"), tr("MLAs", "विधायक"))}</li>`)
+    .map((s) => `<li><a href="${href(`/state/${s.stateSlug}`)}">${esc(stateNm(s.stateSlug, s.state))}</a>: ${cnt(s.vsSeats, tr("MLA", "विधायक"), tr("MLAs", "विधायक"))}</li>`)
     .join("")}</ul>`;
-  const hubList = LOCAL.map((L) => `<h2>${esc(stateNm(L.s.slug, L.s.state))} ${L.s.year}</h2><ul>${L.s.districts.map((d) => `<li><a href="${href(`/panchayat/${L.s.slug}/${d.slug}`)}">${esc(distNm(d.name))}</a> (${n(d.n)})</li>`).join("")}</ul>`).join("");
+  const hubList = LOCAL.map((L) => `<h2><a href="${href(`/panchayat/${L.s.slug}`)}">${esc(stateNm(L.s.slug, L.s.state))} ${L.s.year}</a></h2><ul>${L.s.districts.map((d) => `<li><a href="${href(`/panchayat/${L.s.slug}/${d.slug}`)}">${esc(distNm(d.name))}</a> (${n(d.n)})</li>`).join("")}</ul>`).join("");
   const creditList = `<h2>${tr("Chief Minister photos", "मुख्यमंत्रियों की फ़ोटो")}</h2><ul>${CM_CREDITS.credits
     .map((c) => `<li>${esc(c.n)}, ${esc(stateNm(c.slug, c.place))}: ${esc(c.by)}, ${esc(c.lic)} · <a href="${esc(c.src)}" rel="noopener">Commons</a></li>`)
     .join("")}</ul>`;
@@ -319,7 +351,7 @@ function build(lang) {
     const total = (hs.vs && HOUSE_SIZE[s.stateSlug]) || hs.vs || hs.ls || 0;
     const ls = own.filter((x) => x.level === "Lok Sabha");
     const vs = own.filter((x) => x.level === "Assembly");
-    const li = (x) => `<li><a href="${href(`/seat/${x.slug}`)}">${esc(seatName(x.slug, x.title))}</a>: ${esc(person(x.leader))} (${esc(party(x.party))}), ${esc(wonBy(x.margin, fullSeat(x.stateSlug, x.slug)?.candidates?.find((k) => k.isWinner)?.sex))}</li>`;
+    const li = (x) => `<li><a href="${href(`/seat/${x.slug}`)}">${esc(seatName(x.slug, x.title))}</a>: ${netaLink(x.slug, person(x.leader))} (${esc(party(x.party))}), ${esc(wonBy(x.margin, fullSeat(x.stateSlug, x.slug)?.candidates?.find((k) => k.isWinner)?.sex))}</li>`;
     page({
       url: `/state/${s.stateSlug}`,
       // P8: "Uttar Pradesh election results: BJP holds 258 of 403 assembly seats | Chunav Plus"
@@ -374,7 +406,7 @@ function build(lang) {
           `<p>${esc(place)} सीट पर ${esc(x.year)} में <strong>${esc(who)}</strong> (${esc(pt)}) <strong>${esc(w)}</strong>।</p>`
         ) +
         `<table><tr><th>${tr("Seat", "सीट")}</th><td>${esc(place)} (${tr("no.", "नंबर")} ${esc(x.no)})</td></tr><tr><th>${tr("State", "राज्य")}</th><td><a href="${href(`/state/${x.stateSlug}`)}">${esc(st)}</a></td></tr>` +
-        `<tr><th>${tr("House", "सदन")}</th><td>${esc(lv)}</td></tr><tr><th>${tr("Year", "साल")}</th><td>${esc(x.year)}</td></tr><tr><th>${tr("Winner", "विजेता")}</th><td>${esc(who)}</td></tr>` +
+        `<tr><th>${tr("House", "सदन")}</th><td>${esc(lv)}</td></tr><tr><th>${tr("Year", "साल")}</th><td>${esc(x.year)}</td></tr><tr><th>${tr("Winner", "विजेता")}</th><td>${netaLink(x.slug, who)}</td></tr>` +
         `<tr><th>${tr("Party", "दल")}</th><td>${esc(pt)}</td></tr><tr><th>${tr("Margin", "जीत का अंतर")}</th><td>${esc(marginCell(x.margin))}</td></tr>${ex.rows}</table>${ex.more}`,
     });
   }
@@ -473,28 +505,37 @@ function build(lang) {
     const role = isMp ? tr("MP", "सांसद") : tr("MLA", "विधायक");
     const full = tr(m.partyFull || pt, NAMES_HI.partyFull?.[m.party] || pt);
     const extra = NAMES_HI.mps?.[m.id] || [];
+    // The person who came 2nd, only when the votes of both add up to the margin (same rule as the home page)
+    const [first, second] = (fullSeat(m.stateSlug, m.seatSlug)?.candidates || []).filter((k) => !isNota(k)).sort((a, b) => (b.votesNum ?? -1) - (a.votesNum ?? -1));
+    const ru = second && first.votesNum != null && second.votesNum != null && n(first.votesNum - second.votesNum) === String(m.margin).match(/[\d,]+/)?.[0] ? second : null;
+    const near = (isMp ? MPS_IN : MLAS_IN)[m.stateSlug].filter((x) => x.id !== m.id).sort((a, b) => Math.abs(a.constituencyNo - m.constituencyNo) - Math.abs(b.constituencyNo - m.constituencyNo)).slice(0, 4);
     const share = [m.votes && m.votes !== "—" ? tr(`${m.votes} votes`, `${m.votes} वोट`) : "", m.voteShare && m.voteShare !== "—" ? `(${m.voteShare})` : ""].filter(Boolean).join(" ");
+    const desc = tr(
+      `${who} (${full}) is the ${role} for ${seat}, ${st}. ${w.replace(/^./, (c) => c.toUpperCase())} in ${year}${share ? ` with ${share}` : ""}.${isMp && m.declaredCases != null ? ` Cases declared: ${m.declaredCases}.` : ""}`,
+      `${who} (${full}) ${seat}, ${st} से ${role} हैं। ${year} में ${w}${share ? `, मिले ${share}` : ""}।${isMp && m.declaredCases != null ? ` घोषित मामले: ${m.declaredCases}।` : ""}`
+    );
     page({
       url: `/neta/${m.id}`,
       title: fit(60, tr(`${who}, ${pt} ${role}, ${seat}: ${w}`, `${who} (${pt}), ${seat} ${role}: ${w}`), tr(`${who}, ${pt} ${role} for ${seat}`, `${who} (${pt}), ${seat} से ${role}`), tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`)),
-      desc: tr(
-        `${who} (${full}) is the ${role} for ${seat}, ${st}. ${w.replace(/^./, (c) => c.toUpperCase())} in ${year}${share ? ` with ${share}` : ""}.${isMp && m.declaredCases != null ? ` Cases declared: ${m.declaredCases}.` : ""}`,
-        `${who} (${full}) ${seat}, ${st} से ${role} हैं। ${year} में ${w}${share ? `, मिले ${share}` : ""}।${isMp && m.declaredCases != null ? ` घोषित मामले: ${m.declaredCases}।` : ""}`
-      ),
+      desc,
+      about: { "@type": "Person", name: who, jobTitle: tr(isMp ? "Member of Parliament, Lok Sabha" : "Member of the Legislative Assembly", role), ...(/^(IND|Independent)$/i.test(m.party) ? {} : { affiliation: { "@type": "PoliticalParty", name: full } }) },
       h1: tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`),
       crumbs: [
         { name: st, url: `/state/${m.stateSlug}` },
         { name: who, url: `/neta/${m.id}` },
       ],
       body:
-        `<table>${row(tr("Seat", "सीट"), `${seat}, ${st}`)}${row(tr("Party", "दल"), full)}${row(tr(`Margin (${year})`, `जीत का अंतर (${year})`), marginCell(m.margin))}` +
-        `${row(tr("Votes", "वोट"), m.votes)}${row(tr("Vote share", "वोट प्रतिशत"), m.voteShare)}${row(tr("Turnout", "मतदान प्रतिशत"), m.turnout)}` +
+        `<p>${esc(desc)}</p><table>${row(tr("Seat", "सीट"), `${seat}, ${st}`)}${row(tr("Party", "दल"), full)}${row(tr(`Margin (${year})`, `जीत का अंतर (${year})`), marginCell(m.margin))}` +
+        `${row(tr("Votes", "वोट"), m.votes)}${row(tr("Vote share", "वोट प्रतिशत"), m.voteShare)}${row(tr("Turnout", "मतदान प्रतिशत"), m.turnout)}${ru ? row(tr("Runner-up", "दूसरे स्थान पर"), `${person(ru.name)} (${party(ru.party)}), ${votesOf(ru.votes)}`) : ""}` +
         (isMp
           ? `${row(tr("Terms", "कितनी बार सांसद"), m.noOfTerms)}${row(tr("Education", "शिक्षा"), tr(m.qualification, extra[1] || m.qualification))}${row(tr("Profession", "पेशा"), tr(m.profession, extra[0] || m.profession))}${row(tr("Cases declared", "घोषित मामले"), m.declaredCases)}`
           : "") +
         `</table>` +
         (m.affidavitUrl ? `<p><a href="${esc(m.affidavitUrl)}" rel="nofollow">${tr("Affidavit summary (source)", "शपथपत्र का सारांश (स्रोत)")}</a></p>` : "") +
-        (m.seatSlug ? `<p><a href="${href(`/seat/${esc(m.seatSlug)}`)}">${tr("Full seat result", "सीट का पूरा नतीजा")}</a></p>` : ""),
+        (m.seatSlug ? `<p><a href="${href(`/seat/${esc(m.seatSlug)}`)}">${tr("Full seat result", "सीट का पूरा नतीजा")}</a></p>` : "") +
+        (near.length
+          ? `<h2>${esc(tr(`More ${role}s from ${st}`, `${st} के दूसरे ${role}`))}</h2><ul>${near.map((x) => `<li>${netaLink(x.seatSlug, person(x.name))} (${esc(party(x.party))}): ${esc(seatName(x.seatSlug, x.seat))}</li>`).join("")}</ul><p><a href="${href(`/state/${m.stateSlug}`)}">${esc(tr(`All seats of ${st}`, `${st} की सभी सीटें`))}</a></p>`
+          : ""),
     });
   };
   for (const m of mps) neta(m, true);
@@ -506,10 +547,13 @@ build("hi");
 // ---------- write ----------
 const outFile = (url) => (url === "/" ? path.join(DIST, "index.html") : path.join(DIST, url.replace(/^\//, "") + ".html"));
 const seen = new Set();
+const written = [];
+const addressOf = (p) => SITE + (p.lang === "hi" ? (p.url === "/" ? "/hi" : `/hi${p.url}`) : p.url);
 for (const p of pages) {
   const url = p.lang === "hi" ? (p.url === "/" ? "/hi" : `/hi${p.url}`) : p.url;
   if (seen.has(url)) continue; // first one wins if an id repeats
   seen.add(url);
+  written.push(p);
   const f = outFile(url);
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(f, render(p));
@@ -521,26 +565,20 @@ fs.writeFileSync(
   render({ lang: "en", checked: CHECKED, url: "/404", title: `Page not found | ${BRAND}`, desc: "This page does not exist. Search for your MP, MLA or sarpanch instead.", h1: "Page not found", body: `<p><a href="/">Go to the home page</a> or <a href="/netas">search for your neta</a>.</p>`, crumbs: [], noindex: true })
 );
 
-// sitemap(s): max 45,000 addresses per file
-const day = UPDATED.slice(0, 10);
-const urls = [...seen].filter((u) => !["/en", "/en/india/sansad-list"].includes(u));
-const chunks = [];
-for (let i = 0; i < urls.length; i += 45000) chunks.push(urls.slice(i, i + 45000));
-const urlset = (list) =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  list.map((u) => `<url><loc>${esc(SITE + (u === "/" ? "/" : u))}</loc><lastmod>${day}</lastmod></url>`).join("\n") +
-  `\n</urlset>\n`;
-if (chunks.length === 1) {
-  fs.writeFileSync(path.join(DIST, "sitemap.xml"), urlset(chunks[0]));
-} else {
-  chunks.forEach((c, i) => fs.writeFileSync(path.join(DIST, `sitemap-${i + 1}.xml`), urlset(c)));
-  fs.writeFileSync(
-    path.join(DIST, "sitemap.xml"),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-      chunks.map((_, i) => `<sitemap><loc>${SITE}/sitemap-${i + 1}.xml</loc><lastmod>${day}</lastmod></sitemap>`).join("\n") +
-      `\n</sitemapindex>\n`
-  );
+// Sitemaps, one per kind of page and language: Search Console then shows which kind Google has picked up.
+// Pages that search engines should skip, or that only repeat another page, are left out.
+const kindOf = (url) =>
+  url.startsWith("/seat/local-") ? "sarpanch" : /^\/(seat\/ls-|neta\/mp-)/.test(url) ? "mps" : url.startsWith("/neta/") ? "mlas" : url.startsWith("/seat/") ? "assembly-seats" : "main";
+const maps = {};
+for (const p of written) if (!p.noindex && !p.canonical) (maps[`sitemap-${kindOf(p.url)}-${p.lang}.xml`] ||= []).push(p);
+const XML = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+const NS = `xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"`;
+const newest = (list) => list.reduce((a, p) => (p.lastmod > a ? p.lastmod : a), "");
+for (const [file, list] of Object.entries(maps)) {
+  if (list.length > 50000) throw new Error(`${file} has ${list.length} addresses; a sitemap may hold 50,000`);
+  fs.writeFileSync(path.join(DIST, file), `${XML}<urlset ${NS}>\n${list.map((p) => `<url><loc>${esc(addressOf(p))}</loc><lastmod>${p.lastmod}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 }
+fs.writeFileSync(path.join(DIST, "sitemap.xml"), `${XML}<sitemapindex ${NS}>\n${Object.entries(maps).map(([file, list]) => `<sitemap><loc>${SITE}/${file}</loc><lastmod>${newest(list)}</lastmod></sitemap>`).join("\n")}\n</sitemapindex>\n`);
 
 // robots.txt: everyone may read the site (Google, Bing, ChatGPT search ...), not the API
 fs.writeFileSync(
@@ -549,4 +587,4 @@ fs.writeFileSync(
 );
 
 const long = pages.filter((p) => (!p.longTitle && p.title.length > 60) || p.desc.length > 155).length;
-console.log(`make-pages: ${seen.size} pages (${pages.filter((p) => p.lang === "hi").length} Hindi), ${urls.length} in sitemap, ${long} over length limits, site ${SITE}`);
+console.log(`make-pages: ${seen.size} pages (${pages.filter((p) => p.lang === "hi").length} Hindi), ${Object.values(maps).reduce((a, l) => a + l.length, 0)} in ${Object.keys(maps).length} sitemaps, ${long} over length limits, site ${SITE}`);

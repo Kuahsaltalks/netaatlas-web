@@ -53,6 +53,10 @@ ErrorDocument 404 /404.html
   <FilesMatch "\.(html|xml|txt|json)$">
     Header set Cache-Control "public, max-age=300"
   </FilesMatch>
+  # raw data stays out of search results; people should find the page that shows it
+  <FilesMatch "\.json$">
+    Header set X-Robots-Tag "noindex"
+  </FilesMatch>
   <Files "health.json">
     Header set Cache-Control "no-store"
   </Files>
