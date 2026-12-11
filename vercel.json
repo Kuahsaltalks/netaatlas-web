@@ -3,6 +3,9 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/:path*", "destination": "https://chunavplus.com/:path*", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/((?!api(?:/|$)|data(?:/|$)|images(?:/|$)|assets(?:/|$)).*)",
