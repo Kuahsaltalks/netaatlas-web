@@ -58,7 +58,7 @@ interface Options {
   fig: HTMLElement;
   /** The dark label above the hand. It is placed here; its words come from onGrab. */
   label: HTMLElement;
-  /** A pull starts. Must put the words into the label before it returns (its width is measured next). */
+  /** A pull starts: light up the party and write the label. React does it a moment later, and the label is measured again then. */
   onGrab: (party: string, seats: number) => void;
   /** The hand lets go. */
   onRelease: () => void;
@@ -69,17 +69,26 @@ export function pullSeats({ svg, fig, label, onGrab, onRelease }: Options) {
   let drag: { el: SVGUseElement; seat: Seat; id: number; touch: boolean; ox: number; oy: number; tx: number; ty: number; k: number } | null = null;
   let press: { el: SVGUseElement; id: number; touch: boolean; x: number; y: number; lx: number; ly: number; timer: number } | null = null;
   let half = 0; // half the label's width
+  let hand: [number, number] = [0, 0]; // where the hand is now
   let frame = 0;
   let last = 0;
   let quietUntil = 0;
 
   // 22 px above a mouse, 64 px above a finger, always inside the chart
   const placeLabel = (x: number, y: number) => {
+    hand = [x, y];
     const r = fig.getBoundingClientRect();
     const top = y - r.top - (drag?.touch ? 64 : 22);
     label.style.left = `${Math.max(half, Math.min(r.width - half, x - r.left))}px`;
     label.style.top = `${Math.max(label.offsetHeight, Math.min(r.height, top))}px`;
   };
+
+  // The new words are there: measure the label now, and move it if it would stick out of the chart. No forced redraw (HP16-C).
+  const measure = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+    half = label.offsetWidth / 2 + 4;
+    if (drag) placeLabel(...hand);
+  });
+  measure?.observe(label);
 
   const grab = (el: SVGUseElement, x: number, y: number, id: number, touch: boolean) => {
     const party = el.dataset.p ?? '';
@@ -257,6 +266,7 @@ export function pullSeats({ svg, fig, label, onGrab, onRelease }: Options) {
     moving: () => drag !== null || live.size > 0,
     stop: () => {
       cancelAnimationFrame(frame);
+      measure?.disconnect();
       if (press) window.clearTimeout(press.timer);
       live.forEach((s, el) => {
         el.setAttribute('x', s.hx.toFixed(4));
