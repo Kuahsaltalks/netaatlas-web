@@ -23,7 +23,7 @@ export const CmCredits: React.FC<{ lang: 'en' | 'hi'; className?: string }> = ({
           <li key={c.slug}>
             {c.n}, {stateName(c.place, lang)}: {c.by}, {c.lic} ·{' '}
             <a href={c.src} target="_blank" rel="noopener noreferrer">
-              Commons
+              {c.site || 'Commons'}
             </a>
           </li>
         ))}

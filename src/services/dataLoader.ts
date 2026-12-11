@@ -434,7 +434,7 @@ export interface HomeSnapshot {
 /** Everything the home page shows, made at build time by scripts/build-home-data.mjs. */
 export const loadHome = () => fetchJson<HomeSnapshot>('/data/home.json');
 
-/** Credit line of a Chief Minister photo: name, state, photographer or source, licence, page on Wikimedia Commons. */
+/** Credit line of a Chief Minister photo: name, state, photographer or source, licence, page of the picture. */
 export interface CmCredit {
   slug: string;
   place: string;
@@ -442,6 +442,8 @@ export interface CmCredit {
   by: string;
   lic: string;
   src: string;
+  /** The website the photo is from, when it is not Wikimedia Commons. */
+  site?: string;
 }
 /** licences: name -> page with the licence text */
 export const loadCmCredits = () => fetchJson<{ licences: Record<string, string>; credits: CmCredit[] }>('/data/cm_credits.json');

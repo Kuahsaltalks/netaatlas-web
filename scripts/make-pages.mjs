@@ -644,7 +644,7 @@ function build(lang) {
     .join("")}</ul>`;
   const hubList = LOCAL.map((L) => `<h2><a href="${href(`/panchayat/${L.s.slug}`)}">${esc(stateNm(L.s.slug, L.s.state))} ${L.s.year}</a></h2><ul>${L.s.districts.map((d) => `<li><a href="${href(`/panchayat/${L.s.slug}/${d.slug}`)}">${esc(distNm(d.name))}</a> (${n(d.n)})</li>`).join("")}</ul>`).join("");
   const creditList = `<h2>${tr("Chief Minister photos", "मुख्यमंत्रियों की फ़ोटो")}</h2><ul>${CM_CREDITS.credits
-    .map((c) => `<li>${esc(c.n)}, ${esc(stateNm(c.slug, c.place))}: ${esc(c.by)}, ${esc(c.lic)} · <a href="${esc(c.src)}" rel="noopener">Commons</a></li>`)
+    .map((c) => `<li>${esc(c.n)}, ${esc(stateNm(c.slug, c.place))}: ${esc(c.by)}, ${esc(c.lic)} · <a href="${esc(c.src)}" rel="noopener">${esc(c.site || "Commons")}</a></li>`)
     .join("")}</ul>`;
   const simple = [
     ["/sansad", tr(`All ${T.mps} sitting Lok Sabha MPs: seat, state, party, age, terms, education, winning margin and court cases as declared by the MP.`, `लोकसभा के सभी ${T.mps} मौजूदा सांसद: सीट, राज्य, दल, उम्र, पढ़ाई, जीत का अंतर और सांसद के अपने हलफ़नामे में बताए केस।`), tr("Lok Sabha MPs", "लोकसभा सांसद"), mpStates + changesHtml("LS", "") + mpList],

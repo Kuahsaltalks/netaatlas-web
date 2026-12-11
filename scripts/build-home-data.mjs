@@ -232,7 +232,7 @@ fs.writeFileSync(path.join(DATA, 'home.json'), JSON.stringify(out));
 // Seat -> profile of its MP, so the search does not have to load the whole MP list
 fs.writeFileSync(path.join(DATA, 'mp_ids.json'), JSON.stringify(Object.fromEntries(sansad.mps.map((m) => [m.seatSlug, m.id]))));
 // The credit line of every Chief Minister photo, for the box under the cards and the Sources page.
-// Only these free licences may be used; a photo under any other licence stops the build.
+// Only these may be used: free licences, and government websites that allow reuse with credit. Anything else stops the build.
 const LICENCES = {
   'GODL-India': 'https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf',
   CC0: 'https://creativecommons.org/publicdomain/zero/1.0/',
@@ -242,12 +242,17 @@ const LICENCES = {
   'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/',
   'CC BY-SA 3.0': 'https://creativecommons.org/licenses/by-sa/3.0/',
   'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
+  'Delhi Govt copyright policy': 'https://delhi.gov.in/page/copyright-policy',
+  'Jharkhand CMO copyright policy': 'https://cm.jharkhand.gov.in/node/125',
+  'Sikkim Govt copyright policy': 'https://sikkim.gov.in/legal-link/copyright',
 };
 const credits = stateList.filter((s) => s.cm).map((s) => {
   const c = chiefMinisters[s.slug];
   if (!LICENCES[c.licence]) throw new Error(`data/chief-ministers.json: ${s.slug} has a photo under "${c.licence}", which is not a licence we may use`);
-  if (!c.credit || !/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.photo)) throw new Error(`data/chief-ministers.json: ${s.slug} needs a credit and the photo's Wikimedia Commons page`);
-  return { slug: s.slug, place: s.name, n: c.name, by: c.credit, lic: c.licence, src: c.photo };
+  // the picture's page: Wikimedia Commons, or the website named in "site"
+  const known = c.site ? c.photo.startsWith(`https://${c.site}/`) : /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(c.photo);
+  if (!c.credit || !known) throw new Error(`data/chief-ministers.json: ${s.slug} needs a credit and the photo's page on Wikimedia Commons (or on the website named in site)`);
+  return { slug: s.slug, place: s.name, n: c.name, by: c.credit, lic: c.licence, src: c.photo, ...(c.site && { site: c.site }) };
 });
 const used = Object.fromEntries(Object.entries(LICENCES).filter(([l]) => credits.some((c) => c.lic === l)));
 fs.writeFileSync(path.join(DATA, 'cm_credits.json'), JSON.stringify({ licences: used, credits }));

@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """Chief Minister photos for the home page state cards (phase 3, HP15).
 
+Only for a state whose Chief Minister changed. The 31 photos of 11 Dec 2026 were cut by hand (phase 4b), with every face the
+same size: this script would cut them differently. A photo from a government website (field "site") is cut by hand too.
+
 Reads data/chief-ministers.json, downloads each photo from its Wikimedia Commons page, checks that the licence
 there is the one we credit, cuts the square around the face and saves our own copy:
 
@@ -56,6 +59,8 @@ def commons(page):
 
 
 def make(slug, cm):
+    if cm.get('site'):
+        raise SystemExit(f'{slug}: this photo is from {cm["site"]}, not from Wikimedia Commons. Cut it by hand: 160 x 160 px, public/img/cm/{slug}.webp')
     url, licence = commons(cm['photo'])
     if licence != cm['licence']:
         raise SystemExit(f'{slug}: Wikimedia Commons says the licence is "{licence}", our file says "{cm["licence"]}". Fix data/chief-ministers.json first.')

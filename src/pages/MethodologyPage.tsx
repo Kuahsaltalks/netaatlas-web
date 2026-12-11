@@ -42,7 +42,7 @@ const COPY = {
     photoEyebrow: 'Photo credits',
     photoTitle: 'Chief Minister photos',
     photoBody:
-      'The photos of the Chief Ministers on the home page come from Wikimedia Commons, under free licences. We keep our own copy of each one, cut to the face and made smaller. Every Chief Minister gets a photo of the same size and style.',
+      'The photos of the Chief Ministers on the home page come from Wikimedia Commons and official government websites, used under their free licences or their rules for reuse with credit. We keep our own copy of each one, cut to the face and made smaller. Every Chief Minister gets a photo of the same size and style.',
     correctionTitle: 'Report a Correction',
     savedTicket: (id: number) => `Saved ticket #${id}`,
     staticNoticeTitle: 'Read-only static deployment',
@@ -87,7 +87,7 @@ const COPY = {
     photoEyebrow: 'फ़ोटो का श्रेय',
     photoTitle: 'मुख्यमंत्रियों की फ़ोटो',
     photoBody:
-      'होम पेज पर मुख्यमंत्रियों की फ़ोटो Wikimedia Commons से हैं और मुफ़्त लाइसेंस के तहत इस्तेमाल की गई हैं। हम हर फ़ोटो की अपनी कॉपी रखते हैं, चेहरे तक काटी हुई और छोटी की हुई। हर मुख्यमंत्री की फ़ोटो एक जैसे आकार और रूप में है।',
+      'होम पेज पर मुख्यमंत्रियों की फ़ोटो Wikimedia Commons और सरकारी वेबसाइटों से हैं, और उनके मुफ़्त लाइसेंस या श्रेय के साथ दोबारा इस्तेमाल के नियमों के तहत इस्तेमाल की गई हैं। हम हर फ़ोटो की अपनी कॉपी रखते हैं, चेहरे तक काटी हुई और छोटी की हुई। हर मुख्यमंत्री की फ़ोटो एक जैसे आकार और रूप में है।',
     correctionTitle: 'डेटा सुधार रिपोर्ट करें',
     savedTicket: (id: number) => `टिकट #${id} सहेजा गया`,
     staticNoticeTitle: 'रीड-ऑनली स्टैटिक डिप्लॉयमेंट',
