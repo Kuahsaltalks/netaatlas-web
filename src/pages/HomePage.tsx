@@ -1,7 +1,6 @@
 // New home page (handoff Part B, tasks B1-B12). Rebuilt from the 8 Dec 2026 prototype as React components.
 // Every number comes from /data/home.json, made at build time by scripts/build-home-data.mjs.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   IconArmchair,
@@ -1153,12 +1152,8 @@ const SEAT = 0.044;
 const GAP = 0.032; // a small walkway between parties, in radians (HP10)
 const TOP = 9;
 
-/**
- * HP16 "Pull the seats": Abhhi asks for a test on a real Android phone and a real iPhone before visitors see it.
- * Until then it only runs at chunavplus.com/?pull=1. Set this to true once both phones are fine.
- */
-const PULL_FOR_EVERYONE = false;
-const pullIsOn = () => !prefersReducedMotion() && (PULL_FOR_EVERYONE || new URLSearchParams(window.location.search).has('pull'));
+/** HP16 "Pull the seats": for everyone, except people who turned motion off (no pull and no hint for them). */
+const pullIsOn = () => !prefersReducedMotion();
 const media = (q: string) => Boolean(window.matchMedia?.(q).matches);
 /** A phone or tablet: worked by finger, not by mouse. */
 const byFinger = () => media('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && !media('(hover: hover)'));
@@ -1296,7 +1291,7 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
       svg,
       fig,
       label,
-      onGrab: (c, n) => flushSync(() => setPulled({ c, n, on: true })),
+      onGrab: (c, n) => setPulled({ c, n, on: true }),
       onRelease: () => {
         setPulled((p) => p && { ...p, on: false });
         setHoverNow(null);
@@ -1417,8 +1412,8 @@ const LokSabhaChairs: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, la
                       width={SEAT}
                       height={SEAT}
                       className={focus && isHit(s.c) ? 'hit' : undefined}
+                      // no onMouseEnter here: the mouse crosses a new seat almost every frame, and each party change redraws hundreds of seats
                       style={{ ...(v ? {} : { color: colour, fill: colour }), ['--d' as string]: `${s.d}ms` }}
-                      onMouseEnter={() => !pin && setHover(groupOf(s.c))}
                     />
                   );
                 })}
