@@ -135,7 +135,7 @@ export const NextVote: React.FC<{ c: SeatContext; stateSlug: string }> = ({ c, s
 };
 
 /** One question under the other, always open: people can read them all, and so can a search engine. */
-export const Questions: React.FC<{ list: Question[]; title: string; rollTo?: string }> = ({ list, title, rollTo }) => (
+export const Questions: React.FC<{ list: Question[]; title?: string; rollTo?: string }> = ({ list, title = T[PAGE_LANG].qa, rollTo }) => (
   <section className="sec qas" id="questions">
     <h2>{title}</h2>
     <div className="qag">
@@ -165,7 +165,7 @@ export const SeatWords: React.FC<{ c: SeatContext; stateSlug: string }> = ({ c, 
         <h2>{t.plain}</h2>
         <p>{plainLines(c, (code) => partyShort(code, c.lang)).join(' ')}</p>
       </section>
-      <Questions list={seatQuestions(c, (code) => partyShort(code, c.lang))} title={t.qa} rollTo={`/voter-list/${stateSlug}`} />
+      <Questions list={seatQuestions(c, (code) => partyShort(code, c.lang))} rollTo={`/voter-list/${stateSlug}`} />
     </>
   );
 };

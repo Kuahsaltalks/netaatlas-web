@@ -1,6 +1,7 @@
 // Addresses and sentences used twice: by the app (what people see) and by scripts/make-pages.mjs (the page files that
 // Google, Bing and AI read). One source, so both always say the same. Plain JavaScript on purpose: the page maker runs it too.
 // Types: words27.d.ts. Facts about the 2027 elections: public/data/elections-2027.json; who sits today: who_sits_today.json.
+import { resultQuestions } from './questions.js';
 import { resultTitle, seat2027Title } from './titles.js';
 
 /* ---------------- one permanent address for every assembly seat ---------------- */
@@ -294,13 +295,9 @@ export function seatQuestions(c, partyOf) {
         ? { q: `2027 में ${place} से कौन-कौन उम्मीदवार हैं?`, a: v.named.length ? `अब तक: ${namedText(v.named, lang, partyOf)}। बाकी पार्टियों के नाम आते ही जोड़े जाएँगे।` : `अभी किसी पार्टी का नाम हमारे रिकॉर्ड में नहीं है।${r.people ? ` ${r.year} में यहाँ ${r.people} उम्मीदवार थे।` : ''}` }
         : { q: `Who are the candidates in ${place} for 2027?`, a: v.named.length ? `So far: ${namedText(v.named, lang, partyOf)}. Names from other parties are added when they are published.` : `No party’s candidate is in our record yet.${r.people ? ` In ${r.year}, ${r.people} ${one(r.people, 'person', 'people')} stood here.` : ''}` }
     );
-  } else if (!r.unopposed && r.ru) {
-    qa.push(
-      hi
-        ? { q: `${place} में जीत का अंतर कितना था?`, a: `${num(r.margin)} वोट: ${r.name} को ${num(r.votes)} और ${r.ru.name} (${r.ru.party}) को ${num(r.ru.votes)}।` }
-        : { q: `By how many votes did ${r.name} win?`, a: `By ${num(r.margin)}: ${num(r.votes)} votes against ${num(r.ru.votes)} for ${r.ru.name} (${r.ru.party}).` }
-    );
   }
+  // who won, how many votes, how many people voted (P4-5)
+  qa.push(...resultQuestions({ lang, place, year: r.year, bye: r.bye, unopposed: r.unopposed, who: r.name, f: r.f, party: r.partyName, votes: r.votes, share: r.voteShare, margin: r.margin, ru: r.ru && { ...r.ru, party: r.ru.partyName }, cast: r.cast, voters: r.voters }));
   if (r.voters) {
     const then = v ? (v.roll.final > today ? (hi ? ` नई फ़ाइनल सूची ${d(v.roll.final)} को आएगी।` : ` The new final list comes out on ${d(v.roll.final)}.`) : hi ? ` नई फ़ाइनल सूची ${d(v.roll.final)} को आई।` : ` The new final list came out on ${d(v.roll.final)}.`) : '';
     qa.push(

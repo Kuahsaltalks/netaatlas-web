@@ -487,6 +487,9 @@ html[lang='hi'] .ip .sban { line-height: 1.65; }
 .ip h1 .vs { font-size: 0.46em; letter-spacing: -0.015em; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
 .ip .tag.v27 { border-color: #fdba74; color: #fed7aa; min-height: 32px; }
 .ip .tag.v27:hover { background: rgba(253, 186, 116, 0.16); }
+/* P4-5 won by less than 2 of every 100 votes */
+.ip .tag.hot { border-color: #fdba74; background: #fff7ed; color: #9a3412; font-weight: 700; }
+.ip .tag.hot svg { opacity: 1; fill: currentColor; }
 .ip .hsub { max-width: 46em; margin: 14px 0 0; font-size: 17px; line-height: 1.6; color: #e2e8f0; }
 html[lang='hi'] .ip .hsub { line-height: 1.75; }
 

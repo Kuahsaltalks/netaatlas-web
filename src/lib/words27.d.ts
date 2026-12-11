@@ -95,15 +95,21 @@ export interface SeatResult {
   f: boolean;
   party: string;
   partyFull: string;
+  /** for a sentence; "" for a code nobody understands */
+  partyName: string;
   votes: number | null;
   margin: number | null;
+  /** margin in percent of the votes cast */
   share: number | null;
+  /** the winner's share of the votes cast, in percent */
+  voteShare: number | null;
+  cast: number | null;
   voters: number | null;
   turnout: number | null;
   avg: number | null;
   people: number | null;
   lost: number | null;
-  ru: { name: string; f: boolean; party: string; votes: number } | null;
+  ru: { name: string; f: boolean; party: string; partyName: string; votes: number } | null;
 }
 export interface SeatContext {
   lang: Lang;

@@ -5,7 +5,7 @@ import { partyFullName, partyShort } from '../data/party';
 import { stateName } from '../data/stateNamesHi';
 import type { RealSeatRecord } from '../services/dataLoader';
 import type { Language } from './lang';
-import { isNota, rankCandidates, resultsOfSeat, toNum } from './seats';
+import { isNota, partyInWords, rankCandidates, resultsOfSeat, toNum } from './seats';
 import { changeOf, depositsLost, tidyPlace, voteOf, type Facts27, type SeatContext } from './words27';
 
 /** Today in India, "2026-12-11". */
@@ -55,15 +55,18 @@ export function seatContext(r: RealSeatRecord, seats: RealSeatRecord[], file: Fa
       f: fem(w.sex),
       party: short(w.party),
       partyFull: lang === 'hi' ? short(w.party) : partyFullName(w.party),
+      partyName: partyInWords(w.party, lang),
       votes: w.votesNum,
       margin,
       share: margin !== null && cast ? (margin / cast) * 100 : null,
+      voteShare: w.share ?? (cast && w.votesNum ? (w.votesNum / cast) * 100 : null),
+      cast,
       voters,
       turnout: cast && voters && cast <= voters ? (cast / voters) * 100 : null,
       avg: r.isByElection ? null : stateTurnout(seats, r.year),
       people: unopposed ? null : real.length,
       lost: depositsLost(r.candidates.map((k) => ({ votes: k.votesNum, won: k.isWinner, nota: isNota(k) }))),
-      ru: !unopposed && second && second.votesNum !== null ? { name: second.name, f: fem(second.sex), party: short(second.party), votes: second.votesNum } : null,
+      ru: !unopposed && second && second.votesNum !== null ? { name: second.name, f: fem(second.sex), party: short(second.party), partyName: partyInWords(second.party, lang), votes: second.votesNum } : null,
     },
     change: changeOf(file, r.slug, r.year, r.isByElection),
     gen: r.isByElection && general !== r ? { year: general.year, name: gw.name, f: fem(gw.sex), party: short(gw.party) } : null,

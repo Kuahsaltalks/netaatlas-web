@@ -13,11 +13,13 @@ import {
   IconWoman,
 } from '@tabler/icons-react';
 import { Crumbs, PageMessage, ShareRow, SourceLine, useGo, usePageTitle } from '../components/InnerParts';
+import { Questions } from '../components/SeatExtras';
 import { useApp } from '../context/AppContext';
 import { districtName } from '../data/localNamesHi';
 import { ELECTION, marginLine, seatFor, seatRule } from '../data/localWords';
 import { stateName } from '../data/stateNamesHi';
 import { initials, num, pageUrl } from '../lib/seats';
+import { CLOSE_FIGHT, closeFight, resultQuestions } from '../lib/questions';
 import { villageTitle } from '../lib/titles';
 import { safeHttpUrl } from '../services/dataLoader';
 import { CLOSE, LOCAL_SORTS, findLocalResult, type LocalResult } from '../services/panchayat';
@@ -237,6 +239,21 @@ export const LocalSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
   const pdf = safeHttpUrl(r.pdf, true);
   const p = r.previous;
   const prevPdf = p ? safeHttpUrl(p.pdf, true) : null;
+  const said = {
+    lang,
+    place: r.gp,
+    year: summary.year,
+    village: true,
+    unopposed: r.flag === 1,
+    who: r.winner,
+    party: '',
+    votes: r.flag === 1 ? null : r.votes,
+    share: r.votes !== null && r.valid ? (r.votes / r.valid) * 100 : null,
+    margin: r.margin,
+    ru: r.flag !== 1 && r.margin !== null && r.runnerUp ? { name: r.runnerUp, party: '' } : null,
+    cast: bad('pe') ? null : r.polled,
+    voters: r.electors,
+  };
 
   return (
     <div className={`ip ${go ? 'go' : ''}`}>
@@ -253,6 +270,14 @@ export const LocalSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
           />
           <p className="kick">{t.kick(r.block, dN)}</p>
           <h1>{r.gp}</h1>
+          {closeFight(said) && (
+            <div className="tags">
+              <span className="tag hot" title={CLOSE_FIGHT[lang].tip}>
+                <IconBolt size={16} aria-hidden="true" />
+                {CLOSE_FIGHT[lang].tag}
+              </span>
+            </div>
+          )}
         </div>
       </section>
 
@@ -419,6 +444,8 @@ export const LocalSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
             </Link>
           </div>
         </section>
+
+        <Questions list={resultQuestions(said)} />
 
         <div style={{ marginTop: 28 }}>
           <SourceLine name={E.source[lang]} href={E.href} checked={lang === 'hi' ? summary.checked.replace('Dec', 'दिसंबर') : summary.checked} />

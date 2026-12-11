@@ -89,6 +89,12 @@ export function partyLine(code: string, lang: Language = PAGE_LANG): { main: str
   return { main: full, unknown: full === c && !/[a-z]/.test(c) };
 }
 
+/** The party in a sentence: "Bharatiya Janata Party", "भाजपा"; "" for a code nobody understands. */
+export const partyInWords = (code: string, lang: Language = PAGE_LANG): string => {
+  const p = partyLine(code, lang);
+  return p.unknown ? '' : p.main;
+};
+
 /** "Verified 03 Dec 2026" -> "3 Dec 2026" (Hindi pages get the Hindi date from the data loader). */
 export const checkedDate = (v: string) =>
   String(v || '')

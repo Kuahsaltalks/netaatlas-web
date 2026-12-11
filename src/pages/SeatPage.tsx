@@ -6,6 +6,7 @@ import {
   IconArrowAutofitWidth,
   IconArrowLeft,
   IconArrowRight,
+  IconBolt,
   IconBriefcase,
   IconBuildingBank,
   IconCake,
@@ -24,7 +25,7 @@ import {
 } from '@tabler/icons-react';
 import { PartySymbol } from '../components/PartyBadge';
 import { CaseRow, Crumbs, PageMessage, ShareRow, SourceLine, TenPeople, useGo, usePageTitle } from '../components/InnerParts';
-import { NextVote, OldResult, SeatWords } from '../components/SeatExtras';
+import { NextVote, OldResult, Questions, SeatWords } from '../components/SeatExtras';
 import { SeatBanner } from '../components/WhoSits';
 import { useApp } from '../context/AppContext';
 import { partyColour, partyShort } from '../data/party';
@@ -36,6 +37,7 @@ import {
   latestPerSeat,
   num,
   pageUrl,
+  partyInWords,
   partyLine,
   pct1,
   rankCandidates,
@@ -47,6 +49,7 @@ import {
   toNum,
 } from '../lib/seats';
 import { seatContext } from '../lib/seatContext';
+import { CLOSE_FIGHT, closeFight, resultQuestions } from '../lib/questions';
 import { resultTitle } from '../lib/titles';
 import type { Sits } from '../lib/whosits';
 import { OLD_MAP, changeOf, seatHead, type Facts27 } from '../lib/words27';
@@ -473,6 +476,12 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
                 {t.v27}
               </a>
             )}
+            {closeFight({ margin, cast: v.cast, ru }) && (
+              <span className="tag hot" title={CLOSE_FIGHT[lang].tip}>
+                <IconBolt size={16} aria-hidden="true" />
+                {CLOSE_FIGHT[lang].tag}
+              </span>
+            )}
           </div>
           {change && <SeatBanner change={change} />}
         </div>
@@ -769,7 +778,28 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
         </div>
 
         {ctx && [...same].reverse().map((x) => <OldResult key={x.slug} r={x} lang={lang} />)}
-        {ctx && <SeatWords c={ctx} stateSlug={r.stateSlug} />}
+        {ctx ? (
+          <SeatWords c={ctx} stateSlug={r.stateSlug} />
+        ) : (
+          <Questions
+            list={resultQuestions({
+              lang,
+              place,
+              year: r.year,
+              bye: r.isByElection,
+              unopposed: unop,
+              who: w.name,
+              f: fem(w),
+              party: partyInWords(w.party, lang),
+              votes: w.votesNum,
+              share: w.share,
+              margin,
+              ru: !unop && ru && ru.votesNum !== null ? { name: ru.name, f: fem(ru), party: partyInWords(ru.party, lang) } : null,
+              cast: v.cast,
+              voters: v.voters,
+            })}
+          />
+        )}
 
         {/* S11 */}
         <section className="more">

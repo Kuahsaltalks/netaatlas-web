@@ -14,6 +14,7 @@ import path from "node:path";
 import { ASSEMBLY_STATES, OLD_MAP, SPELLING, VOTING_2027, changeLines, changeOf, dateText, depositsLost, emptyLine, namedIn, nextLines, numbersIn, partyTrail, plainLines, seatHead, seatPath, seatQuestions, tidyPlace, voteOf } from "../src/lib/words27.js";
 import { ROLL_LINKS, electionHead, electionLines, electionQuestions, electionTable, houseToday, phaseDistricts, rollHead, rollIndexHead, rollSections, todayNote } from "../src/lib/pages27.js";
 import { BOX, bold, changeCounts, changeSentence, changesOf, checkedNote, seatBanner, seatWord, srcLabel } from "../src/lib/whosits.js";
+import { CLOSE_FIGHT, closeFight, resultQuestions } from "../src/lib/questions.js";
 import { MAX_TITLE, mlaListTitle, mpListTitle, netaTitle, pageTitle, panchayatTitle, resultTitle, stateTitle, villageTitle } from "../src/lib/titles.js";
 import { aboutDocs } from "../src/data/aboutDocs.js";
 
@@ -104,6 +105,14 @@ const party = (code) => (hi() ? PARTY_HI[ALIAS[code] || code] || code : OWN_WORD
 const PARTY_FULL = { ...JSON.parse(fs.readFileSync("src/data/party/party_full_names.json", "utf8")).names, ...Object.fromEntries(JSON.parse(fs.readFileSync("src/data/party/party_symbols.json", "utf8")).parties.map((p) => [p.code, p.name])) };
 const partyFull = (code) => PARTY_FULL[ALIAS[code] || code] || ALIAS[code] || code;
 const partyWord = (code) => (code === "IND" ? tr("Independent", "निर्दलीय") : !hi() && /^(YGATLSIP|APNDLK)$/.test(code) ? partyFull(code) : party(code));
+/** The party in a sentence, as partyInWords() in src/lib/seats.ts: "" for a code nobody understands. */
+const partyInWords = (code) => {
+  const c = ALIAS[code] || code;
+  if (c === "IND") return partyWord(c);
+  const [short, full] = [partyWord(c), partyFull(c)];
+  if (hi() && short !== c) return short;
+  return full !== c || /[a-z]/.test(c) ? full : "";
+};
 const MONTHS = { Jan: "जनवरी", Feb: "फ़रवरी", Mar: "मार्च", Apr: "अप्रैल", May: "मई", Jun: "जून", Jul: "जुलाई", Aug: "अगस्त", Sep: "सितंबर", Oct: "अक्टूबर", Nov: "नवंबर", Dec: "दिसंबर" };
 const checked = () => (hi() ? CHECKED.replace(/^Verified\s*/i, "जाँचा गया: ").replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m) : CHECKED);
 const source = (name) => (!hi() || !name ? name : /State Election Commission/i.test(name) ? "राज्य चुनाव आयोग का आधिकारिक नतीजा" : /ECI|Election Commission/i.test(name) ? "भारत निर्वाचन आयोग का आधिकारिक नतीजा" : name);
@@ -129,10 +138,10 @@ const stateBySlug = Object.fromEntries(states.map((s) => [s.stateSlug, s]));
 // ---------- one page = head tags + readable body ----------
 const pages = [];
 // Titles come from src/lib/titles.js: 60 characters or fewer, the same in the app.
-function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, checkedOn, about, changed }) {
+function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, checkedOn, about, changed, faq }) {
   // changed: the day the page itself last got new facts, when that is later than the last data refresh
   const mod = (checkedOn ? new Date(`${checkedOn} UTC`).toISOString() : UPDATED).slice(0, 10);
-  pages.push({ lang: LANG, about, lastmod: changed && changed > mod ? changed : mod, checked: checkedOn ? tr(`Verified ${checkedOn}`, `जाँचा गया: ${checkedOn.replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m)}`) : checked(), url, title: flat(title), desc: cut(flat(desc), 155), h1: flat(h1), body: flat(body), crumbs, noindex, canonical });
+  pages.push({ lang: LANG, about, lastmod: changed && changed > mod ? changed : mod, checked: checkedOn ? tr(`Verified ${checkedOn}`, `जाँचा गया: ${checkedOn.replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m)}`) : checked(), url, title: flat(title), desc: cut(flat(desc), 155), h1: flat(h1), body: flat(body), crumbs, noindex, canonical, faq });
 }
 
 function headTags(p) {
@@ -170,6 +179,8 @@ function headTags(p) {
       })),
     });
   }
+  // the questions printed on the page (P4-5)
+  if (p.faq?.length) graph.push({ "@type": "FAQPage", mainEntity: p.faq.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })) });
   const ld = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
   return [
     `<title>${esc(p.title)}</title>`,
@@ -402,15 +413,18 @@ function seatCtx(rs) {
       f: isF(w),
       party: partyWord(w.party),
       partyFull: hi() ? partyWord(w.party) : partyFull(w.party),
+      partyName: partyInWords(w.party),
       votes: w.votesNum,
       margin,
       share: margin !== null && cast ? (margin / cast) * 100 : null,
+      voteShare: w.share ?? (cast && w.votesNum ? (w.votesNum / cast) * 100 : null),
+      cast,
       voters,
       turnout: cast && voters && cast <= voters ? (cast / voters) * 100 : null,
       avg: isBye(r) ? null : stateTurnout(st, r.year),
       people: unopposed ? null : real.length,
       lost: depositsLost((r.candidates || []).map((k) => ({ votes: k.votesNum, won: k.isWinner, nota: isNota(k) }))),
-      ru: !unopposed && second && second.votesNum != null ? { name: person(second.name), f: isF(second), party: partyWord(second.party), votes: second.votesNum } : null,
+      ru: !unopposed && second && second.votesNum != null ? { name: person(second.name), f: isF(second), party: partyWord(second.party), partyName: partyInWords(second.party), votes: second.votesNum } : null,
     },
     change: changeOf(F27, r.slug, r.year, isBye(r)),
     gen: isBye(r) && general !== r ? { year: general.year, name: person(gw.name), f: isF(gw), party: partyWord(gw.party) } : null,
@@ -439,6 +453,9 @@ const bannerHtml = (change) => {
   return b ? `<p>${rich(b.text)}</p>` : "";
 };
 const faq = (title, list, rollTo) => `<h2>${title}</h2>${list.map((x) => `<h3>${esc(x.q)}</h3><p>${esc(x.a)}${x.list && rollTo ? ` <a href="${href(rollTo)}">${tr("Step by step", "पूरा तरीका")}</a>` : ""}</p>`).join("")}`;
+const QA = () => tr("Questions people ask", "लोग ये भी पूछते हैं");
+/** "Close fight": won by less than 2 of every 100 votes (P4-5). */
+const closeNote = (x) => (closeFight(x) ? ` ${CLOSE_FIGHT[LANG].tag}: ${tr(CLOSE_FIGHT.en.tip[0].toLowerCase() + CLOSE_FIGHT.en.tip.slice(1), CLOSE_FIGHT.hi.tip)}${tr(".", "।")}` : "");
 const resultName = (r) => tr(`${r.year} ${isBye(r) ? "by-election" : "general election"}`, `${r.year} ${isBye(r) ? "उपचुनाव" : "आम चुनाव"}`);
 
 function seatPage(rs) {
@@ -453,21 +470,23 @@ function seatPage(rs) {
   const name = (x) => tidyPlace(seatName(x[0].slug, x[0].title));
   const nextT = c.vote ? tr("Next election: 2027", "अगला चुनाव: 2027") : tr("Next election", "अगला चुनाव");
   const short = c.vote?.short;
+  const qa = seatQuestions(c, partyWord);
   return {
     url,
     title: h.title,
     desc: h.desc,
     h1: h.h1,
     changed: F27.checked,
+    faq: qa,
     crumbs: [{ name: c.st, url: `/state/${st}` }, { name: c.place, url }],
     body:
       bannerHtml(c.change) +
-      `<p><strong>${c.change.empty ? tr("Last result", "पिछला नतीजा") : tr("MLA today", "मौजूदा विधायक")}: ${netaLink(r.slug, c.res.name)} (${esc(partyTrail(c.res.party, c.change.moved, LANG, partyWord))})</strong>, ${esc(wonBy(r.margin, c.res.f ? "F" : "M"))}, ${esc(resultName(r))}.</p>` +
+      `<p><strong>${c.change.empty ? tr("Last result", "पिछला नतीजा") : tr("MLA today", "मौजूदा विधायक")}: ${netaLink(r.slug, c.res.name)} (${esc(partyTrail(c.res.party, c.change.moved, LANG, partyWord))})</strong>, ${esc(wonBy(r.margin, c.res.f ? "F" : "M"))}, ${esc(resultName(r))}.${closeNote(c.res)}</p>` +
       `<h2>${nextT}</h2>${ps(nextLines(c, partyWord))}` +
       (c.vote ? `<p><a href="${href(`/elections/${st}-2027`)}">${esc(tr(`All about the ${short} election 2027`, `${short} चुनाव 2027 की पूरी जानकारी`))}</a> · <a href="${href(`/voter-list/${st}`)}">${esc(tr(`${short} voter list 2027`, `${short} वोटर लिस्ट 2027`))}</a></p>` : "") +
       `<h2>${tr("This seat in plain words", "यह सीट, आसान शब्दों में")}</h2><p>${esc(plainLines(c, partyWord).join(" "))}</p>` +
       [...rs].reverse().map((x) => resultTable(x)).join("") +
-      faq(tr("Questions people ask", "लोग ये भी पूछते हैं"), seatQuestions(c, partyWord), `/voter-list/${st}`) +
+      faq(QA(), qa, `/voter-list/${st}`) +
       `<h2>${tr("Seats nearby", "पास की सीटें")}</h2><ul>${near.map((x) => `<li><a href="${href(seatPath(x[0].slug))}">${esc(name(x))}</a></li>`).join("")}</ul>` +
       `<p><a href="${href(`/vidhayak/${st}`)}">${esc(tr(`All MLAs of ${c.st}`, `${c.st} के सभी विधायक`))}</a> · <a href="${href(`/state/${st}`)}">${esc(tr(`All results of ${c.st}`, `${c.st} के सभी नतीजे`))}</a></p>`,
   };
@@ -532,7 +551,7 @@ function electionPage(st) {
       (phases.length ? `<h2>${tr("Which day did your district vote last time?", "पिछली बार आपके ज़िले में किस दिन वोट पड़े थे?")}</h2><table>${phases.map((p) => `<tr><th>${dateText(p.date, LANG)}</th><td>${esc(p.districts.join(", "))}</td></tr>`).join("")}</table>` : "") +
       `<h2>${esc(tr(`All ${c.house} seats, district by district`, `सभी ${c.house} सीटें, ज़िले के हिसाब से`))}</h2>` +
       s.districts.map((d) => `<h3>${esc(tr(d.name, d.hi))}</h3><ul>${numbersIn(d.seats).map((n) => byNo.get(n)).filter(Boolean).map((r) => { const ch = changeOf(F27, r.slug, r.year, isBye(r)); return `<li>${r.constituencyNo}. ${seatA(r)}: ${esc(person(ranked(r).real[0].name))} (${esc(partyTrail(partyWord(ranked(r).real[0].party), ch.moved, LANG, partyWord))})${ch.empty ? tr(", seat vacant", ", सीट खाली") : ""}</li>`; }).join("")}</ul>`).join("") +
-      faq(tr("Questions people ask", "लोग ये भी पूछते हैं"), electionQuestions(c), `/voter-list/${st}`) +
+      faq(QA(), electionQuestions(c), `/voter-list/${st}`) +
       `<h2>${tr("Also voting in early 2027", "2027 की शुरुआत में यहाँ भी चुनाव हैं")}</h2><ul>${VOTING_2027.filter((x) => x !== st).map((x) => `<li><a href="${href(`/elections/${x}-2027`)}">${esc(tr(`${F27.states[x].short} election 2027`, `${F27.states[x].shortHi} चुनाव 2027`))}</a></li>`).join("")}</ul>` +
       `<p><a href="${href(`/state/${st}`)}">${esc(tr(`All results of ${c.st}`, `${c.st} के सभी नतीजे`))}</a> · <a href="${href(`/vidhayak/${st}`)}">${esc(tr(`${c.st} MLA list`, `${c.st} विधायक लिस्ट`))}</a> · ${outside(F27.termsSource, tr("Election Commission: terms of the houses", "चुनाव आयोग: सदनों का कार्यकाल"))}</p>` +
       newsLine([F27.expected.source, ...s.news]),
@@ -759,7 +778,8 @@ function build(lang) {
   for (const x of seats) {
     if (x.level === "Panchayat") continue; // sarpanch results have their own pages below
     if (x.level === "Assembly" && !OLD_MAP.has(x.slug)) continue; // assembly seats have one permanent page each, above
-    const ex = seatExtra(fullSeat(x.stateSlug, x.slug));
+    const full = fullSeat(x.stateSlug, x.slug);
+    const ex = seatExtra(full);
     const st = stateNm(x.stateSlug, stateBySlug[x.stateSlug]?.state || x.state);
     const lv = levelName(x.level);
     const place = seatName(x.slug, x.title).replace(/\s*[–—-]\s*Sarpanch$/i, "");
@@ -768,8 +788,18 @@ function build(lang) {
     const w = wonBy(x.margin, ex.sex);
     const bye = x.slug.includes("-bye-");
     const bare = place.replace(/\s*\((SC|ST|BL|एससी|एसटी|बीएल)\)$/, "");
+    const [first, second] = ranked(full).real;
+    const said = {
+      lang, place: bare, year: x.year, bye, unopposed: full.status === "unopposed", who, f: isF(first), party: partyInWords(x.party), votes: first.votesNum,
+      cast: toNum(full.totalVotes), voters: toNum(full.electors),
+      share: first.share ?? null,
+      margin: full.status === "unopposed" ? null : (full.marginNum ?? (first.votesNum != null && second?.votesNum != null ? first.votesNum - second.votesNum : null)),
+      ru: full.status !== "unopposed" && second && second.votesNum != null ? { name: person(second.name), f: isF(second), party: partyInWords(second.party) } : null,
+    };
+    const qa = resultQuestions(said);
     page({
       url: `/seat/${x.slug}`,
+      faq: qa,
       title: resultTitle({ lang, place: bare, house: x.level === "Lok Sabha" ? "LS" : "AS", year: x.year, bye, who, f: isFemale(ex.sex), party: partyWord(x.party), margin: numberOf(x.margin), unopposed: /unopposed/i.test(String(x.margin)) }),
       desc: tr(
         `${place} (${st}) ${lv} ${x.year} result: ${who} of ${pt} ${w}. ${ex.desc || `Seat no. ${x.no}.`} Official source linked.`,
@@ -783,12 +813,12 @@ function build(lang) {
       body:
         (x.level === "Lok Sabha" ? bannerHtml(changeOf(F27, x.slug, x.year, bye)) : "") +
         tr(
-          `<p>${esc(place)}, ${esc(x.year)}: <strong>${esc(who)}</strong> (${esc(pt)}) <strong>${esc(w)}</strong>.</p>`,
-          `<p>${esc(place)} सीट पर ${esc(x.year)} में <strong>${esc(who)}</strong> (${esc(pt)}) <strong>${esc(w)}</strong>।</p>`
+          `<p>${esc(place)}, ${esc(x.year)}: <strong>${esc(who)}</strong> (${esc(pt)}) <strong>${esc(w)}</strong>.${closeNote(said)}</p>`,
+          `<p>${esc(place)} सीट पर ${esc(x.year)} में <strong>${esc(who)}</strong> (${esc(pt)}) <strong>${esc(w)}</strong>।${closeNote(said)}</p>`
         ) +
         `<table><tr><th>${tr("Seat", "सीट")}</th><td>${esc(place)} (${tr("no.", "नंबर")} ${esc(x.no)})</td></tr><tr><th>${tr("State", "राज्य")}</th><td><a href="${href(`/state/${x.stateSlug}`)}">${esc(st)}</a></td></tr>` +
         `<tr><th>${tr("House", "सदन")}</th><td>${esc(lv)}</td></tr><tr><th>${tr("Year", "साल")}</th><td>${esc(x.year)}</td></tr><tr><th>${tr("Winner", "विजेता")}</th><td>${netaLink(x.slug, who)}</td></tr>` +
-        `<tr><th>${tr("Party", "दल")}</th><td>${esc(pt)}</td></tr><tr><th>${tr("Margin", "जीत का अंतर")}</th><td>${esc(marginCell(x.margin))}</td></tr>${ex.rows}</table>${ex.more}`,
+        `<tr><th>${tr("Party", "दल")}</th><td>${esc(pt)}</td></tr><tr><th>${tr("Margin", "जीत का अंतर")}</th><td>${esc(marginCell(x.margin))}</td></tr>${ex.rows}</table>${ex.more}${faq(QA(), qa)}`,
     });
   }
 
@@ -844,8 +874,15 @@ function build(lang) {
       const i = near.indexOf(r);
       const next = [...near.slice(i + 1), ...near.slice(0, i)].slice(0, 6);
       const p = r.prev;
+      const said = {
+        lang, place: r.gp, year: s.year, village: true, unopposed: Boolean(r.uo), who: r.win, party: "", votes: r.uo || r.v == null ? null : r.v,
+        share: r.v != null && r.val ? (r.v / r.val) * 100 : null, margin: localMargin(r) ?? null, ru: !r.uo && r.ru && localMargin(r) !== undefined ? { name: r.ru, party: "" } : null,
+        cast: bad.includes("pe") ? null : (r.pol ?? null), voters: r.el ?? null,
+      };
+      const qa = resultQuestions(said);
       page({
         url: `/seat/${r.slug}`,
+        faq: qa,
         checkedOn: s.checked,
         title: villageTitle({ lang, gp: r.gp, year: s.year, who: r.win, margin: localMargin(r) ?? null, unopposed: localMargin(r) === null }),
         desc: tr(
@@ -855,7 +892,7 @@ function build(lang) {
         h1: tr(`${r.gp} sarpanch result ${s.year}`, `${r.gp} सरपंच चुनाव ${s.year} का नतीजा`),
         crumbs: [top, { name: st, url: `/panchayat/${s.slug}` }, { name: dn, url: `/panchayat/${s.slug}/${r.d.slug}` }, { name: r.gp, url: `/seat/${r.slug}` }],
         body:
-          `<p><strong>${esc(r.win)}</strong> ${esc(won)}.</p><table>` +
+          `<p><strong>${esc(r.win)}</strong> ${esc(won)}.${closeNote(said)}</p><table>` +
           row(tr("Winner", "विजेता"), r.win) +
           (r.v != null ? row(tr("Winner's votes", "विजेता के वोट"), n(r.v)) : "") +
           row(tr("Runner-up", "दूसरे स्थान पर"), r.ru) +
@@ -867,7 +904,8 @@ function build(lang) {
           row(tr("Source", "स्रोत"), tr("State Election Commission, Rajasthan", "राज्य निर्वाचन आयोग, राजस्थान")) +
           `</table>` +
           (p ? `<p>${tr("Previous result", "पिछला नतीजा")} (${p.y}): ${esc(p.win)}${p.mg ? tr(`, won by ${n(p.mg)} votes`, `, ${n(p.mg)} वोट से जीत`) : ""}</p>` : "") +
-          (next.length ? `<h2>${esc(tr(`Other gram panchayats in ${r.bl} block`, `${r.bl} ब्लॉक की दूसरी ग्राम पंचायतें`))}</h2><ul>${next.map(li).join("")}</ul>` : ""),
+          (next.length ? `<h2>${esc(tr(`Other gram panchayats in ${r.bl} block`, `${r.bl} ब्लॉक की दूसरी ग्राम पंचायतें`))}</h2><ul>${next.map(li).join("")}</ul>` : "") +
+          faq(QA(), qa),
       });
     }
   }
