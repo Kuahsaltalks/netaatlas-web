@@ -1121,13 +1121,13 @@ export const VillagesPage: React.FC = () => {
         <div className="pt-2.5 border-t border-[#E5DFD3] flex items-center justify-between gap-2 text-xs">
           <Link
             to={seatTarget}
-            className="font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+            className="inline-flex items-center min-h-[44px] font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
           >
             {c.viewSeatTally}
           </Link>
           <Link
             to={`/neta/${leader.id}`}
-            className="font-semibold text-[#526176] hover:text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+            className="inline-flex items-center min-h-[44px] font-semibold text-[#526176] hover:text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
           >
             {leader.house === 'Lok Sabha' ? c.viewMpProfile : c.viewMlaProfile}
           </Link>
@@ -1190,7 +1190,7 @@ export const VillagesPage: React.FC = () => {
       <div className="pt-2 border-t border-[#E5DFD3] flex justify-between items-center text-xs">
         <Link
           to={seatPath(seat.slug)}
-          className="font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+          className="inline-flex items-center min-h-[44px] font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
         >
           {c.viewSeatTally}
         </Link>
@@ -1380,7 +1380,7 @@ export const VillagesPage: React.FC = () => {
               aria-label={c.stateLabel}
               value={stateFilter}
               onChange={(e) => setStateFilter(e.target.value)}
-              className="md:w-56 px-3 py-2.5 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] text-xs sm:text-sm font-semibold text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
+              className="md:w-56 min-h-[44px] px-3 py-2.5 rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] text-xs sm:text-sm font-semibold text-[#13233A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] focus:border-[#C8501F]"
             >
               <option value="">{c.allStatesOption}</option>
               {states.map((st) => (
@@ -1398,13 +1398,13 @@ export const VillagesPage: React.FC = () => {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={c.searchPlaceholder}
-                className="w-full py-2 text-sm text-[#13233A] placeholder:text-[#526176] bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded-lg"
+                className="w-full min-h-[44px] py-2 text-sm text-[#13233A] placeholder:text-[#526176] bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded-lg"
               />
               {query && (
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="p-2 rounded-lg text-[#526176] hover:bg-[#F4EFE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#526176] hover:bg-[#F4EFE6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F]"
                   aria-label={c.clearBtn}
                 >
                   <X className="w-4 h-4" />
@@ -1676,7 +1676,7 @@ export const VillagesPage: React.FC = () => {
                   </h3>
                   <Link
                     to="/panchayat"
-                    className="text-xs font-bold text-[#0E7A57] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+                    className="inline-flex items-center min-h-[44px] text-xs font-bold text-[#0E7A57] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
                   >
                     {c.panchayatHubLink}
                   </Link>
@@ -1722,7 +1722,7 @@ export const VillagesPage: React.FC = () => {
                   </h3>
                   <Link
                     to="/panchayat"
-                    className="text-xs font-bold text-[#0E7A57] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+                    className="inline-flex items-center min-h-[44px] text-xs font-bold text-[#0E7A57] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
                   >
                     {c.panchayatHubLink}
                   </Link>

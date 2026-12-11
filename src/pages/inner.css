@@ -50,7 +50,7 @@ html[lang='hi'] .ip h1 { line-height: 1.2; letter-spacing: -0.02em; }
 .ip .okc { color: var(--ok); }
 .ip .warn { color: #b45309; }
 .ip .fine { color: var(--mu); font-size: 13px; margin: 6px 0 0; }
-.ip .vcs a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.ip .vcs a { color: inherit; padding: 14px 0; text-decoration: underline; text-underline-offset: 2px; }
 
 /* seat page: result card */
 .ip .res { position: relative; margin-top: -68px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.3fr); gap: 26px 34px; align-items: center; }

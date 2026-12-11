@@ -990,8 +990,12 @@ const SEAT = 0.044;
 const GAP = 0.032; // a small walkway between parties, in radians (HP10)
 const TOP = 9;
 
-/** HP16 "Pull the seats": for everyone, except people who turned motion off (no pull and no hint for them). */
-const pullIsOn = () => !prefersReducedMotion();
+/**
+ * HP16 "Pull the seats": on for every computer, off for people who turned motion off (no pull and no hint for them).
+ * Phones and tablets: only at /?pull=1 until it was tried on a real Android phone and a real iPhone (a condition of the guide for
+ * going live). After that test, delete the second half of this line.
+ */
+const pullIsOn = () => !prefersReducedMotion() && (!byFinger() || new URLSearchParams(window.location.search).has('pull'));
 const media = (q: string) => Boolean(window.matchMedia?.(q).matches);
 /** A phone or tablet: worked by finger, not by mouse. */
 const byFinger = () => media('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && !media('(hover: hover)'));

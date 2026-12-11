@@ -7,7 +7,7 @@
     "If a state has no Chief Minister for a while (President's Rule), delete its line: the card then says so.",
     "scripts/check_chief_ministers.py compares this file and the website with Wikipedia several times a day (on GitHub) and writes to the owner when something differs. Is our site right and Wikipedia wrong? Add wikipediaSays to the state's line, with the text that script prints: that difference is then not reported any more."
   ],
-  "checked": "2026-12-10",
+  "checked": "2026-12-11",
   "chiefMinisters": {
     "andhra-pradesh": {"name": "N. Chandrababu Naidu", "party": "TDP", "since": "2024-06-12", "photo": "https://commons.wikimedia.org/wiki/File:Chandrababu_Naidu.jpg", "licence": "GODL-India", "credit": "Press Information Bureau"},
     "arunachal-pradesh": {"name": "Pema Khandu", "party": "BJP", "since": "2016-07-17", "photo": "https://commons.wikimedia.org/wiki/File:Pema_Khandu_in_July_2016.jpg", "licence": "GODL-India", "credit": "Ministry of Home Affairs"},
