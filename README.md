@@ -33,6 +33,14 @@ npm run dev:api
 - **Chief Minister check**: `.github/workflows/check-chief-ministers.yml` compares the Chief Ministers on the live site with Wikipedia several times a day and opens a GitHub issue when one differs. It never changes data (`scripts/check_chief_ministers.py`).
 - **SQLite FTS5 / Cloudflare D1 Layer (`migrations/0001_schema.sql`, `server/index.mjs`)**: Powers prefix search across 677k+ LGD villages, pincodes, 23k+ Sarpanch results, persistent Follow Seat alerts, and editorial correction reports.
 
+## Who sits today: every Monday, about 20 minutes
+
+Seats that are empty, MPs and MLAs who changed party, and by-elections are in one file, `public/data/who_sits_today.json`, for the Lok Sabha and every assembly. Its first lines explain the check and every field. Then `npm run build` and upload `dist/`: the MP and MLA lists, seat pages, profiles, state pages, home page and 2027 pages change together.
+
+- An entry is shown only with `"ok": true`: the official list, News on AIR, or two news reports must say so. Each entry keeps its links. The build stops when an entry has no source or points to a seat that does not exist.
+- A party change does not change the seat totals until the House lists the MLA under the new party (field `house`).
+- The sentences are in `src/lib/whosits.js`, used by the app and by `scripts/make-pages.mjs`.
+
 ## Elections of 2027: what to edit
 
 All facts of the five 2027 elections are in one file, `public/data/elections-2027.json`. Its first lines explain how to add the dates and a candidate list. Then `npm run build` and upload `dist/`. Seat pages, election pages and voter list pages change together.

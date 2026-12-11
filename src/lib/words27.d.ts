@@ -1,4 +1,6 @@
 // Types for words27.js (plain JavaScript, because scripts/make-pages.mjs runs it too).
+import type { SitItem, Sits } from './whosits';
+
 export type Lang = 'en' | 'hi';
 
 export interface PhaseRow {
@@ -41,28 +43,27 @@ export interface Facts27 {
   termEnds: Record<string, string>;
   namesHi?: Record<string, string>;
   states: Record<string, StateFacts>;
-  /** The MLAs of today, in every state. Keys: "goa/ponda". */
-  mlas?: {
-    empty: Record<string, EmptySeat>;
-    moved: Record<string, MovedMla>;
-    quit: Record<string, { on: string; source: string }>;
-  };
+  /** who_sits_today.json, added when the facts are loaded. */
+  sits?: Sits | null;
 }
 export interface EmptySeat {
   on: string;
   why: 'died' | 'resigned' | 'disqualified';
-  source: string;
+  item: SitItem;
 }
 export interface MovedMla {
-  /** Party code; NONE = without a party. */
+  /** The party they joined; NONE = without a party. */
   to: string;
+  /** '' when the day is not known. */
   on: string;
-  source: string;
+  /** The party the totals count them in: the one the House lists them under. */
+  counted: string;
+  item: SitItem;
 }
 export interface SeatChange {
   empty: EmptySeat | null;
   moved: MovedMla | null;
-  quit: { on: string; source: string } | null;
+  quit: { on: string; item: SitItem } | null;
 }
 export interface NamedCandidate {
   no: number;
@@ -165,7 +166,7 @@ export function seatPath(slug: string): string;
 export function dateText(iso: string, lang: Lang, withYear?: boolean): string;
 export function tidyPlace(title: string): string;
 export function numbersIn(ranges: string): number[];
-export function changeOf(file: Facts27 | null | undefined, slug: string | null | undefined, year: string | number, bye: boolean | undefined): SeatChange;
+export function changeOf(file: { sits?: Sits | null } | null | undefined, slug: string | null | undefined, year: string | number, bye: boolean | undefined): SeatChange;
 export function partyTrail(party: string, moved: MovedMla | null | undefined, lang: Lang, partyOf: (code: string) => string): string;
 export function emptyLine(name: string, e: EmptySeat, lang: Lang): string;
 export function changeLines(c: { lang: Lang; name: string; f: boolean; change: SeatChange; soon: boolean }, partyOf: (code: string) => string): string[];

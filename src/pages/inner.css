@@ -435,6 +435,39 @@ html[lang='hi'] .ip .head.lst h1 { line-height: 1.22; }
 .ip .gde ul { margin: 0 0 14px; padding-left: 20px; list-style: disc; color: var(--mu); font-size: 15px; display: grid; gap: 8px; }
 .ip .gde p { margin: 0 0 10px; color: var(--mu); font-size: 15px; }
 .ip .gde li a { font-weight: 700; color: var(--sa2); display: inline-flex; align-items: center; min-height: 44px; }
+/* P4-1 what changed since the election */
+.ip .chg { margin-top: 18px; }
+.ip .chg h2 { display: flex; gap: 10px; align-items: flex-start; }
+.ip .chg h2 svg { color: var(--sa); flex: none; margin-top: 0.12em; }
+.ip .cgn { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.ip .cgn span { font-size: 14px; font-weight: 700; border-radius: 999px; padding: 4px 12px; background: #f1f5f9; color: #334155; }
+.ip .cgn .empty, .ip .cgn .quit { background: #fef3c7; color: #92400e; }
+.ip .cgn .switched { background: #e0e7ff; color: #3730a3; }
+.ip .cgn .split { background: #ccfbf1; color: #115e59; }
+.ip .chg details { margin-top: 6px; }
+.ip .chg summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: var(--sa2); cursor: pointer; list-style: none; }
+.ip .chg summary::-webkit-details-marker { display: none; }
+.ip .chg summary svg { transition: transform 0.2s; }
+.ip .chg details[open] summary svg { transform: rotate(180deg); }
+.ip .chg ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.ip .chg li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; border: 1px solid var(--li); border-left: 4px solid var(--c); border-radius: 14px; padding: 12px 14px; background: #fff; }
+.ip .chg li > svg { color: var(--c); margin-top: 2px; }
+.ip .chg .pl { display: block; font-size: 16px; line-height: 1.35; }
+.ip .chg .pl a { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; }
+.ip .chg .pl a:hover { color: var(--sa2); text-decoration: underline; }
+.ip .chg li p { margin: 2px 0 4px; font-size: 15px; line-height: 1.5; }
+html[lang='hi'] .ip .chg li p { line-height: 1.65; }
+.ip .chg li small { display: block; font-size: 13px; line-height: 1.7; color: var(--mu); }
+.ip .chg li small a { padding: 14px 0; text-decoration: underline; overflow-wrap: anywhere; }
+.ip .cgf { display: flex; gap: 6px; margin: 12px 0 0; font-size: 14px; color: var(--mu); }
+.ip .cgf svg { color: var(--ok); flex: none; margin-top: 3px; }
+.ip .f.mvd { background: #eef2ff; color: #3730a3; }
+.ip .sban { display: flex; gap: 12px; align-items: flex-start; max-width: 760px; margin: 18px 0 0; border-radius: 16px; padding: 14px 16px; font-size: 15px; line-height: 1.5; }
+html[lang='hi'] .ip .sban { line-height: 1.65; }
+.ip .sban svg { flex: none; }
+.ip .sban.empty { background: #fef3c7; color: #78350f; border: 1px solid #fcd34d; }
+.ip .sban.moved { background: #eef2ff; color: #312e81; border: 1px solid #c7d2fe; }
+
 /* everybody of one state in one table, and the links to the other states' lists */
 .ip .ftb { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 15px; line-height: 1.35; }
 .ip .ftb th { text-align: left; font-size: 13px; font-weight: 700; color: var(--mu); padding: 4px 10px 8px 0; border-bottom: 1px solid var(--li); }

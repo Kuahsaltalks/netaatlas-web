@@ -3,6 +3,7 @@ import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { IS_HINDI, loadHindiNames, localizeData, namesFileFor } from './hindiNames';
 import { resultsOfSeat } from '../lib/seats';
 import { changeOf, seatPath, type Facts27, type SeatChange } from '../lib/words27';
+import type { Sits } from '../lib/whosits';
 export interface MetaSnapshot {
   generatedAt: string;
   checkedLabel: string;
@@ -296,12 +297,12 @@ export const loadMeta = () => fetchJson<MetaSnapshot>('/data/meta.json');
 export const loadSansad = () => fetchJson<SansadSnapshot>('/data/sansad.json');
 export const loadMlas = () => asToday(fetchJson<ResultMlas>('/data/mlas.json'));
 
-/** The result files know who won. This adds what happened since (elections-2027.json, "mlas"): vacant seats and party changes. */
+/** The result files know who won. This adds what happened since (who_sits_today.json): vacant seats and party changes. */
 type ResultMlas = Omit<MlasSnapshot, 'vacant'>;
 async function asToday(load: Promise<ResultMlas>): Promise<MlasSnapshot> {
-  const [data, facts] = await Promise.all([load, loadFacts27().catch(() => null)]);
+  const [data, sits] = await Promise.all([load, loadSits().catch(() => null)]);
   const all = data.mlas.map((m) => {
-    const change = changeOf(facts, m.seatSlug, m.year, m.isByElection);
+    const change = changeOf({ sits }, m.seatSlug, m.year, m.isByElection);
     if (!change.empty && !change.moved && !change.quit) return m;
     const to = change.moved?.to;
     return { ...m, change, ...(to && { party: to, color: partyColour(to), wonFor: m.party }) };
@@ -314,7 +315,13 @@ export const loadAssemblyLatest = () => fetchJson<AssemblyStateSummary[]>('/data
 export const loadStatesSummary = () => fetchJson<Record<string, StateSummaryMeta>>('/data/states_summary.json');
 
 /** Facts about the 2027 elections and the end of every assembly's term: one file, edited by hand (how: first lines of the file). */
-export const loadFacts27 = () => fetchJson<Facts27>('/data/elections-2027.json');
+/** Who sits today: empty seats, party changes and by-elections since each election, with their sources. */
+export const loadSits = () => fetchJson<Sits>('/data/who_sits_today.json');
+/** The 2027 elections, together with who sits today. */
+export const loadFacts27 = async (): Promise<Facts27> => {
+  const [facts, sits] = await Promise.all([fetchJson<Facts27>('/data/elections-2027.json'), loadSits().catch(() => null)]);
+  return { ...facts, sits };
+};
 
 export const loadStateBundle = (stateSlug: string) => {
   const safeSlug = encodeURIComponent((stateSlug || '').trim().toLowerCase());

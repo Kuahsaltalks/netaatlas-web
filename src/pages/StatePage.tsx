@@ -71,7 +71,7 @@ const T = {
     byeTag: (y: string) => `by-election ${y}`,
     vac: 'vacant',
     vacN: (n: number) => `${n} seat${n === 1 ? ' is' : 's are'} vacant.`,
-    mvd: 'MLAs who changed party later are counted in their new party.',
+    mvd: 'An MLA who changed party is counted in the new one only after the House accepts it.',
     bT: 'By-elections',
     bS: (n: number, c: number, y: number) => `${n} held since ${y}. ${c} seat${c === 1 ? '' : 's'} changed party.`,
     chg: 'changed',
@@ -128,7 +128,7 @@ const T = {
     byeTag: (y: string) => `उपचुनाव ${y}`,
     vac: 'खाली',
     vacN: (n: number) => `${n} सीट${n === 1 ? ' खाली है' : 'ें खाली हैं'}।`,
-    mvd: 'जो विधायक बाद में दूसरी पार्टी में गए, वे नई पार्टी में गिने गए हैं।',
+    mvd: 'पार्टी बदलने वाले विधायक नई पार्टी में तभी गिने जाते हैं, जब सदन इसे मान ले।',
     bT: 'उपचुनाव',
     bS: (n: number, c: number, y: number) => `${y} के बाद ${n} उपचुनाव हुए। ${c} सीटों पर पार्टी बदली।`,
     chg: 'पार्टी बदली',
@@ -157,7 +157,7 @@ function model(all: RealSeatRecord[], view: View, facts: Facts27 | null) {
   const level = LEVEL[view];
   const seats = latestPerSeat(all, level).map((x) => {
     const { empty, moved } = changeOf(view === 'A' ? facts : null, x.slug, x.year, x.isByElection);
-    return { ...x, moved, p: empty ? 'VAC' : moved ? moved.to : x.leaderParty };
+    return { ...x, moved, p: empty ? 'VAC' : moved ? moved.counted : x.leaderParty };
   });
   if (!seats.length) return null;
   const general = all.filter((x) => x.level === level && !x.isByElection);

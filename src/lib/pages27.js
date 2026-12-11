@@ -7,7 +7,7 @@ import { changeOf, dateText, num, numbersIn, one } from './words27.js';
 
 /**
  * The house as it is today, from the latest result of every seat: rows = [{ slug, year, bye, party }].
- * Empty seats are left out, and an MLA who changed party counts in the new one.
+ * Empty seats are left out, and an MLA who changed party counts in the new one once the House has accepted it.
  */
 export function houseToday(rows, file) {
   const n = new Map();
@@ -20,7 +20,7 @@ export function houseToday(rows, file) {
       continue;
     }
     if (ch.moved) moved++;
-    const p = ch.moved ? ch.moved.to : r.party;
+    const p = ch.moved ? ch.moved.counted : r.party;
     n.set(p, (n.get(p) || 0) + 1);
   }
   return { now: [...n].map(([p, k]) => ({ p, n: k })).sort((a, b) => b.n - a.n), empty, moved };
@@ -33,13 +33,13 @@ export function todayNote({ lang, genYear, byes, empty, moved }) {
     return [
       byes ? `${genYear} का चुनाव और उसके बाद के ${byes} उपचुनाव।` : `${genYear} के चुनाव से।`,
       k ? `${k} ${one(k, 'सीट खाली है', 'सीटें खाली हैं')}।` : '',
-      moved ? 'जो विधायक बाद में दूसरी पार्टी में गए, वे नई पार्टी में गिने गए हैं।' : '',
+      moved ? 'पार्टी बदलने वाले विधायक नई पार्टी में तभी गिने जाते हैं, जब सदन इसे मान ले।' : '',
     ].filter(Boolean).join(' ');
   }
   return [
     byes ? `The ${genYear} election plus ${byes} ${one(byes, 'by-election', 'by-elections')} since.` : `From the ${genYear} election.`,
     k ? `${k} ${one(k, 'seat is', 'seats are')} vacant.` : '',
-    moved ? 'MLAs who changed party later are counted in their new party.' : '',
+    moved ? 'An MLA who changed party is counted in the new one only after the House accepts it.' : '',
   ].filter(Boolean).join(' ');
 }
 

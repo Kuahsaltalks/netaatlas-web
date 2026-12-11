@@ -25,6 +25,7 @@ import {
 import { PartySymbol } from '../components/PartyBadge';
 import { CaseRow, Crumbs, PageMessage, ShareRow, SourceLine, TenPeople, useGo, usePageTitle } from '../components/InnerParts';
 import { NextVote, OldResult, SeatWords } from '../components/SeatExtras';
+import { SeatBanner } from '../components/WhoSits';
 import { useApp } from '../context/AppContext';
 import { partyColour, partyShort } from '../data/party';
 import { stateName } from '../data/stateNamesHi';
@@ -46,13 +47,15 @@ import {
   toNum,
 } from '../lib/seats';
 import { seatContext } from '../lib/seatContext';
-import { OLD_MAP, changeLines, seatHead, type Facts27 } from '../lib/words27';
+import type { Sits } from '../lib/whosits';
+import { OLD_MAP, changeOf, seatHead, type Facts27 } from '../lib/words27';
 import {
   findSeatByPath,
   findSeatBySlug,
   friendlySlug,
   loadFacts27,
   loadSansad,
+  loadSits,
   loadStateBundle,
   safeHttpUrl,
   type RealCandidate,
@@ -272,6 +275,8 @@ const baseOf = (r: RealSeatRecord) => {
 interface Loaded {
   /** 2027 facts and the end of the assembly's term; null on Lok Sabha pages. */
   facts: Facts27 | null;
+  /** Who sits today: empty seats and party changes. */
+  sits: Sits | null;
   seat: RealSeatRecord;
   seats: RealSeatRecord[];
   mp: RealMP | null;
@@ -307,14 +312,16 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
             if (alive()) setState('missing');
             return;
           }
-          const [bundle, sansad, facts] = await Promise.all([
+          const [bundle, sansad, facts, sits] = await Promise.all([
             loadStateBundle(seat.stateSlug),
             seat.level === 'Lok Sabha' ? loadSansad().catch(() => null) : Promise.resolve(null),
             seat.level === 'Assembly' ? loadFacts27().catch(() => null) : Promise.resolve(null),
+            loadSits().catch(() => null),
           ]);
           if (!alive()) return;
           setD({
             facts,
+            sits,
             seat,
             seats: bundle.seats,
             mp: sansad?.mps.find((m) => m.seatSlug === seat.slug) || null,
@@ -389,8 +396,8 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
   const pdf = aff ? safeHttpUrl(aff.url) : null;
   const profile = r.level === 'Assembly' ? (later || old ? null : `/neta/mla-${r.stateSlug}-${r.constituencyNo}`) : mp ? `/neta/${mp.id}` : null;
   const sitting = r.level === 'Assembly' ? !later && !old && !ctx?.change.empty : Boolean(mp);
-  // The seat is vacant, or the MLA changed party, since this result.
-  const changed = ctx ? changeLines({ lang, name: ctx.res.name, f: ctx.res.f, change: ctx.change, soon: Boolean(ctx.vote) }, (c) => partyShort(c, lang)) : [];
+  // The seat is empty, or its member changed party, since this result. Not on a result that a later one replaced.
+  const change = later || old ? null : changeOf({ sits: d.sits }, r.slug, r.year, r.isByElection);
   const nowIn = ctx?.change.moved?.to;
   const ageYear = r.year;
   const yourParty = partyLine(w.party, lang);
@@ -466,6 +473,7 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
               </a>
             )}
           </div>
+          {change && <SeatBanner change={change} />}
         </div>
       </section>
 
@@ -555,16 +563,11 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
               </span>
             </div>
           )}
-          {vacant && (
+          {/* the banner in the header says it when we know what happened */}
+          {vacant && !change?.empty && (
             <div className="later">
               <IconAlertCircle size={22} aria-hidden="true" />
               <span>{t.vac(w.name)}</span>
-            </div>
-          )}
-          {changed.length > 0 && (
-            <div className="later">
-              <IconAlertCircle size={22} aria-hidden="true" />
-              <span>{changed.join(' ')}</span>
             </div>
           )}
           <ShareRow message={message} url={url} />

@@ -1,6 +1,6 @@
 // Addresses and sentences used twice: by the app (what people see) and by scripts/make-pages.mjs (the page files that
 // Google, Bing and AI read). One source, so both always say the same. Plain JavaScript on purpose: the page maker runs it too.
-// Types: words27.d.ts. Facts about the 2027 elections: public/data/elections-2027.json.
+// Types: words27.d.ts. Facts about the 2027 elections: public/data/elections-2027.json; who sits today: who_sits_today.json.
 
 /* ---------------- one permanent address for every assembly seat ---------------- */
 
@@ -79,15 +79,38 @@ const phaseOf = (phases, no) => {
   return i < 0 ? null : { date: phases[i].date, phase: i + 1, phases: phases.length };
 };
 
-/** What happened in a seat since the result we show: { empty, moved, quit }, each with its date, or null. Facts: "mlas" in elections-2027.json. */
+/** who_sits_today.json by seat: "goa/ponda" -> its items. Only items that may be shown (ok). */
+const SEATS = new WeakMap();
+function itemsAt(sits, at) {
+  if (!sits) return [];
+  let m = SEATS.get(sits);
+  if (!m) {
+    m = new Map();
+    for (const i of sits.items) if (i.ok && i.at) m.set(i.at, [...(m.get(i.at) || []), i]);
+    SEATS.set(sits, m);
+  }
+  return m.get(at) || [];
+}
+
+/**
+ * What happened in a seat since the result we show: { empty, moved, quit }, or null each. Facts: public/data/who_sits_today.json,
+ * which loadFacts27() and the build scripts add to the 2027 facts as "sits".
+ *   empty { on, why } the seat has no member · moved { to, on, counted } counted = the party the House lists the MLA under,
+ *   the one the totals use: a party change counts only once the House has accepted it · quit { on } a resignation not known to be accepted
+ */
 export function changeOf(file, slug, year, bye) {
-  const key = slug ? seatPath(slug).slice(6) : ''; // goa/ponda
-  const pick = (kind) => {
-    const x = file?.mlas?.[kind]?.[key];
-    const since = x ? Number(x.on.slice(0, 4)) : 0;
-    return x && !(Number(year) > since || (bye && Number(year) === since)) ? x : null; // a newer result ends it
-  };
-  return { empty: pick('empty'), moved: pick('moved'), quit: pick('quit') };
+  const out = { empty: null, moved: null, quit: null };
+  if (!slug) return out;
+  for (const i of itemsAt(file?.sits, seatPath(slug).slice(6))) {
+    const since = Number((i.d || file.sits.checked).slice(0, 4));
+    if (Number(year) > since || (bye && Number(year) === since)) continue; // a newer result ends it
+    if (i.type === 'switched') {
+      out.moved = { to: i.p2, on: i.d, counted: i.house || i.p, item: i };
+      if (i.quit) out.quit = { on: i.quit, item: i };
+    } else if (i.type === 'quit') out.quit = { on: i.d, item: i };
+    else if (i.type !== 'bye') out.empty = { on: i.d, why: i.type, item: i };
+  }
+  return out;
 }
 
 const LEFT = {
@@ -112,8 +135,8 @@ export function changeLines({ lang, name, f, change, soon }, partyOf) {
   const { empty: e, moved: m, quit: q } = change;
   const out = [];
   if (e) out.push(emptyLine(name, e, lang), soon ? (hi ? 'नया विधायक 2027 के चुनाव में चुना जाएगा।' : 'The 2027 election will fill it.') : hi ? 'यहाँ उपचुनाव होना बाकी है।' : 'It waits for a by-election.');
-  if (m && m.to === 'NONE') out.push(hi ? `${d(m.on)} से ${name} विधानसभा में किसी पार्टी में नहीं हैं।` : `Since ${d(m.on)}, ${name} has had no party in the House.`);
-  else if (m) out.push(hi ? `${name} ${d(m.on)} को ${partyOf(m.to)} में शामिल ${f ? 'हुईं' : 'हुए'}।` : `${name} joined the ${partyOf(m.to)} on ${d(m.on)}.`);
+  if (m && m.to === 'NONE') out.push(hi ? `${m.on ? `${d(m.on)} से ` : ''}${name} विधानसभा में किसी पार्टी में नहीं हैं।` : `${m.on ? `Since ${d(m.on)}, ` : ''}${name} has had no party in the House.`);
+  else if (m) out.push(hi ? `${name} ${m.on ? `${d(m.on)} को ` : ''}${partyOf(m.to)} में शामिल ${f ? 'हुईं' : 'हुए'}।` : `${name} joined the ${partyOf(m.to)}${m.on ? ` on ${d(m.on)}` : ''}.`);
   if (q) out.push(hi ? `${name} ने ${d(q.on)} को विधायक पद से इस्तीफ़ा सौंपा। इस्तीफ़ा मंज़ूर होने की ख़बर हमें अभी नहीं मिली है।` : `${name} handed in a resignation as MLA on ${d(q.on)}. We have not seen a report that it was accepted.`);
   return out;
 }

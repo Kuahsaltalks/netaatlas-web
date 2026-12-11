@@ -14,7 +14,7 @@ const meta = read('meta.json');
 const sansad = read('sansad.json');
 const seats = read('seats_index.json');
 const statesSummary = read('states_summary.json');
-const facts = read('elections-2027.json'); // vacant assembly seats and MLAs who changed party ("mlas")
+const facts = { sits: read('who_sits_today.json') }; // empty assembly seats and MLAs who changed party
 
 const SS_ALIASES = { 'ShivSena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', 'Shiv Sena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', NPEP: 'NPP' };
 const partyOf = (p) => SS_ALIASES[p] || p;
@@ -108,7 +108,7 @@ const stateList = Object.values(statesSummary)
         vac++;
         continue;
       }
-      const p = moved ? moved.to : partyOf(r.party);
+      const p = moved ? moved.counted : partyOf(r.party);
       counts[p] = (counts[p] || 0) + 1;
     }
     const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);

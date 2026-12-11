@@ -23,7 +23,9 @@ import { NO_ASSEMBLY } from '../data/assemblies';
 import { partyShort } from '../data/party';
 import { stateNameOf } from '../data/stateNamesHi';
 import { checkedDate, num, ordinal, pageUrl, pct1, toNum } from '../lib/seats';
-import { loadSansad, safeHttpUrl, type RealMP, type SansadSnapshot } from '../services/dataLoader';
+import { loadSansad, loadSits, safeHttpUrl, type RealMP, type SansadSnapshot } from '../services/dataLoader';
+import { ChangesBox } from '../components/WhoSits';
+import type { Sits } from '../lib/whosits';
 import './inner.css';
 
 type Flag = 'women' | 'first' | 'cases' | 'grad';
@@ -200,6 +202,8 @@ export const SansadPage: React.FC = () => {
   const { state: inPath = '' } = useParams();
   const [data, setData] = useState<SansadSnapshot | null>(null);
   const [failed, setFailed] = useState(false);
+  const [sits, setSits] = useState<Sits | null>(null);
+  useEffect(() => void loadSits().then(setSits, () => undefined), []);
   const load = useCallback(() => {
     setFailed(false);
     loadSansad()
@@ -351,6 +355,9 @@ export const SansadPage: React.FC = () => {
             </div>
           </div>
         </section>
+
+        {/* P4-1 */}
+        {sits && <ChangesBox key={state} sits={sits} h="LS" st={state} />}
 
         {/* M3, M4 */}
         <div className="flt">
