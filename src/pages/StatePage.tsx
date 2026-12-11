@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   IconArrowRight,
   IconBuildingCottage,
+  IconCalendarEvent,
   IconChevronDown,
   IconChevronRight,
   IconCircleCheckFilled,
@@ -25,6 +26,7 @@ import { matchesText } from '../lib/match';
 import { checkedDate, isLater, latestPerSeat, num, partyLine, resultsOfSeat, seatTitle } from '../lib/seats';
 import { loadHome, loadStateBundle, type RealSeatRecord } from '../services/dataLoader';
 import './inner.css';
+import { VOTING_2027, seatPath } from '../lib/words27';
 
 type View = 'A' | 'L';
 const LEVEL = { A: 'Assembly', L: 'Lok Sabha' } as const;
@@ -73,6 +75,7 @@ const T = {
     chg: 'changed',
     src: (v: View, y: number, b: number) =>
       `Election Commission of India — ${v === 'L' ? `Lok Sabha ${y}` : y} results${b ? ', and by-election results' : ''}`,
+    e27: (s: string) => `${s} election 2027: dates, candidates, voter list`,
     moreT: (s: string) => `More from ${s}`,
     mps: (n: number, s: string) => `All ${n} MP${n > 1 ? 's' : ''} from ${s}`,
     mlas: (n: number, s: string) => `All ${n} MLAs of ${s}`,
@@ -127,6 +130,7 @@ const T = {
     chg: 'पार्टी बदली',
     src: (v: View, y: number, b: number) =>
       `भारत निर्वाचन आयोग — ${v === 'L' ? `लोकसभा ${y}` : y} के नतीजे${b ? ' और उपचुनाव के नतीजे' : ''}`,
+    e27: (s: string) => `${s} चुनाव 2027: तारीख, उम्मीदवार, वोटर लिस्ट`,
     moreT: (s: string) => `${s} से और`,
     mps: (n: number, s: string) => `${s} के ${n > 1 ? `सभी ${n} ` : ''}सांसद`,
     mlas: (n: number, s: string) => `${s} के सभी ${n} विधायक`,
@@ -389,6 +393,12 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
           </div>
         </section>
 
+        {view === 'A' && VOTING_2027.includes(slug) && (
+          <div className="e27l">
+            <MoreLink to={`/elections/${slug}-2027`} icon={IconCalendarEvent} label={t.e27(name)} />
+          </div>
+        )}
+
         {/* P4 */}
         {close.length > 0 && m.N > 3 && (
           <section className="sec" id="close">
@@ -396,7 +406,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
             <p className="sub">{t.clS}</p>
             <div className="cl3">
               {close.map((x) => (
-                <Link key={x.slug} className="lk" to={`/seat/${x.slug}`}>
+                <Link key={x.slug} className="lk" to={seatPath(x.slug)}>
                   <PartySymbol code={x.leaderParty} size={36} />
                   <span className="lt">
                     <small>
@@ -448,7 +458,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
           <ol className="rows">
             {part.map((x) => (
               <li key={x.slug}>
-                <Link className="row" to={`/seat/${x.slug}`}>
+                <Link className="row" to={seatPath(x.slug)}>
                   <span className="no">{x.constituencyNo}</span>
                   <PartySymbol code={x.leaderParty} size={36} />
                   <span className="nm">
@@ -494,7 +504,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
             <ul className="bye">
               {m.byes.map(({ r, from, changed: ch }) => (
                 <li key={r.slug}>
-                  <Link className={ch ? 'chg' : ''} to={`/seat/${r.slug}`}>
+                  <Link className={ch ? 'chg' : ''} to={seatPath(r.slug)}>
                     <span className="yr">{r.year}</span>
                     <span>
                       <b>

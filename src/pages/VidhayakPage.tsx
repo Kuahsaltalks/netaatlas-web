@@ -26,6 +26,7 @@ import { checkedDate, num, pageUrl, pct1, toNum } from '../lib/seats';
 import { loadMlas, loadStateMlas, type MlasSnapshot, type RealMLA } from '../services/dataLoader';
 import { Field } from './SansadPage';
 import './inner.css';
+import { seatPath } from '../lib/words27';
 
 type Flag = 'women' | 'half' | 'close' | 'bye';
 
@@ -500,7 +501,7 @@ export const VidhayakPage: React.FC = () => {
                     </dl>
                     <div className="docs">
                       {m.seatSlug && (
-                        <Link className="doc" to={`/seat/${m.seatSlug}`}>
+                        <Link className="doc" to={seatPath(m.seatSlug)}>
                           <IconListNumbers size={19} aria-hidden="true" />
                           {t.full} →
                         </Link>
@@ -548,7 +549,7 @@ export const VidhayakPage: React.FC = () => {
               title={t.tab(own.length, size, stName)}
               heads={t.heads}
               lines={[
-                ...own.map((m) => ({ no: m.constituencyNo, seat: seatOf(m), seatTo: m.seatSlug ? `/seat/${m.seatSlug}` : undefined, name: m.name, to: `/neta/${m.id}`, party: partyShort(m.party, lang), won: m.uo ? t.uo : m.mg !== null ? num(m.mg) : '—' })),
+                ...own.map((m) => ({ no: m.constituencyNo, seat: seatOf(m), seatTo: m.seatSlug ? seatPath(m.seatSlug) : undefined, name: m.name, to: `/neta/${m.id}`, party: partyShort(m.party, lang), won: m.uo ? t.uo : m.mg !== null ? num(m.mg) : '—' })),
                 ...missing.map((x) => ({ no: x.no, seat: lang === 'hi' ? x.seatHi : x.seat, name: t.missS, won: '—' })),
               ].sort((a, b) => a.no - b.no)}
             />

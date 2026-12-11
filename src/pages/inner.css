@@ -449,6 +449,134 @@ html[lang='hi'] .ip .head.lst h1 { line-height: 1.22; }
 .ip .gde .stl a:hover { border-color: var(--sa); }
 .ip .gde .stl span { color: var(--mu); font-weight: 600; font-size: 14px; }
 
+/* ---------- permanent seat page, 2027 elections, voter list ---------- */
+.ip h1 .vs { font-size: 0.46em; letter-spacing: -0.015em; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
+.ip .tag.v27 { border-color: #fdba74; color: #fed7aa; min-height: 32px; }
+.ip .tag.v27:hover { background: rgba(253, 186, 116, 0.16); }
+.ip .hsub { max-width: 46em; margin: 14px 0 0; font-size: 17px; line-height: 1.6; color: #e2e8f0; }
+html[lang='hi'] .ip .hsub { line-height: 1.75; }
+
+/* next election: what is known about the day, this time and last time */
+.ip .nextv { margin-top: 24px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px clamp(24px, 4vw, 52px); align-items: start; scroll-margin-top: 90px; }
+.ip .nvh p { margin: 8px 0 0; color: var(--mu); font-size: 15px; line-height: 1.6; }
+.ip .nvf { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.ip .nvf > div { border: 1.5px solid var(--li); border-radius: 16px; padding: 12px 14px; background: #fafaf9; }
+.ip .nvf > .hot { border-color: #fdba74; background: #fff7ed; }
+.ip .nvf dt { font-size: 13px; font-weight: 600; color: var(--mu); }
+.ip .nvf dd { margin: 2px 0 0; font-weight: 800; font-size: 17px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.ip .nvf small { display: block; color: var(--mu); font-size: 13px; }
+.ip .nvn, .ip .nvx { grid-column: 1/-1; border-top: 1px solid var(--li); padding-top: 16px; margin: 0; }
+.ip .nvx { color: var(--mu); font-size: 15px; }
+.ip .nvn h3 { margin: 0 0 10px; font-size: 15px; font-weight: 700; }
+.ip .nvn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px 22px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.ip .nvn li { display: flex; align-items: center; gap: 12px; }
+.ip .nvn b { display: block; font-weight: 700; line-height: 1.3; }
+.ip .nvn small { color: var(--mu); font-size: 13px; }
+.ip .nvn small a { text-decoration: underline; text-underline-offset: 2px; display: inline-block; padding: 10px 0; }
+.ip .nvl { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 10px; }
+.ip .nextv .fine { grid-column: 1/-1; margin: 0; }
+.ip .nextv.slim { display: flex; gap: 14px; align-items: center; padding: 18px 24px; }
+.ip .nextv.slim > svg { color: var(--sa2); flex: none; }
+.ip .nextv.slim p { margin: 0; font-size: 15px; line-height: 1.55; }
+.ip .nextv.slim a { font-weight: 700; color: var(--sa2); display: inline-block; padding: 10px 0; }
+.ip .e27l { margin-top: 16px; }
+.ip .e27l .lk { border-color: #fdba74; background: #fffbf5; min-height: 60px; }
+.ip .e27l .lk > svg:first-child { color: var(--sa2); }
+
+/* plain words and questions */
+.ip .plain > p { max-width: 70ch; margin: 10px 0 0; font-size: 17px; line-height: 1.7; }
+html[lang='hi'] .ip .plain > p { line-height: 1.85; }
+.ip .qag { margin-top: 14px; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ip .qag > div { background: #fff; border: 1px solid var(--li); border-radius: 18px; padding: 16px 20px; }
+.ip .qag h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; line-height: 1.4; }
+.ip .qag p { margin: 0; color: #35455c; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.ip .qag a { font-weight: 700; color: var(--sa2); text-decoration: underline; text-underline-offset: 2px; display: inline-block; padding: 10px 0; margin: -10px 0; }
+
+/* an earlier result of the same seat */
+.ip .oldr { margin-top: 16px; padding: 0; }
+.ip .oldr summary { display: flex; align-items: center; gap: 14px; padding: 16px 22px; min-height: 68px; cursor: pointer; list-style: none; border-radius: 24px; }
+.ip .oldr summary::-webkit-details-marker { display: none; }
+.ip .oldr summary > span:nth-of-type(2) { flex: 1; }
+.ip .oldr summary b { display: block; font-weight: 700; line-height: 1.35; }
+.ip .oldr summary small { color: var(--mu); font-size: 14px; }
+.ip .oldr summary > svg { color: #a8a29e; flex: none; transition: transform 0.2s; }
+.ip .oldr[open] summary > svg { transform: rotate(90deg); }
+.ip .oldr ol { list-style: none; margin: 0; padding: 0 22px 14px; }
+.ip .oldr li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--li); }
+.ip .oldr .no { color: #78716c; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; border-left: 4px solid var(--c); padding-left: 8px; }
+.ip .oldr .nm b { display: block; font-weight: 600; line-height: 1.35; }
+.ip .oldr .nm small, .ip .oldr .vt small { display: block; color: var(--mu); font-size: 13px; }
+.ip .oldr .vt { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* election page */
+.ip .note27 { max-width: 74ch; margin: 12px 0 0; color: var(--mu); font-size: 15px; line-height: 1.6; }
+.ip .note27 a { font-weight: 700; color: var(--sa2); text-decoration: underline; text-underline-offset: 2px; display: inline-block; padding: 10px 0; margin: -10px 0; }
+.ip .e27 .txt { max-width: 74ch; margin: 18px 0 20px; line-height: 1.65; color: #35455c; }
+.ip .tbw { overflow-x: auto; }
+.ip .two { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 16px; }
+.ip .two th, .ip .two td { text-align: left; padding: 12px 18px 12px 0; border-bottom: 1px solid var(--li); vertical-align: top; }
+.ip .two thead th { font-size: 14px; color: var(--mu); font-weight: 700; padding-top: 0; }
+.ip .two tbody th { font-weight: 700; width: 30%; }
+.ip .two .new { font-weight: 700; color: var(--sa2); }
+.ip .card.pad { margin-top: 14px; }
+.ip .card.pad .hb { margin: 0 -8px; }
+.ip .hb .pn small { color: var(--mu); font-weight: 600; font-size: 13px; margin-left: 2px; }
+.ip .dst { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.ip .dst details[open] { grid-column: 1/-1; padding-bottom: 14px; }
+.ip .dst summary small { color: var(--mu); font-weight: 600; font-size: 14px; margin-left: 6px; }
+.ip .cnd { margin-top: 14px; }
+.ip .cnd summary .pn { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.ip .cnl { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.ip .gde .cnl a { display: block; min-height: 56px; padding: 8px 14px; border: 1px solid var(--li); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.ip .gde .cnl a:hover { border-color: var(--sa); }
+.ip .cnl b { display: block; font-weight: 700; line-height: 1.35; }
+.ip .cnl small { color: var(--mu); font-weight: 600; font-size: 13px; }
+.ip .phs { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.ip .phs li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 20px; background: #fff; border: 1px solid var(--li); border-radius: 16px; padding: 14px 18px; }
+.ip .phs b { display: block; font-weight: 800; line-height: 1.3; }
+.ip .phs small { color: var(--mu); font-size: 13px; }
+.ip .phs p { margin: 0; color: #35455c; font-size: 15px; line-height: 1.6; }
+
+/* voter list page */
+.ip .roll0 { display: flex; flex-wrap: wrap; gap: 18px 34px; align-items: center; }
+.ip .roll0 p { margin: 0; color: var(--mu); font-weight: 600; }
+.ip .roll0 > div > b { display: block; font-family: var(--fd); font-size: clamp(28px, 3.6vw, 40px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.ip .btn.go27 { background: var(--sa); border-color: var(--sa); color: #fff; min-height: 54px; padding: 0 24px; font-size: 16px; }
+.ip .btn.go27:hover { background: var(--sa2); }
+.ip .roll > p { max-width: 72ch; margin: 10px 0 0; line-height: 1.65; color: #35455c; }
+.ip .stp { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 10px; max-width: 78ch; }
+.ip .stp li { counter-increment: s; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; line-height: 1.6; align-items: start; overflow-wrap: anywhere; }
+.ip .stp li::before { content: counter(s); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #fff4ec; color: var(--sa2); font-weight: 800; }
+.ip .rwl { margin: 14px 0 0; display: grid; background: #fff; border: 1px solid var(--li); border-radius: 18px; padding: 4px 20px; max-width: 860px; }
+.ip .rwl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 4px 20px; padding: 13px 0; border-top: 1px solid var(--li); }
+.ip .rwl > div:first-child { border-top: 0; }
+.ip .rwl dt { color: var(--mu); font-weight: 600; }
+.ip .rwl dd { margin: 0; font-weight: 700; }
+.ip .roll .docs { margin-top: 10px; }
+
+@media (max-width: 1020px) {
+  .ip .nextv { grid-template-columns: minmax(0, 1fr); }
+  .ip .qag, .ip .dst { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .ip h1 .vs { display: block; margin-top: 4px; }
+  .ip .hsub { font-size: 16px; }
+  .ip .nvf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ip .nvf > div { padding: 10px 12px; }
+  .ip .nvf dd { font-size: 16px; }
+  .ip .nvl .btn { flex: 1 1 100%; }
+  .ip .nextv.slim { align-items: flex-start; padding: 16px; }
+  .ip .oldr summary { padding: 14px 16px; }
+  .ip .oldr ol { padding: 0 16px 10px; }
+  .ip .qag > div { padding: 14px 16px; }
+  .ip .phs li { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; }
+  .ip .two { font-size: 15px; }
+  .ip .two th, .ip .two td { padding-right: 12px; }
+  .ip .rwl { padding: 2px 16px; }
+  .ip .rwl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ip .btn.go27 { width: 100%; }
+}
+
 @media (max-width: 1020px) {
   .ip .res { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .ip .h2h { grid-column: 1/-1; }

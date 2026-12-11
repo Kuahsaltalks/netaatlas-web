@@ -1,0 +1,4 @@
+{
+  "_about": "Visitor counter (Google Analytics 4). Paste the Measurement ID (G-XXXXXXXXXX) into ga4, build and upload. Empty = no counter, and no outside script is allowed.",
+  "ga4": ""
+}

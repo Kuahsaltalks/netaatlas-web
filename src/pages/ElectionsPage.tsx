@@ -10,6 +10,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { partyShort } from '../data/party';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
+import { Vote2027Strip } from '../components/Vote2027Strip';
 
 const LOK_SABHA_HISTORY = [
   { year: '2024', seats: 543, turnout: '66.0%', largest: 'BJP', won: 240, votePct: '36.6%' },
@@ -313,6 +314,8 @@ export const ElectionsPage: React.FC = () => {
           guideEn={t.funnelGuideEn}
           guideHi={t.funnelGuideHi}
         />
+
+        <Vote2027Strip />
 
         {error && (
           <div className="bg-white border border-[#E5DFD3] rounded-2xl p-6 flex flex-wrap items-center justify-between gap-3">

@@ -1,6 +1,8 @@
 import { applyPartyRules } from '../data/party';
 import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { IS_HINDI, loadHindiNames, localizeData, namesFileFor } from './hindiNames';
+import { resultsOfSeat } from '../lib/seats';
+import { seatPath, type Facts27 } from '../lib/words27';
 export interface MetaSnapshot {
   generatedAt: string;
   checkedLabel: string;
@@ -292,6 +294,9 @@ export const loadSeatsIndex = () => fetchJson<SeatIndexEntry[]>('/data/seats_ind
 export const loadAssemblyLatest = () => fetchJson<AssemblyStateSummary[]>('/data/assembly_latest.json');
 export const loadStatesSummary = () => fetchJson<Record<string, StateSummaryMeta>>('/data/states_summary.json');
 
+/** Facts about the 2027 elections and the end of every assembly's term: one file, edited by hand (how: first lines of the file). */
+export const loadFacts27 = () => fetchJson<Facts27>('/data/elections-2027.json');
+
 export const loadStateBundle = (stateSlug: string) => {
   const safeSlug = encodeURIComponent((stateSlug || '').trim().toLowerCase());
   return fetchJson<{ stateSlug: string; seats: RealSeatRecord[] }>(`/data/states/${safeSlug}.json`);
@@ -324,8 +329,19 @@ export async function loadMlasNear(id: string): Promise<RealMLA[]> {
   return state ? (await loadStateMlas(state)).mlas : [];
 }
 
+/** Short addresses that were shared early on: /seat/varanasi. */
+export const friendlySlug = (slug: string) => (Object.hasOwn(FRIENDLY_ALIASES, slug) ? FRIENDLY_ALIASES[slug] : slug);
+
+/** The newest result of an assembly seat, from its permanent address: /seat/uttar-pradesh/lucknow-cantt. */
+export async function findSeatByPath(state: string, seat: string): Promise<RealSeatRecord | null> {
+  if (!STATE_SLUGS.includes(state)) return null;
+  const { seats } = await loadStateBundle(state);
+  const own = seats.find((s) => s.level === 'Assembly' && seatPath(s.slug) === `/seat/${state}/${seat}`);
+  return own ? (resultsOfSeat(seats, own).at(-1) ?? own) : null;
+}
+
 export async function findSeatBySlug(rawSlug: string): Promise<RealSeatRecord | null> {
-  const slug = FRIENDLY_ALIASES[rawSlug] || rawSlug;
+  const slug = friendlySlug(rawSlug);
   // The state is part of the address (ls-2024-uttar-pradesh-varanasi), so only that state's file is loaded.
   const state = STATE_SLUGS.find((s) => slug.includes(`-${s}-`));
   if (!state) return null;

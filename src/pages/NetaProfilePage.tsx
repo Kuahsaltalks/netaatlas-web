@@ -18,6 +18,7 @@ import { useApp } from '../context/AppContext';
 import { localPath } from '../lib/lang';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
+import { seatPath } from '../lib/words27';
 
 interface NeighborLeader {
   id: string;
@@ -366,7 +367,7 @@ export const NetaProfilePage: React.FC = () => {
               'इस सीट पर उपविजेता के वोट, NOTA, कुल मतदाता और मतदान प्रतिशत की पूरी तालिका देखें।',
             ctaEn: 'Open Seat Vote Tally',
             ctaHi: 'सीट के वोट देखें',
-            to: `/seat/${targetSeatSlug}`,
+            to: seatPath(targetSeatSlug),
             accent: 'orange' as const,
           },
         ]
@@ -445,7 +446,7 @@ export const NetaProfilePage: React.FC = () => {
           {
             labelEn: targetSeat,
             labelHi: targetSeat,
-            to: targetSeatSlug ? `/seat/${targetSeatSlug}` : `/state/${targetStateSlug}`,
+            to: targetSeatSlug ? seatPath(targetSeatSlug) : `/state/${targetStateSlug}`,
           },
           { labelEn: targetName, labelHi: targetName },
         ]}
@@ -688,7 +689,7 @@ export const NetaProfilePage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {targetSeatSlug && (
               <Link
-                to={`/seat/${targetSeatSlug}`}
+                to={seatPath(targetSeatSlug)}
                 className="inline-flex items-center justify-between gap-2 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#C8501F] hover:bg-[#A63E14] text-white text-xs sm:text-sm font-bold transition shadow-xs"
               >
                 <span className="truncate">{t.viewSeatResult(targetSeat)}</span>

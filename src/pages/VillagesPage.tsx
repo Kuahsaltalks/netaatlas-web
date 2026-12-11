@@ -47,6 +47,7 @@ import { useApp } from '../context/AppContext';
 import { partyShort } from '../data/party';
 import { districtName } from '../data/localNamesHi';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
+import { seatPath } from '../lib/words27';
 
 const QUICK_CHIPS = [
   { label: 'Bornadi / Bornari', labelHi: 'बोरनाडी', query: 'Bornadi', matchValues: ['bornadi', 'bornari', 'bornadi / bornari'] },
@@ -903,8 +904,8 @@ export const VillagesPage: React.FC = () => {
     if (districtName) hierarchyParts.push(districtName);
     if (stateName) hierarchyParts.push(stateName);
 
-    const acTarget = place.ac_slug ? `/seat/${place.ac_slug}` : `/state/${place.state_slug}`;
-    const pcTarget = place.pc_slug ? `/seat/${place.pc_slug}` : `/state/${place.state_slug}`;
+    const acTarget = place.ac_slug ? seatPath(place.ac_slug) : `/state/${place.state_slug}`;
+    const pcTarget = place.pc_slug ? seatPath(place.pc_slug) : `/state/${place.state_slug}`;
 
     const acLabel = acName
       ? `${acName}${place.ac_no && place.ac_no > 0 ? ` (#${place.ac_no})` : ''}`
@@ -1126,7 +1127,7 @@ export const VillagesPage: React.FC = () => {
   };
 
   const renderLeaderCard = (leader: ApiLeaderHit) => {
-    const seatTarget = leader.seat_slug ? `/seat/${leader.seat_slug}` : `/state/${leader.state_slug}`;
+    const seatTarget = leader.seat_slug ? seatPath(leader.seat_slug) : `/state/${leader.state_slug}`;
     return (
       <article
         key={leader.id}
@@ -1243,7 +1244,7 @@ export const VillagesPage: React.FC = () => {
 
       <div className="pt-2 border-t border-[#E5DFD3] flex justify-between items-center text-xs">
         <Link
-          to={`/seat/${seat.slug}`}
+          to={seatPath(seat.slug)}
           className="font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
         >
           {c.viewSeatTally}

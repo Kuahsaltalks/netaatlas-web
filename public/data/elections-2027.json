@@ -1,0 +1,1149 @@
+{
+ "_how_to_update": [
+  "Every 2027 page on the site reads this file: seat pages, election pages, voter list pages.",
+  "When the Election Commission announces the dates: for each state fill next.announced, next.phases (date and seat numbers, for example {\"date\":\"2027-02-10\",\"seats\":\"8-16,43-58\"}) and next.counting, change \"checked\", then run npm run build.",
+  "A new candidate list: add a block to \"named\" with the party code, the date, a link to the report, and seat number -> name. Only names from a published list or report.",
+  "Dates are written year-month-day. Seat numbers are the Election Commission numbers."
+ ],
+ "checked": "2026-12-11",
+ "expected": {
+  "announce": "2027-01",
+  "from": "2027-02",
+  "to": "2027-03",
+  "source": "https://www.oneindia.com/india/eci-likely-to-announce-election-dates-for-up-punjab-goa-manipur-and-uttarakhand-in-january-2027-8255079.html"
+ },
+ "termsSource": "https://www.eci.gov.in/term-of-the-houses",
+ "termEnds": {
+  "andhra-pradesh": "2029-06-20",
+  "arunachal-pradesh": "2029-06-13",
+  "assam": "2031-05-20",
+  "bihar": "2030-11-30",
+  "chhattisgarh": "2028-12-18",
+  "goa": "2027-03-14",
+  "gujarat": "2027-12-19",
+  "haryana": "2029-10-24",
+  "himachal-pradesh": "2028-01-03",
+  "jharkhand": "2029-12-08",
+  "karnataka": "2028-05-21",
+  "kerala": "2031-05-20",
+  "madhya-pradesh": "2028-12-17",
+  "maharashtra": "2029-12-06",
+  "manipur": "2027-03-13",
+  "meghalaya": "2028-03-05",
+  "mizoram": "2028-12-11",
+  "nagaland": "2028-03-19",
+  "delhi": "2030-02-23",
+  "odisha": "2029-07-21",
+  "puducherry": "2031-05-19",
+  "punjab": "2027-03-16",
+  "rajasthan": "2028-12-19",
+  "sikkim": "2029-06-11",
+  "tamil-nadu": "2031-05-10",
+  "telangana": "2028-12-08",
+  "tripura": "2028-03-23",
+  "uttar-pradesh": "2027-05-22",
+  "uttarakhand": "2027-03-28",
+  "jammu-and-kashmir": "2029-11-03",
+  "west-bengal": "2031-05-14"
+ },
+ "namesHi": {
+  "Ajitpal Singh Kohli": "अजीत पाल सिंह कोहली",
+  "Aman Arora": "अमन अरोड़ा",
+  "Amansher Singh (Shery Kalsi)": "अमानशेर सिंह (शेरी कलसी)",
+  "Amolak Singh": "अमोलक सिंह",
+  "Amritpal Singh Sukhanand": "अमृतपाल सिंह सुखानंद",
+  "Ashu Malik": "आशु मलिक",
+  "Balkar Singh": "बलकार सिंह",
+  "Bhagwant Mann": "भगवंत मान",
+  "Daljit Singh Grewal Bhola": "दलजीत सिंह ग्रेवाल (भोला)",
+  "Deepak Bali": "दीपक बाली",
+  "Dr Amandeep Kaur Arora": "डॉ. अमनदीप कौर अरोड़ा",
+  "Dr Balbir Singh": "बलबीर सिंह",
+  "Dr Ravjot Singh": "डॉ. रवजोत सिंह",
+  "Dr. Baljit Kaur": "डॉ. बलजीत कौर",
+  "Dr. Inderbir Singh Nijjar": "इंदरबीर सिंह निज्जर",
+  "Dr. Raj Kumar Chabbewal": "डॉ. राज कुमार चब्बेवाल",
+  "Dr. Sukhwinder Kumar Sukhi": "सुखविंदर कुमार सुखी डॉ.",
+  "Gopal Singh": "गोपाल सिंह",
+  "Gurmeet Singh Meet Hayer": "गुरमीत सिंह मीत हायेर",
+  "Gurpreet Singh Banawali": "गुरप्रीत सिंह बनावली",
+  "Gurpreet Singh GP": "गुरप्रीत सिंह जीपी",
+  "Harbhajan Singh ETO": "हरभजन सिंह ई. टी. ओ.",
+  "Hardeep Singh Dimpy Dhillon": "हरदीप सिंह डिंपी ढिल्लों",
+  "Harjot Singh Bains": "हरजोत सिंह बैंस",
+  "Harmeet Singh Sandhu": "हरमीत सिंह संधू",
+  "Harpal Singh Cheema": "हरपाल सिंह चीमा",
+  "Inderjit Kaur Mann": "इंद्रजीत कौर मान",
+  "Jagdeep Singh Kaka Brar": "जगदीप सिंह काका बराड़",
+  "Jagtar Singh Diyalpura": "जगतार सिंह दियालपुरा",
+  "Jasvir Singh Garhi": "जसवीर सिंह गरही",
+  "Jasvir Singh Raja Gill": "जसवीर सिंह राजा गिल",
+  "Kuldeep Singh Dhaliwal": "कुलदीप सिंह धालीवाल",
+  "Kultar Singh Sandhwan": "कुलतार सिंह संधवां",
+  "Kulwant Singh": "कुलवंत सिंह",
+  "Kulwant Singh Pandori": "कुलवंत सिंह पंडोरी",
+  "Kulwant Singh Sidhu": "कुलवंत सिंह सिद्धू",
+  "Labh Singh Ugoke": "लाभ सिंह उगोके",
+  "Lakhbir Singh Rai": "लखबीर सिंह राय",
+  "Manjinder Singh Lalpura": "मनजिंदर सिंह लालपुरा",
+  "Manjit Singh Bilaspur": "मनजीत सिंह बिलासपुर",
+  "Manwinder Singh Giaspura": "मनविंदर सिंह गियासपुरा",
+  "Mohinder Bhagat": "मोहिंदर भगत",
+  "Nahid Hasan": "नाहिद हसन",
+  "Narinderpal Singh Sawna": "नरिंदर पाल सिंह सावना",
+  "Raman Bahl": "रमन बहल",
+  "Sanjeev Arora": "संजीव अरोड़ा",
+  "Sarvan Singh Dhun": "सरवन सिंह धुन",
+  "Shamsher Singh": "शमशेर सिंह",
+  "Tarunpreet Singh Sond": "तरुणप्रीत सिंह सोंड",
+  "Umar Ali Khan": "उमर अली खान",
+  "Jyoti Lodhi": "ज्योति लोधी",
+  "Mahboob Ali": "महबूब अली",
+  "Neeraj Rawat": "नीरज रावत",
+  "Sarvesh Baghel": "सर्वेश बघेल",
+  "Pawan Pandey": "पवन पांडेय"
+ },
+ "states": {
+  "uttar-pradesh": {
+   "short": "UP",
+   "shortHi": "यूपी",
+   "termEnds": "2027-05-22",
+   "last": {
+    "announced": "2022-01-08",
+    "phases": [
+     {
+      "date": "2022-02-10",
+      "seats": "8-16,43-77,81-94"
+     },
+     {
+      "date": "2022-02-14",
+      "seats": "1-7,17-42,111-126,131-136"
+     },
+     {
+      "date": "2022-02-20",
+      "seats": "78-80,95-110,192-231"
+     },
+     {
+      "date": "2022-02-23",
+      "seats": "127-130,137-177,179-180,182-183,232-235,238-243"
+     },
+     {
+      "date": "2022-02-27",
+      "seats": "178,181,184-191,236-237,244-276,282-290,295-301"
+     },
+     {
+      "date": "2022-03-03",
+      "seats": "277-281,291-294,302-342,357-363"
+     },
+     {
+      "date": "2022-03-07",
+      "seats": "343-356,364-403"
+     }
+    ],
+    "counting": "2022-03-10"
+   },
+   "roll": {
+    "draft": "2026-11-17",
+    "claimsUntil": "2026-12-16",
+    "final": "2027-01-04",
+    "voters": 135868905,
+    "votersOn": "2026-11-17",
+    "votersIn": "draft",
+    "ceo": "https://ceouttarpradesh.nic.in/"
+   },
+   "news": [
+    "https://www.thestatesman.com/cities/lucknow/schedule-for-special-summary-revision-of-up-assembly-voter-lists-2027-revised-final-list-on-jan-4-1503661022.html",
+    "https://organiser.org/2026/11/18/427054/bharat/up-draft-voter-list-released-18-84-lakh-added-after-sir-claims-and-objections-open-till-december-16/"
+   ],
+   "next": {
+    "announced": null,
+    "phases": [],
+    "counting": null
+   },
+   "districts": [
+    {
+     "name": "Saharanpur",
+     "hi": "सहारनपुर",
+     "seats": "1-7"
+    },
+    {
+     "name": "Shamli",
+     "hi": "शामली",
+     "seats": "8-10"
+    },
+    {
+     "name": "Muzaffarnagar",
+     "hi": "मुज़फ़्फ़रनगर",
+     "seats": "11-16"
+    },
+    {
+     "name": "Bijnor",
+     "hi": "बिजनौर",
+     "seats": "17-24"
+    },
+    {
+     "name": "Moradabad",
+     "hi": "मुरादाबाद",
+     "seats": "25-30"
+    },
+    {
+     "name": "Sambhal",
+     "hi": "संभल",
+     "seats": "31-33,111"
+    },
+    {
+     "name": "Rampur",
+     "hi": "रामपुर",
+     "seats": "34-38"
+    },
+    {
+     "name": "Amroha",
+     "hi": "अमरोहा",
+     "seats": "39-42"
+    },
+    {
+     "name": "Meerut",
+     "hi": "मेरठ",
+     "seats": "43-49"
+    },
+    {
+     "name": "Baghpat",
+     "hi": "बागपत",
+     "seats": "50-52"
+    },
+    {
+     "name": "Ghaziabad",
+     "hi": "ग़ाज़ियाबाद",
+     "seats": "53-57"
+    },
+    {
+     "name": "Hapur",
+     "hi": "हापुड़",
+     "seats": "58-60"
+    },
+    {
+     "name": "Gautam Budh Nagar",
+     "hi": "गौतम बुद्ध नगर",
+     "seats": "61-63"
+    },
+    {
+     "name": "Bulandshahr",
+     "hi": "बुलंदशहर",
+     "seats": "64-70"
+    },
+    {
+     "name": "Aligarh",
+     "hi": "अलीगढ़",
+     "seats": "71-77"
+    },
+    {
+     "name": "Hathras",
+     "hi": "हाथरस",
+     "seats": "78-80"
+    },
+    {
+     "name": "Mathura",
+     "hi": "मथुरा",
+     "seats": "81-85"
+    },
+    {
+     "name": "Agra",
+     "hi": "आगरा",
+     "seats": "86-94"
+    },
+    {
+     "name": "Firozabad",
+     "hi": "फ़िरोज़ाबाद",
+     "seats": "95-99"
+    },
+    {
+     "name": "Kasganj",
+     "hi": "कासगंज",
+     "seats": "100-102"
+    },
+    {
+     "name": "Etah",
+     "hi": "एटा",
+     "seats": "103-106"
+    },
+    {
+     "name": "Mainpuri",
+     "hi": "मैनपुरी",
+     "seats": "107-110"
+    },
+    {
+     "name": "Budaun",
+     "hi": "बदायूं",
+     "seats": "112-117"
+    },
+    {
+     "name": "Bareilly",
+     "hi": "बरेली",
+     "seats": "118-126"
+    },
+    {
+     "name": "Pilibhit",
+     "hi": "पीलीभीत",
+     "seats": "127-130"
+    },
+    {
+     "name": "Shahjahanpur",
+     "hi": "शाहजहांपुर",
+     "seats": "131-136"
+    },
+    {
+     "name": "Lakhimpur Kheri",
+     "hi": "लखीमपुर खीरी",
+     "seats": "137-144"
+    },
+    {
+     "name": "Sitapur",
+     "hi": "सीतापुर",
+     "seats": "145-153"
+    },
+    {
+     "name": "Hardoi",
+     "hi": "हरदोई",
+     "seats": "154-161"
+    },
+    {
+     "name": "Unnao",
+     "hi": "उन्नाव",
+     "seats": "162-167"
+    },
+    {
+     "name": "Lucknow",
+     "hi": "लखनऊ",
+     "seats": "168-176"
+    },
+    {
+     "name": "Rae Bareli",
+     "hi": "रायबरेली",
+     "seats": "177,179-183"
+    },
+    {
+     "name": "Amethi",
+     "hi": "अमेठी",
+     "seats": "178,184-186"
+    },
+    {
+     "name": "Sultanpur",
+     "hi": "सुल्तानपुर",
+     "seats": "187-191"
+    },
+    {
+     "name": "Farrukhabad",
+     "hi": "फ़र्रुख़ाबाद",
+     "seats": "192-195"
+    },
+    {
+     "name": "Kannauj",
+     "hi": "कन्नौज",
+     "seats": "196-198"
+    },
+    {
+     "name": "Etawah",
+     "hi": "इटावा",
+     "seats": "199-201"
+    },
+    {
+     "name": "Auraiya",
+     "hi": "औरैया",
+     "seats": "202-204"
+    },
+    {
+     "name": "Kanpur Dehat",
+     "hi": "कानपुर देहात",
+     "seats": "205-208"
+    },
+    {
+     "name": "Kanpur Nagar",
+     "hi": "कानपुर नगर",
+     "seats": "209-218"
+    },
+    {
+     "name": "Jalaun",
+     "hi": "जालौन",
+     "seats": "219-221"
+    },
+    {
+     "name": "Jhansi",
+     "hi": "झांसी",
+     "seats": "222-225"
+    },
+    {
+     "name": "Lalitpur",
+     "hi": "ललितपुर",
+     "seats": "226-227"
+    },
+    {
+     "name": "Hamirpur",
+     "hi": "हमीरपुर",
+     "seats": "228-229"
+    },
+    {
+     "name": "Mahoba",
+     "hi": "महोबा",
+     "seats": "230-231"
+    },
+    {
+     "name": "Banda",
+     "hi": "बांदा",
+     "seats": "232-235"
+    },
+    {
+     "name": "Chitrakoot",
+     "hi": "चित्रकूट",
+     "seats": "236-237"
+    },
+    {
+     "name": "Fatehpur",
+     "hi": "फ़तेहपुर",
+     "seats": "238-243"
+    },
+    {
+     "name": "Pratapgarh",
+     "hi": "प्रतापगढ़",
+     "seats": "244-250"
+    },
+    {
+     "name": "Kaushambi",
+     "hi": "कौशांबी",
+     "seats": "251-253"
+    },
+    {
+     "name": "Prayagraj",
+     "hi": "प्रयागराज",
+     "seats": "254-265"
+    },
+    {
+     "name": "Barabanki",
+     "hi": "बाराबंकी",
+     "seats": "266-270,272"
+    },
+    {
+     "name": "Ayodhya",
+     "hi": "अयोध्या",
+     "seats": "271,273-276"
+    },
+    {
+     "name": "Ambedkar Nagar",
+     "hi": "अंबेडकर नगर",
+     "seats": "277-281"
+    },
+    {
+     "name": "Bahraich",
+     "hi": "बहराइच",
+     "seats": "282-288"
+    },
+    {
+     "name": "Shrawasti",
+     "hi": "श्रावस्ती",
+     "seats": "289-290"
+    },
+    {
+     "name": "Balrampur",
+     "hi": "बलरामपुर",
+     "seats": "291-294"
+    },
+    {
+     "name": "Gonda",
+     "hi": "गोंडा",
+     "seats": "295-301"
+    },
+    {
+     "name": "Siddharthnagar",
+     "hi": "सिद्धार्थनगर",
+     "seats": "302-306"
+    },
+    {
+     "name": "Basti",
+     "hi": "बस्ती",
+     "seats": "307-311"
+    },
+    {
+     "name": "Sant Kabir Nagar",
+     "hi": "संत कबीर नगर",
+     "seats": "312-314"
+    },
+    {
+     "name": "Maharajganj",
+     "hi": "महराजगंज",
+     "seats": "315-319"
+    },
+    {
+     "name": "Gorakhpur",
+     "hi": "गोरखपुर",
+     "seats": "320-328"
+    },
+    {
+     "name": "Kushinagar",
+     "hi": "कुशीनगर",
+     "seats": "329-335"
+    },
+    {
+     "name": "Deoria",
+     "hi": "देवरिया",
+     "seats": "336-342"
+    },
+    {
+     "name": "Azamgarh",
+     "hi": "आज़मगढ़",
+     "seats": "343-352"
+    },
+    {
+     "name": "Mau",
+     "hi": "मऊ",
+     "seats": "353-356"
+    },
+    {
+     "name": "Ballia",
+     "hi": "बलिया",
+     "seats": "357-363"
+    },
+    {
+     "name": "Jaunpur",
+     "hi": "जौनपुर",
+     "seats": "364-372"
+    },
+    {
+     "name": "Ghazipur",
+     "hi": "ग़ाज़ीपुर",
+     "seats": "373-379"
+    },
+    {
+     "name": "Chandauli",
+     "hi": "चंदौली",
+     "seats": "380-383"
+    },
+    {
+     "name": "Varanasi",
+     "hi": "वाराणसी",
+     "seats": "384-391"
+    },
+    {
+     "name": "Bhadohi",
+     "hi": "भदोही",
+     "seats": "392-394"
+    },
+    {
+     "name": "Mirzapur",
+     "hi": "मिर्ज़ापुर",
+     "seats": "395-399"
+    },
+    {
+     "name": "Sonbhadra",
+     "hi": "सोनभद्र",
+     "seats": "400-403"
+    }
+   ],
+   "named": [
+    {
+     "party": "SP",
+     "on": "2026-08-05",
+     "source": "https://www.aajtak.in/uttar-pradesh/story/akhilesh-yadav-announces-pawan-pandey-sp-candidate-ayodhya-assembly-election-2027-lclcn-rptc-2616190-2026-08-05",
+     "names": {
+      "275": "Pawan Pandey"
+     }
+    },
+    {
+     "party": "SP",
+     "on": "2026-11-24",
+     "source": "https://www.deccanherald.com/elections/uttar-pradesh/up-assembly-elections-2027-samajwadi-party-releases-first-list-of-candidates-amid-seat-sharing-talks-with-congress-4230021",
+     "names": {
+      "1": "Umar Ali Khan",
+      "4": "Ashu Malik",
+      "8": "Nahid Hasan",
+      "41": "Mahboob Ali",
+      "226": "Jyoti Lodhi"
+     }
+    },
+    {
+     "party": "BSP",
+     "on": "2026-11-26",
+     "source": "https://www.outlookindia.com/elections/up-assembly-election-2027-bsp-candidates-agra-etmadpur-kheragarh-sarvesh-baghel-neeraj-rawat",
+     "names": {
+      "86": "Sarvesh Baghel",
+      "92": "Neeraj Rawat"
+     }
+    }
+   ],
+   "note": {
+    "en": "The BSP says it has named 36 candidates (UNI, 1 December 2026). This page lists only names that a published report confirms.",
+    "hi": "बसपा के मुताबिक उसने 36 उम्मीदवार घोषित किए हैं (यूएनआई, 1 दिसंबर 2026)। यहाँ सिर्फ़ वही नाम हैं जो किसी छपी ख़बर में पक्के मिले।",
+    "source": "https://www.uniindia.com/north-india/politics-up-election-bsp-dalit-brahmin-muslim-alliance/262777"
+   }
+  },
+  "punjab": {
+   "short": "Punjab",
+   "shortHi": "पंजाब",
+   "termEnds": "2027-03-16",
+   "last": {
+    "announced": "2022-01-08",
+    "phases": [
+     {
+      "date": "2022-02-20",
+      "seats": "1-117"
+     }
+    ],
+    "counting": "2022-03-10"
+   },
+   "roll": {
+    "draft": "2026-11-12",
+    "claimsUntil": "2026-12-11",
+    "final": "2027-01-04",
+    "voters": 20100727,
+    "votersOn": "2026-11-02",
+    "votersIn": "sir",
+    "ceo": "https://www.ceopunjab.gov.in/"
+   },
+   "news": [
+    "https://www.deccanchronicle.com/nation/politics/ec-orders-voter-roll-revision-in-17-states-uts-1996249",
+    "https://www.deccanherald.com/india/post-sir-voter-base-in-5-poll-bound-states-shrank-by-up-to-1324-4204308"
+   ],
+   "next": {
+    "announced": null,
+    "phases": [],
+    "counting": null
+   },
+   "districts": [
+    {
+     "name": "Pathankot",
+     "hi": "पठानकोट",
+     "seats": "1-3"
+    },
+    {
+     "name": "Gurdaspur",
+     "hi": "गुरदासपुर",
+     "seats": "4-10"
+    },
+    {
+     "name": "Amritsar",
+     "hi": "अमृतसर",
+     "seats": "11-20,25"
+    },
+    {
+     "name": "Tarn Taran",
+     "hi": "तरन तारन",
+     "seats": "21-24"
+    },
+    {
+     "name": "Kapurthala",
+     "hi": "कपूरथला",
+     "seats": "26-29"
+    },
+    {
+     "name": "Jalandhar",
+     "hi": "जालंधर",
+     "seats": "30-38"
+    },
+    {
+     "name": "Hoshiarpur",
+     "hi": "होशियारपुर",
+     "seats": "39-45"
+    },
+    {
+     "name": "Shahid Bhagat Singh Nagar",
+     "hi": "शहीद भगत सिंह नगर",
+     "seats": "46-48"
+    },
+    {
+     "name": "Rupnagar",
+     "hi": "रूपनगर",
+     "seats": "49-51"
+    },
+    {
+     "name": "SAS Nagar (Mohali)",
+     "hi": "एसएएस नगर (मोहाली)",
+     "seats": "52-53,112"
+    },
+    {
+     "name": "Fatehgarh Sahib",
+     "hi": "फ़तेहगढ़ साहिब",
+     "seats": "54-56"
+    },
+    {
+     "name": "Ludhiana",
+     "hi": "लुधियाना",
+     "seats": "57-70"
+    },
+    {
+     "name": "Moga",
+     "hi": "मोगा",
+     "seats": "71-74"
+    },
+    {
+     "name": "Firozpur",
+     "hi": "फ़िरोज़पुर",
+     "seats": "75-78"
+    },
+    {
+     "name": "Fazilka",
+     "hi": "फ़ाज़िल्का",
+     "seats": "79-82"
+    },
+    {
+     "name": "Sri Muktsar Sahib",
+     "hi": "श्री मुक्तसर साहिब",
+     "seats": "83-86"
+    },
+    {
+     "name": "Faridkot",
+     "hi": "फ़रीदकोट",
+     "seats": "87-89"
+    },
+    {
+     "name": "Bathinda",
+     "hi": "बठिंडा",
+     "seats": "90-95"
+    },
+    {
+     "name": "Mansa",
+     "hi": "मानसा",
+     "seats": "96-98"
+    },
+    {
+     "name": "Sangrur",
+     "hi": "संगरूर",
+     "seats": "99-101,107-108"
+    },
+    {
+     "name": "Barnala",
+     "hi": "बरनाला",
+     "seats": "102-104"
+    },
+    {
+     "name": "Malerkotla",
+     "hi": "मलेरकोटला",
+     "seats": "105-106"
+    },
+    {
+     "name": "Patiala",
+     "hi": "पटियाला",
+     "seats": "109-111,113-117"
+    }
+   ],
+   "named": [
+    {
+     "party": "AAP",
+     "on": "2026-10-31",
+     "source": "https://theopenpress.in/article/aap-punjab-election-2027-first-list-40-candidates-bhagwant-mann",
+     "names": {
+      "7": "Amansher Singh (Shery Kalsi)",
+      "11": "Kuldeep Singh Dhaliwal",
+      "19": "Dr. Inderbir Singh Nijjar",
+      "21": "Harmeet Singh Sandhu",
+      "22": "Sarvan Singh Dhun",
+      "31": "Inderjit Kaur Mann",
+      "33": "Balkar Singh",
+      "40": "Karambir Singh Ghuman",
+      "41": "Jasvir Singh Raja Gill",
+      "43": "Bram Shanker Sharma Jimpa",
+      "44": "Ishank Kumar Chabbewal",
+      "45": "Jai Krishan Singh Rouri",
+      "48": "Santosh Kataria",
+      "50": "Dinesh Chadha",
+      "53": "Kulwant Singh",
+      "55": "Lakhbir Singh Rai",
+      "56": "Gurinder Singh Garry Waring",
+      "58": "Jagtar Singh Diyalpura",
+      "60": "Daljit Singh Grewal Bhola",
+      "62": "Kulwant Singh Sidhu",
+      "63": "Ashok Prashar Pappi",
+      "64": "Sanjeev Arora",
+      "65": "Chaudhary Madan Lal Bagga",
+      "67": "Manwinder Singh Giaspura",
+      "71": "Manjit Singh Bilaspur",
+      "72": "Amritpal Singh Sukhanand",
+      "73": "Dr Amandeep Kaur Arora",
+      "74": "Devinder Jeet Singh Laddi Dhos",
+      "79": "Jagdeep Kamboj Goldy",
+      "80": "Narinderpal Singh Sawna",
+      "86": "Jagdeep Singh Kaka Brar",
+      "88": "Kultar Singh Sandhwan",
+      "89": "Amolak Singh",
+      "94": "Baljinder Kaur",
+      "97": "Gurpreet Singh Banawali",
+      "102": "Labh Singh Ugoke",
+      "104": "Kulwant Singh Pandori",
+      "106": "Jaswant Singh Gajjan Majra",
+      "107": "Bhagwant Mann",
+      "115": "Ajitpal Singh Kohli"
+     }
+    },
+    {
+     "party": "AAP",
+     "on": "2026-11-12",
+     "source": "https://www.outlookindia.com/elections/aap-second-list-31-candidates-punjab-elections-2027",
+     "names": {
+      "1": "Swaran S Salaria",
+      "3": "Rohit Syal",
+      "4": "Raman Bahl",
+      "5": "Shamsher Singh",
+      "6": "Guriqbal Singh Mahal",
+      "9": "Harjobanjit Singh Randhawa (Joban Randhawa)",
+      "12": "Sonia Mann",
+      "13": "Talbir Singh Gill",
+      "15": "Karamjit Singh Rintu",
+      "23": "Jaskanwar Singh Gill (Jassa Patti)",
+      "26": "Harsimran Singh",
+      "27": "Davinder Pal Singh Ranga",
+      "29": "Dr. Raj Kumar Chabbewal",
+      "30": "Harjot Kaur Lohtia",
+      "32": "Balvir Singh Pala Jalalpur",
+      "35": "Nitin Kohli",
+      "36": "Vaneet Dhir",
+      "37": "Deepak Bali",
+      "38": "Pawan Kumar Tinu",
+      "39": "Sarabjot Singh Saabi",
+      "47": "Robby Kang",
+      "51": "Jasvir Singh Garhi",
+      "52": "Parminder Singh Goldy",
+      "68": "Dr. KNS Kang",
+      "70": "Saravjit Kaur Manuke",
+      "81": "Dr. Suhani Doda",
+      "82": "Amandeep Singh ‘Goldy’ Musafir",
+      "83": "Randhir Singh Dhira Khuddian",
+      "93": "Gopal Singh",
+      "103": "Gurmeet Singh Meet Hayer",
+      "117": "Vaninder Kaur Loomba"
+     }
+    },
+    {
+     "party": "AAP",
+     "on": "2026-11-30",
+     "source": "https://theprint.in/india/aap-releases-third-list-of-39-candidates-for-punjab-polls-drops-22-mlas-retains-12-ministers/3113633/",
+     "names": {
+      "2": "Lal Chand Kataruchak",
+      "8": "Balwinder Singh Laddi",
+      "14": "Harbhajan Singh ETO",
+      "16": "Kamal Kumar Bori",
+      "18": "Dinesh Bassi",
+      "20": "Tarsem Singh Sialka",
+      "24": "Manjinder Singh Lalpura",
+      "25": "Satinderjit Singh Chhajalwadi",
+      "34": "Mohinder Bhagat",
+      "42": "Dr Ravjot Singh",
+      "46": "Dr. Sukhwinder Kumar Sukhi",
+      "49": "Harjot Singh Bains",
+      "54": "Gurpreet Singh GP",
+      "57": "Tarunpreet Singh Sond",
+      "59": "Hardip Singh Mundian",
+      "61": "Gunjit Ruchi Bawa",
+      "66": "Paramveer Singh (Prince)",
+      "69": "Manjit Singh Raikot",
+      "75": "Gurpreet Singh Sekhon",
+      "78": "Ramanpreet Singh Sandhu",
+      "84": "Hardeep Singh Dimpy Dhillon",
+      "85": "Dr. Baljit Kaur",
+      "87": "Gurtej Singh Khosa",
+      "90": "Inderjeet Singh Mann",
+      "91": "Gurjant Singh Sivian",
+      "92": "Padamjeet Singh Mehta",
+      "95": "Gagandeep Singh Sippy Bhaker",
+      "96": "Chuspinderbir Chahal",
+      "99": "Barinder Kumar Goyal",
+      "100": "Harpal Singh Cheema",
+      "101": "Aman Arora",
+      "105": "Sakib Ali Khan Raja",
+      "109": "Karamjit Anmol",
+      "110": "Dr Balbir Singh",
+      "111": "Parveen Chhabra",
+      "112": "Dr Sunny Singh Ahluwalia",
+      "113": "Vicky Ghanaur",
+      "114": "Baljinder Singh Dhillon",
+      "116": "Surjit Singh Rakhra"
+     }
+    },
+    {
+     "party": "SAD",
+     "on": "2026-01-16",
+     "source": "https://royalpatiala.in/?p=127974",
+     "names": {
+      "113": "Sarabjit Singh Jhinjer"
+     }
+    }
+   ],
+   "note": {
+    "en": "AAP has not named candidates for 7 seats yet. Congress has not published a list. The Akali Dal and the BJP announced an alliance on 24 November 2026.",
+    "hi": "आप ने अभी 7 सीटों पर नाम घोषित नहीं किए हैं। कांग्रेस की सूची नहीं आई है। अकाली दल और भाजपा ने 24 नवंबर 2026 को गठबंधन की घोषणा की।",
+    "source": "https://prpunjab.in/aap-candidate-list-2027-punjab/"
+   }
+  },
+  "uttarakhand": {
+   "short": "Uttarakhand",
+   "shortHi": "उत्तराखंड",
+   "termEnds": "2027-03-28",
+   "last": {
+    "announced": "2022-01-08",
+    "phases": [
+     {
+      "date": "2022-02-14",
+      "seats": "1-70"
+     }
+    ],
+    "counting": "2022-03-10"
+   },
+   "roll": {
+    "draft": "2026-11-12",
+    "claimsUntil": "2026-12-11",
+    "final": "2027-01-04",
+    "voters": 7200000,
+    "votersOn": "2026-11-02",
+    "votersIn": "sir",
+    "about": true,
+    "ceo": "https://ceo.uk.gov.in/"
+   },
+   "news": [
+    "https://www.deccanchronicle.com/nation/politics/ec-orders-voter-roll-revision-in-17-states-uts-1996249",
+    "https://www.deccanherald.com/india/post-sir-voter-base-in-5-poll-bound-states-shrank-by-up-to-1324-4204308"
+   ],
+   "next": {
+    "announced": null,
+    "phases": [],
+    "counting": null
+   },
+   "districts": [
+    {
+     "name": "Uttarkashi",
+     "hi": "उत्तरकाशी",
+     "seats": "1-3"
+    },
+    {
+     "name": "Chamoli",
+     "hi": "चमोली",
+     "seats": "4-6"
+    },
+    {
+     "name": "Rudraprayag",
+     "hi": "रुद्रप्रयाग",
+     "seats": "7-8"
+    },
+    {
+     "name": "Tehri Garhwal",
+     "hi": "टिहरी गढ़वाल",
+     "seats": "9-14"
+    },
+    {
+     "name": "Dehradun",
+     "hi": "देहरादून",
+     "seats": "15-24"
+    },
+    {
+     "name": "Haridwar",
+     "hi": "हरिद्वार",
+     "seats": "25-35"
+    },
+    {
+     "name": "Pauri Garhwal",
+     "hi": "पौड़ी गढ़वाल",
+     "seats": "36-41"
+    },
+    {
+     "name": "Pithoragarh",
+     "hi": "पिथौरागढ़",
+     "seats": "42-45"
+    },
+    {
+     "name": "Bageshwar",
+     "hi": "बागेश्वर",
+     "seats": "46-47"
+    },
+    {
+     "name": "Almora",
+     "hi": "अल्मोड़ा",
+     "seats": "48-53"
+    },
+    {
+     "name": "Champawat",
+     "hi": "चंपावत",
+     "seats": "54-55"
+    },
+    {
+     "name": "Nainital",
+     "hi": "नैनीताल",
+     "seats": "56-61"
+    },
+    {
+     "name": "Udham Singh Nagar",
+     "hi": "ऊधम सिंह नगर",
+     "seats": "62-70"
+    }
+   ],
+   "named": []
+  },
+  "goa": {
+   "short": "Goa",
+   "shortHi": "गोवा",
+   "termEnds": "2027-03-14",
+   "last": {
+    "announced": "2022-01-08",
+    "phases": [
+     {
+      "date": "2022-02-14",
+      "seats": "1-40"
+     }
+    ],
+    "counting": "2022-03-10"
+   },
+   "roll": {
+    "draft": "2026-11-12",
+    "claimsUntil": "2026-12-11",
+    "final": "2027-01-04",
+    "voters": 1058000,
+    "votersOn": "2026-11-02",
+    "votersIn": "sir",
+    "about": true,
+    "ceo": "https://ceo.goa.gov.in/"
+   },
+   "news": [
+    "https://www.deccanchronicle.com/nation/politics/ec-orders-voter-roll-revision-in-17-states-uts-1996249",
+    "https://www.deccanherald.com/india/post-sir-voter-base-in-5-poll-bound-states-shrank-by-up-to-1324-4204308"
+   ],
+   "next": {
+    "announced": null,
+    "phases": [],
+    "counting": null
+   },
+   "districts": [
+    {
+     "name": "North Goa",
+     "hi": "उत्तर गोवा",
+     "seats": "1-19"
+    },
+    {
+     "name": "South Goa",
+     "hi": "दक्षिण गोवा",
+     "seats": "20-35"
+    },
+    {
+     "name": "Kushavati",
+     "hi": "कुशावती",
+     "seats": "36-40"
+    }
+   ],
+   "named": []
+  },
+  "manipur": {
+   "short": "Manipur",
+   "shortHi": "मणिपुर",
+   "termEnds": "2027-03-13",
+   "last": {
+    "announced": "2022-01-08",
+    "phases": [
+     {
+      "date": "2022-02-28",
+      "seats": "1-29,49-51,55-60"
+     },
+     {
+      "date": "2022-03-05",
+      "seats": "30-48,52-54"
+     }
+    ],
+    "counting": "2022-03-10"
+   },
+   "roll": {
+    "draft": "2026-11-12",
+    "claimsUntil": "2026-12-11",
+    "final": "2027-01-04",
+    "voters": 1960000,
+    "votersOn": "2026-11-02",
+    "votersIn": "sir",
+    "about": true,
+    "ceo": "https://ceomanipur.nic.in/"
+   },
+   "news": [
+    "https://www.deccanchronicle.com/nation/politics/ec-orders-voter-roll-revision-in-17-states-uts-1996249",
+    "https://www.deccanherald.com/india/post-sir-voter-base-in-5-poll-bound-states-shrank-by-up-to-1324-4204308"
+   ],
+   "next": {
+    "announced": null,
+    "phases": [],
+    "counting": null
+   },
+   "districts": [
+    {
+     "name": "Imphal East",
+     "hi": "इंफाल पूर्व",
+     "seats": "1-8,14-15"
+    },
+    {
+     "name": "Imphal West",
+     "hi": "इंफाल पश्चिम",
+     "seats": "9-13,16-23"
+    },
+    {
+     "name": "Bishnupur",
+     "hi": "बिष्णुपुर",
+     "seats": "24-29"
+    },
+    {
+     "name": "Thoubal",
+     "hi": "थौबल",
+     "seats": "30-35,39"
+    },
+    {
+     "name": "Kakching",
+     "hi": "काकचिंग",
+     "seats": "36-38"
+    },
+    {
+     "name": "Jiribam",
+     "hi": "जिरीबाम",
+     "seats": "40"
+    },
+    {
+     "name": "Chandel",
+     "hi": "चंदेल",
+     "seats": "41"
+    },
+    {
+     "name": "Tengnoupal",
+     "hi": "तेंगनौपाल",
+     "seats": "42"
+    },
+    {
+     "name": "Kamjong",
+     "hi": "कामजोंग",
+     "seats": "43"
+    },
+    {
+     "name": "Ukhrul",
+     "hi": "उखरूल",
+     "seats": "44-45"
+    },
+    {
+     "name": "Kangpokpi",
+     "hi": "कांगपोकपी",
+     "seats": "46,50-51"
+    },
+    {
+     "name": "Senapati",
+     "hi": "सेनापति",
+     "seats": "47-49"
+    },
+    {
+     "name": "Tamenglong",
+     "hi": "तामेंगलोंग",
+     "seats": "52-53"
+    },
+    {
+     "name": "Noney",
+     "hi": "नोनी",
+     "seats": "54"
+    },
+    {
+     "name": "Pherzawl",
+     "hi": "फेरज़ॉल",
+     "seats": "55-56"
+    },
+    {
+     "name": "Churachandpur",
+     "hi": "चुराचांदपुर",
+     "seats": "57-60"
+    }
+   ],
+   "named": []
+  }
+ }
+}

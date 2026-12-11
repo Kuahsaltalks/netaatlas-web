@@ -1,11 +1,12 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link, useLocation, useParams } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { BASENAME } from './lib/lang';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { GlobalSearchModal, WhatsAppShareModal, ToastNotification } from './components/Modals';
 import { recordRecentRoute } from './utils/recentActivity';
+import { countPage } from './lib/analytics';
 import { HomePage } from './pages/HomePage';
 import { VidhayakPage } from './pages/VidhayakPage';
 import { SansadPage } from './pages/SansadPage';
@@ -17,12 +18,18 @@ import { SeatPage } from './pages/SeatPage';
 import { MethodologyPage } from './pages/MethodologyPage';
 import { VillagesPage } from './pages/VillagesPage';
 import { PanchayatPage } from './pages/PanchayatPage';
-import { CorrectionsPage, DisclaimerPage, PrivacyPage, TermsPage } from './pages/LegalPages';
+import { AboutPage, ContactPage, CorrectionsPage, DisclaimerPage, PrivacyPage, TermsPage } from './pages/LegalPages';
+import { PageMissing } from './components/PageMissing';
+
+// Only people who open them load these two
+const Election27Page = lazy(() => import('./pages/Election27Page').then((m) => ({ default: m.Election27Page })));
+const VoterListPage = lazy(() => import('./pages/VoterListPage').then((m) => ({ default: m.VoterListPage })));
 
 function ScrollToTop() {
   const { pathname, hash, state } = useLocation();
   useEffect(() => {
     recordRecentRoute(pathname);
+    countPage(window.location.pathname);
     if ((state as { keep?: boolean } | null)?.keep) return; // another state picked in a list: stay where you are
     if (hash) {
       const target = document.getElementById(hash.slice(1));
@@ -50,27 +57,6 @@ function LegacySeatRedirect() {
   return <Navigate to="/" replace />;
 }
 
-function NotFoundPage() {
-  const { lang } = useApp();
-  const hi = lang === 'hi';
-  return (
-    <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-      <h1 className="font-editorial text-3xl text-[#13233A]">{hi ? 'यह पेज नहीं मिला' : 'Page not found'}</h1>
-      <p className="text-base text-[#526176]">
-        {hi ? 'यह पता मौजूद नहीं है। अपने सांसद, विधायक या सरपंच को खोजें।' : 'This address does not exist. Search for your MP, MLA or sarpanch instead.'}
-      </p>
-      <div className="flex flex-wrap justify-center gap-3">
-        <Link to="/" className="inline-flex items-center min-h-[44px] px-5 rounded-xl bg-[#13233A] text-white text-sm font-bold">
-          {hi ? 'होम पेज' : 'Home page'}
-        </Link>
-        <Link to="/netas" className="inline-flex items-center min-h-[44px] px-5 rounded-xl border border-[#E5DFD3] bg-white text-[#13233A] text-sm font-bold">
-          {hi ? 'नेता खोजें' : 'Find your neta'}
-        </Link>
-      </div>
-    </div>
-  );
-}
-
 const Layout: React.FC = () => {
   const { lang } = useApp();
   return (
@@ -85,6 +71,7 @@ const Layout: React.FC = () => {
       <Navbar />
       {/* At least one screen high: else the footer shows up while the data loads and is then pushed away (Google measures this jump) */}
       <main id="main-content" className="flex-1 min-w-0 min-h-screen">
+        <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/en" element={<HomePage />} />
@@ -96,18 +83,24 @@ const Layout: React.FC = () => {
           <Route path="/panchayat/:state" element={<PanchayatPage />} />
           <Route path="/panchayat/:state/:district" element={<PanchayatPage />} />
           <Route path="/elections" element={<ElectionsPage />} />
+          <Route path="/elections/:slug" element={<Election27Page />} />
+          <Route path="/voter-list/:state?" element={<VoterListPage />} />
           <Route path="/netas" element={<NetasPage />} />
           <Route path="/neta/:id" element={<NetaProfilePage />} />
           <Route path="/state/:slug" element={<StatePage />} />
           <Route path="/seat/:slug" element={<SeatPage />} />
+          <Route path="/seat/:state/:seat" element={<SeatPage />} />
           <Route path="/en/:state/:level/:seatSlug" element={<LegacySeatRedirect />} />
           <Route path="/methodology" element={<MethodologyPage />} />
           <Route path="/disclaimer" element={<DisclaimerPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/corrections" element={<CorrectionsPage />} />
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="*" element={<PageMissing />} />
         </Routes>
+        </Suspense>
       </main>
       <Footer />
       <GlobalSearchModal />

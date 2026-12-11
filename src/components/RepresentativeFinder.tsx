@@ -4,6 +4,7 @@ import { MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { translations } from '../i18n/translations';
 import { loadStateBundle, loadStatesSummary, RealSeatRecord, StateSummaryMeta } from '../services/dataLoader';
+import { seatPath } from '../lib/words27';
 
 export const RepresentativeFinder: React.FC = () => {
   const { lang } = useApp();
@@ -79,7 +80,7 @@ export const RepresentativeFinder: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedSlug) {
-      navigate(`/seat/${encodeURIComponent(selectedSlug)}`);
+      navigate(seatPath(selectedSlug));
     } else {
       navigate(`/state/${encodeURIComponent(selectedState)}`);
     }

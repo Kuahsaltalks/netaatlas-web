@@ -38,6 +38,10 @@ RewriteRule ^(hi/)?seat/local-2019-telangana-[a-z0-9-]+$ /$1sarpanch-result.html
 RewriteCond %{QUERY_STRING} ^state=([a-z-]+)$
 RewriteRule ^(hi/)?(vidhayak|sansad)$ /$1$2/%1? [R=301,L]
 
+# 5e. Every assembly seat has one permanent page: /seat/ae-2022-uttar-pradesh-khatauli -> /seat/uttar-pradesh/khatauli
+#     (by-elections too; scripts/make-pages.mjs writes the rules here, from src/lib/words27.js)
+# SEAT-ADDRESSES
+
 # 6. Serve /seat/x from the file /seat/x.html made by scripts/make-pages.mjs
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.html -f

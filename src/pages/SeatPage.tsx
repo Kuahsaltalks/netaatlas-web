@@ -9,6 +9,7 @@ import {
   IconBriefcase,
   IconBuildingBank,
   IconCake,
+  IconCalendarEvent,
   IconCheck,
   IconChevronRight,
   IconCircleCheckFilled,
@@ -23,6 +24,7 @@ import {
 } from '@tabler/icons-react';
 import { PartySymbol } from '../components/PartyBadge';
 import { CaseRow, Crumbs, PageMessage, ShareRow, SourceLine, TenPeople, useGo, usePageTitle } from '../components/InnerParts';
+import { NextVote, OldResult, SeatWords } from '../components/SeatExtras';
 import { useApp } from '../context/AppContext';
 import { partyColour, partyShort } from '../data/party';
 import { stateName } from '../data/stateNamesHi';
@@ -30,19 +32,26 @@ import {
   checkedDate,
   initials,
   isLater,
+  latestPerSeat,
   num,
   pageUrl,
   partyLine,
   pct1,
   rankCandidates,
   resultsOfSeat,
+  seatPath,
   seatTitle,
   sourceLine,
   timesAsMp,
   toNum,
 } from '../lib/seats';
+import { seatContext } from '../lib/seatContext';
+import { OLD_MAP, seatHead, type Facts27 } from '../lib/words27';
 import {
+  findSeatByPath,
   findSeatBySlug,
+  friendlySlug,
+  loadFacts27,
   loadSansad,
   loadStateBundle,
   safeHttpUrl,
@@ -64,6 +73,10 @@ const T = {
     lv: { 'Lok Sabha': 'Lok Sabha', Assembly: 'Assembly', Panchayat: 'Gram panchayat' } as Record<Level, string>,
     no: (l: Level, n: number) => `${l === 'Lok Sabha' ? 'Lok Sabha' : 'Assembly'} seat ${n}`,
     yr: (r: RealSeatRecord) => (r.isByElection ? `${r.year} by-election` : `${r.year} result`),
+    noOf: (n: number, all: number) => `Assembly seat ${n} of ${all}`,
+    wonIn: (r: RealSeatRecord) => (r.isByElection ? `Won the ${r.year} by-election` : `Won in ${r.year}`),
+    v27: 'Votes in 2027',
+    oldMap: 'Assam redrew its seats in 2023 and elected a new assembly in 2026. This is a by-election under the old map, kept as a record.',
     ty: { GEN: 'Open seat', SC: 'Reserved: SC', ST: 'Reserved: ST', BL: 'Reserved: Bhutia-Lepcha' } as Record<string, string>,
     tyTip: {
       SC: 'Only Scheduled Caste candidates can stand here',
@@ -154,6 +167,10 @@ const T = {
     lv: { 'Lok Sabha': 'लोकसभा', Assembly: 'विधानसभा', Panchayat: 'ग्राम पंचायत' } as Record<Level, string>,
     no: (l: Level, n: number) => `${l === 'Lok Sabha' ? 'लोकसभा' : 'विधानसभा'} सीट ${n}`,
     yr: (r: RealSeatRecord) => (r.isByElection ? `${r.year} उपचुनाव` : `${r.year} का नतीजा`),
+    noOf: (n: number, all: number) => `विधानसभा सीट ${n} / ${all}`,
+    wonIn: (r: RealSeatRecord) => (r.isByElection ? `${r.year} उपचुनाव की जीत` : `${r.year} की जीत`),
+    v27: '2027 में वोटिंग',
+    oldMap: 'असम की सीटें 2023 में नए सिरे से बनीं और 2026 में नई विधानसभा चुनी गई। यह पुराने नक्शे के समय का उपचुनाव है, रिकॉर्ड के लिए रखा गया है।',
     ty: { GEN: 'सामान्य सीट', SC: 'आरक्षित: अनुसूचित जाति', ST: 'आरक्षित: अनुसूचित जनजाति', BL: 'आरक्षित: भूटिया-लेप्चा' } as Record<string, string>,
     tyTip: {
       SC: 'यहाँ से सिर्फ़ अनुसूचित जाति के उम्मीदवार लड़ सकते हैं',
@@ -249,6 +266,8 @@ const baseOf = (r: RealSeatRecord) => {
 };
 
 interface Loaded {
+  /** 2027 facts and the end of the assembly's term; null on Lok Sabha pages. */
+  facts: Facts27 | null;
   seat: RealSeatRecord;
   seats: RealSeatRecord[];
   mp: RealMP | null;
@@ -256,14 +275,19 @@ interface Loaded {
 }
 
 export const SeatPage: React.FC = () => {
-  const { slug = '' } = useParams<{ slug: string }>();
+  const { slug = '', state, seat } = useParams<{ slug: string; state: string; seat: string }>();
+  if (state && seat) return <HouseSeatPage id={`${state}/${seat}`} />;
   // Sarpanch results have their own page; addresses from before the 2026 results open the new one.
   if (Object.hasOwn(LOCAL_ALIASES, slug)) return <Navigate to={`/seat/${LOCAL_ALIASES[slug]}`} replace />;
   if (slug.startsWith('local-')) return <LocalSeatPage slug={slug} />;
-  return <HouseSeatPage slug={slug} />;
+  // Every assembly seat has one permanent address; the address of a single election opens it (the server does the same).
+  const to = seatPath(friendlySlug(slug));
+  if (to !== `/seat/${slug}`) return <Navigate to={to} replace />;
+  return <HouseSeatPage id={slug} />;
 };
 
-const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
+/** id: "uttar-pradesh/lucknow-cantt" for an assembly seat, or the address of one Lok Sabha result. */
+const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
   const { lang } = useApp();
   const t = T[lang];
   const [d, setD] = useState<Loaded | null>(null);
@@ -272,18 +296,21 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
   const load = useCallback(
     (alive: () => boolean) => {
       setState('loading');
-      findSeatBySlug(slug)
+      const [state, seat] = id.split('/');
+      (seat ? findSeatByPath(state, seat) : findSeatBySlug(id))
         .then(async (seat) => {
           if (!seat) {
             if (alive()) setState('missing');
             return;
           }
-          const [bundle, sansad] = await Promise.all([
+          const [bundle, sansad, facts] = await Promise.all([
             loadStateBundle(seat.stateSlug),
             seat.level === 'Lok Sabha' ? loadSansad().catch(() => null) : Promise.resolve(null),
+            seat.level === 'Assembly' ? loadFacts27().catch(() => null) : Promise.resolve(null),
           ]);
           if (!alive()) return;
           setD({
+            facts,
             seat,
             seats: bundle.seats,
             mp: sansad?.mps.find((m) => m.seatSlug === seat.slug) || null,
@@ -293,7 +320,7 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
         })
         .catch(() => alive() && setState('error'));
     },
-    [slug]
+    [id]
   );
   useEffect(() => {
     let on = true;
@@ -308,8 +335,10 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
   const place = d ? seatTitle(d.seat.title) : '';
   const lvName = d ? t.lv[d.seat.level] : '';
   const unop = d?.seat.status === 'unopposed';
+  const old = Boolean(d && OLD_MAP.has(d.seat.slug));
+  const ctx = useMemo(() => (d?.facts && !old ? seatContext(d.seat, d.seats, d.facts, lang) : null), [d, old, lang]);
   usePageTitle(
-    d && v?.w ? t.title(place, `${lvName}${d.seat.isByElection ? ` ${t.by}` : ''}`, d.seat.year, v.w.name, partyShort(v.w.party, lang), v.margin, Boolean(unop), fem(v.w)) : null
+    ctx ? seatHead(ctx).title : d && v?.w ? t.title(place, `${lvName}${d.seat.isByElection ? ` ${t.by}` : ''}`, d.seat.year, v.w.name, partyShort(v.w.party, lang), v.margin, Boolean(unop), fem(v.w)) : null
   );
 
   if (state === 'loading' && !d) {
@@ -344,7 +373,7 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
   const { real, nota, w, ru, margin, same, later, avg, turnout, close, named, prev, next } = v;
   const st = stateName(r.state, lang);
   const colour = (c: RealCandidate) => partyColour(c.party, c.partyColor);
-  const url = pageUrl(`/seat/${r.slug}`);
+  const url = pageUrl(seatPath(r.slug));
   const message = `${t.msg(place, `${lvName} ${r.year}${r.isByElection ? ` ${t.by}` : ''}`, w.name, partyShort(w.party, lang), margin, unop, fem(w))} ${t.full} ${url}`;
   const top2 = /Top-2/.test(r.sourceName);
   const laterW = later ? rankCandidates(later).real[0] : null;
@@ -354,8 +383,8 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
       ? { n: r.affidavit.declaredCases, serious: r.affidavit.hasSeriousDeclared, conv: r.affidavit.convictionsDeclared, url: r.affidavit.affidavitUrl, list: [] }
       : null;
   const pdf = aff ? safeHttpUrl(aff.url) : null;
-  const profile = r.level === 'Assembly' ? (later ? null : `/neta/mla-${r.stateSlug}-${r.constituencyNo}`) : mp ? `/neta/${mp.id}` : null;
-  const sitting = r.level === 'Assembly' ? !later : Boolean(mp);
+  const profile = r.level === 'Assembly' ? (later || old ? null : `/neta/mla-${r.stateSlug}-${r.constituencyNo}`) : mp ? `/neta/${mp.id}` : null;
+  const sitting = r.level === 'Assembly' ? !later && !old : Boolean(mp);
   const ageYear = r.year;
   const yourParty = partyLine(w.party, lang);
   const known = (x: string | null | undefined) => Boolean(x && x !== '—' && !/^n\/?a$/i.test(x));
@@ -363,7 +392,7 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
   const card = (x: RealSeatRecord, kicker: string, main: string, line: React.ReactNode) => {
     const ww = rankCandidates(x).real[0];
     return (
-      <Link key={x.slug} className="lk" to={`/seat/${x.slug}`}>
+      <Link key={x.slug} className="lk" to={seatPath(x.slug)}>
         <PartySymbol code={ww.party} size={36} />
         <span className="lt">
           <small>{kicker}</small>
@@ -376,7 +405,7 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
   const beside = (x: RealSeatRecord, right: boolean) => {
     const ww = rankCandidates(x).real[0];
     return (
-      <Link className={`lk ${right ? 'r' : ''}`} to={`/seat/${x.slug}`}>
+      <Link className={`lk ${right ? 'r' : ''}`} to={seatPath(x.slug)}>
         {!right && <IconArrowLeft size={22} aria-hidden="true" />}
         <span className="lt">
           <small>{t.no(x.level, x.constituencyNo)}</small>
@@ -403,9 +432,12 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
             ]}
           />
           <p className="kick">
-            {t.no(r.level, r.constituencyNo)} · {t.yr(r)}
+            {ctx ? t.noOf(ctx.no, ctx.house) : `${t.no(r.level, r.constituencyNo)} · ${t.yr(r)}`}
           </p>
-          <h1>{place}</h1>
+          <h1>
+            {ctx ? ctx.place : place}
+            {ctx && <span className="vs"> {t.lv.Assembly === 'Assembly' ? 'Vidhan Sabha' : t.lv.Assembly}</span>}
+          </h1>
           <div className="tags">
             <span className={`tag ${r.seatType !== 'GEN' ? 'rs' : ''}`} title={t.tyTip[r.seatType]}>
               {t.ty[r.seatType] || r.seatType}
@@ -419,6 +451,12 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <IconUsers size={16} aria-hidden="true" />
                 {t.nc(real.length)}
               </span>
+            )}
+            {ctx?.vote && (
+              <a className="tag v27" href="#next">
+                <IconCalendarEvent size={16} aria-hidden="true" />
+                {t.v27}
+              </a>
             )}
           </div>
         </div>
@@ -435,7 +473,7 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
             <div>
               <p className="won">
                 <IconCircleCheckFilled size={17} aria-hidden="true" />
-                {t.won(fem(w))}
+                {ctx ? t.wonIn(r) : t.won(fem(w))}
               </p>
               <h2 className="wn">{w.name}</h2>
               <p className="wp">
@@ -498,7 +536,15 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
               <IconRefreshAlert size={22} aria-hidden="true" />
               <span>
                 {t.later(later.year, Boolean(later.isByElection), laterW.name, partyLine(laterW.party, lang).main, fem(laterW))}{' '}
-                <Link to={`/seat/${later.slug}`}>{t.laterL} →</Link>
+                <Link to={seatPath(later.slug)}>{t.laterL} →</Link>
+              </span>
+            </div>
+          )}
+          {old && (
+            <div className="later">
+              <IconAlertCircle size={22} aria-hidden="true" />
+              <span>
+                {t.oldMap} <Link to={`/state/${r.stateSlug}`}>{st} →</Link>
               </span>
             </div>
           )}
@@ -511,10 +557,12 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
           <ShareRow message={message} url={url} />
         </section>
 
+        {ctx && <NextVote c={ctx} stateSlug={r.stateSlug} />}
+
         <div className="grid2">
           {/* S5, S6, S10 */}
           <section className="card" id="full">
-            <h2 className="t">{t.fT}</h2>
+            <h2 className="t">{ctx ? `${t.fT}, ${t.yr(r).replace(/ result$| का नतीजा$/, '')}` : t.fT}</h2>
             <p className="sub">{top2 ? t.f2 : t.fS(real.length, nota.length > 0)}</p>
             <ol className="evm">
               {[...real, ...nota].map((c, i) => {
@@ -575,6 +623,7 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
             </SourceLine>
           </section>
 
+
           <div className="side">
             {/* S7 */}
             {!unop && (
@@ -620,7 +669,7 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
             <section className="card">
               <h2 className="t">{t.wT}</h2>
               <dl className="facts">
-                {(r.level === 'Assembly' || !sitting) && (
+                {!old && (r.level === 'Assembly' || !sitting) && (
                   <Fact icon={IconIdBadge2} label={t.mla}>
                     {sitting ? (
                       <span className="okc">{r.level === 'Assembly' ? t.sit : t.sitMp}</span>
@@ -699,9 +748,12 @@ const HouseSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
           </div>
         </div>
 
+        {ctx && [...same].reverse().map((x) => <OldResult key={x.slug} r={x} lang={lang} />)}
+        {ctx && <SeatWords c={ctx} stateSlug={r.stateSlug} />}
+
         {/* S11 */}
         <section className="more">
-          {same.length > 0 && (
+          {!ctx && same.length > 0 && (
             <>
               <h2>{t.oth}</h2>
               <div className="cl3">
@@ -785,7 +837,9 @@ function view({ seat: r, seats }: Loaded) {
     .slice(0, 3);
   const base = baseOf(r);
   const named = base
-    ? seats.filter((x) => x.level !== 'Panchayat' && x.slug !== r.slug && baseOf(x) === base && !(x.level === r.level && x.constituencyNo === r.constituencyNo)).slice(0, 6)
+    ? [...latestPerSeat(seats, 'Lok Sabha'), ...latestPerSeat(seats, 'Assembly')]
+        .filter((x) => baseOf(x) === base && !(x.level === r.level && x.constituencyNo === r.constituencyNo))
+        .slice(0, 6)
     : [];
   return { real, nota, w, ru, margin, cast, voters, turnout, avg, same, later, prev, next, close, named };
 }

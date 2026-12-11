@@ -4,6 +4,7 @@
 import coloursFile from './party_colours.json';
 import symbolsFile from './party_symbols.json';
 import namesHiFile from './party_names_hi.json';
+import fullNamesFile from './party_full_names.json';
 
 export interface PartyInfo {
   code: string;
@@ -29,70 +30,7 @@ const ALIASES: Record<string, string> = {
 };
 
 /** Full names for short codes that readers can't decode (from ECI candidate lists). */
-const FULL_NAMES: Record<string, string> = {
-  YGATLSIP: 'Yuga Thulasi Party',
-  APNDLK: 'Apna Dal (Kamerawadi)',
-  BSP: 'Bahujan Samaj Party',
-  AGP: 'Asom Gana Parishad',
-  ADAL: 'Apna Dal (Soneylal)',
-  ASPKR: 'Aazad Samaj Party (Kanshi Ram)',
-  CPI: 'Communist Party of India',
-  SAD: 'Shiromani Akali Dal',
-  AIMIM: 'All India Majlis-E-Ittehadul Muslimeen',
-  'AD(S)': 'Apna Dal (Soneylal)',
-  RLD: 'Rashtriya Lok Dal',
-  INLD: 'Indian National Lok Dal',
-  VCK: 'Viduthalai Chiruthaigal Katchi',
-  KC: 'Kerala Congress',
-  'KC(M)': 'Kerala Congress (M)',
-  RSP: 'Revolutionary Socialist Party',
-  MNF: 'Mizo National Front',
-  NPF: 'Naga Peoples Front',
-  SBSP: 'Suheldev Bharatiya Samaj Party',
-  NISHAD: 'Nirbal Indian Shoshit Hamara Aam Dal',
-  'ASP (KR)': 'Aazad Samaj Party (Kanshi Ram)',
-  'CPI(ML)L': 'Communist Party of India (Marxist-Leninist) Liberation',
-  HAM: 'Hindustani Awam Morcha (Secular)',
-  AJSU: 'AJSU Party',
-  JJP: 'Jannayak Janta Party',
-  MNS: 'Maharashtra Navnirman Sena',
-  PMK: 'Pattali Makkal Katchi',
-  DMDK: 'Desiya Murpokku Dravida Kazhagam',
-  MDMK: 'Marumalarchi Dravida Munnetra Kazhagam',
-  BAP: 'Bharat Adivasi Party',
-  RLP: 'Rashtriya Loktantrik Party',
-  // From ECI candidate lists, checked by the site owner's team (phase 2, MLA list).
-  TMP: 'Tipra Motha Party',
-  AINRC: 'All India N.R. Congress',
-  UDP: 'United Democratic Party',
-  BOPF: "Bodoland People's Front",
-  KEC: 'Kerala Congress',
-  HAMS: 'Hindustani Awam Morcha (Secular)',
-  RSHTLKM: 'Rashtriya Lok Morcha',
-  JKPDP: 'J&K Peoples Democratic Party',
-  JPC: 'J&K Peoples Conference',
-  VPP: 'Voice of the People Party',
-  PPA: "People's Party of Arunachal",
-  AIUDF: 'All India United Democratic Front',
-  MGP: 'Maharashtrawadi Gomantak Party',
-  GFP: 'Goa Forward Party',
-  RGP: 'Revolutionary Goans Party',
-  GGP: 'Gondvana Gantantra Party',
-  AJSUP: 'AJSU Party',
-  JLKM: 'Jharkhand Loktantrik Krantikari Morcha',
-  JSS: 'Jan Surajya Shakti',
-  RSPS: 'Rashtriya Samaj Paksha',
-  RSVA: 'Rajarshi Shahu Vikas Aghadi',
-  PWPI: 'Peasants and Workers Party of India',
-  SDF: 'Sikkim Democratic Front',
-  RMPOI: 'Revolutionary Marxist Party of India',
-  CMPKSC: 'CMP (Kerala State Committee)',
-  AMMK: 'Amma Makkal Munnetra Kazhagam',
-  IPFT: 'Indigenous People’s Front of Tripura',
-  'KEC(J)': 'Kerala Congress (Jacob)',
-  'CPI(ML)(L)': 'CPI (Marxist-Leninist) Liberation',
-  NOTA: 'None of the Above',
-};
+const FULL_NAMES: Record<string, string> = (fullNamesFile as { names: Record<string, string> }).names;
 
 const NAMES_HI: Record<string, string> = (namesHiFile as { names: Record<string, string> }).names;
 

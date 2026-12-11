@@ -32,6 +32,7 @@ import {
   StateSummaryMeta,
 } from '../services/dataLoader';
 import { apiHealth, apiUnifiedSearch, UnifiedSearchResponse } from '../services/api';
+import { seatPath } from '../lib/words27';
 
 const FEATURED_DEFAULT_SLUGS = [
   'ls-2024-uttar-pradesh-varanasi',
@@ -327,7 +328,7 @@ export const GlobalSearchModal: React.FC = () => {
           {sarpanchHits.map((lr) => (
             <Link
               key={lr.slug}
-              to={`/seat/${lr.slug}`}
+              to={seatPath(lr.slug)}
               onClick={() => setSearchOpen(false)}
               className="flex items-center justify-between px-4 py-3 hover:bg-[#FAF8F4] transition gap-2"
             >
@@ -349,9 +350,9 @@ export const GlobalSearchModal: React.FC = () => {
           {/* LGD Villages / Panchayats / ULBs */}
           {placeHits.slice(0, 5).map((pl) => {
             const targetUrl = pl.ac_slug
-              ? `/seat/${pl.ac_slug}`
+              ? seatPath(pl.ac_slug)
               : pl.pc_slug
-                ? `/seat/${pl.pc_slug}`
+                ? seatPath(pl.pc_slug)
                 : `/state/${pl.state_slug}`;
             return (
               <Link
@@ -412,7 +413,7 @@ export const GlobalSearchModal: React.FC = () => {
           {seatHits.map((s) => (
             <Link
               key={s.slug}
-              to={`/seat/${s.slug}`}
+              to={seatPath(s.slug)}
               onClick={() => setSearchOpen(false)}
               className="flex items-center justify-between px-4 py-3 hover:bg-[#FAF8F4] transition gap-2"
             >
@@ -516,7 +517,7 @@ export const GlobalSearchModal: React.FC = () => {
                   {popularSeats.map((st) => (
                     <Link
                       key={st.slug}
-                      to={`/seat/${st.slug}`}
+                      to={seatPath(st.slug)}
                       onClick={() => setSearchOpen(false)}
                       className="inline-flex items-center min-h-[44px] px-3 rounded-xl border border-[#E5DFD3] bg-[#FAF8F4] font-semibold text-[#13233A] hover:border-[#C8501F]"
                     >

@@ -3,7 +3,9 @@
 import { partyFullName, partyShort, normalizePartyCode } from '../data/party';
 import type { RealCandidate, RealSeatRecord } from '../services/dataLoader';
 import { PAGE_LANG, localPath, type Language } from './lang';
+import { seatPath } from './words27';
 
+export { seatPath };
 export const SITE_URL = 'https://chunavplus.com';
 export const pageUrl = (path: string) => `${SITE_URL}${localPath(path)}`;
 
@@ -32,11 +34,13 @@ export function rankCandidates(r: RealSeatRecord): { real: RealCandidate[]; nota
 const BYE_BEFORE_GENERAL = new Set(['ae-2024-bye-haryana-karnal', 'ae-2024-bye-jharkhand-gandey']);
 const when = (r: RealSeatRecord) => Number(r.year) * 4 + (r.isByElection ? (BYE_BEFORE_GENERAL.has(r.slug) ? 0 : 2) : 1);
 
+/** Assembly seats are matched by their permanent address, not by number: Assam gave its numbers to other seats in 2023. */
+const sameSeat = (a: RealSeatRecord, b: RealSeatRecord) =>
+  a.level === b.level && (a.level === 'Assembly' ? seatPath(a.slug) === seatPath(b.slug) : a.constituencyNo === b.constituencyNo);
+
 /** All results of the same seat, oldest first. */
 export function resultsOfSeat(seats: RealSeatRecord[], r: RealSeatRecord): RealSeatRecord[] {
-  return seats
-    .filter((x) => x.level === r.level && x.constituencyNo === r.constituencyNo)
-    .sort((a, b) => when(a) - when(b));
+  return seats.filter((x) => sameSeat(x, r)).sort((a, b) => when(a) - when(b));
 }
 export const isLater = (x: RealSeatRecord, than: RealSeatRecord) => when(x) > when(than);
 

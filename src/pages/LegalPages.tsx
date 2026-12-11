@@ -1,8 +1,10 @@
-// Disclaimer, Privacy, Terms and Corrections pages. Written for Chunav Plus from what the site actually does.
+// About, Contact, Disclaimer, Privacy, Terms and Corrections pages. Written for Chunav Plus from what the site actually does.
 // Owner details come from src/data/siteOwner.ts (placeholders until registration is done).
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { aboutDocs } from '../data/aboutDocs';
+import { COUNTING } from '../lib/analytics';
 import { SITE_OWNER as O } from '../data/siteOwner';
 
 type Block = { h: string; p?: string[]; list?: string[]; qa?: [string, string][] };
@@ -11,11 +13,13 @@ interface LegalDoc {
   brief: string[];
   blocks: Block[];
 }
-type Kind = 'disclaimer' | 'privacy' | 'terms' | 'corrections';
+type Kind = 'about' | 'contact' | 'disclaimer' | 'privacy' | 'terms' | 'corrections';
 
 const mail = O.email;
 
 const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
+  ...aboutDocs(mail),
+
   /* ---------------- Disclaimer ---------------- */
   disclaimer: {
     en: {
@@ -147,7 +151,9 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
             ],
             [
               'Do you use cookies, analytics or ads?',
-              'Not at present. If we add a measurement tool (for example Google Analytics) or advertising (for example Google AdSense), this page will be updated first and will explain what those services collect and how to opt out.',
+              COUNTING
+                ? 'We count visits with Google Analytics, to see which pages help people. It uses cookies and records the page, the rough place (city), the kind of device and the site you came from. Its advertising features are switched off, and we never send it your name or what you type. To opt out, block cookies for this site or use Google’s opt-out add-on (tools.google.com/dlpage/gaoptout). There are no ads.'
+                : 'Not at present. If we add a measurement tool (for example Google Analytics) or advertising (for example Google AdSense), this page will be updated first and will explain what those services collect and how to opt out.',
             ],
             [
               'What happens when I tap “Share on WhatsApp”?',
@@ -196,7 +202,9 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
             ],
             [
               'क्या कुकी, एनालिटिक्स या विज्ञापन हैं?',
-              'अभी नहीं। अगर हम कोई मापने का टूल (जैसे Google Analytics) या विज्ञापन (जैसे Google AdSense) जोड़ते हैं, तो पहले यह पेज बदला जाएगा और बताया जाएगा कि वे क्या जानकारी लेते हैं और उससे कैसे बचें।',
+              COUNTING
+                ? 'हम Google Analytics से देखते हैं कि कितने लोग आए और कौन-से पेज काम आए। यह कुकी का इस्तेमाल करता है और खोला गया पेज, मोटे तौर पर जगह (शहर), फ़ोन या कंप्यूटर का प्रकार और आप किस साइट से आए, यह दर्ज करता है। इसकी विज्ञापन वाली सुविधाएँ बंद हैं, और आपका नाम या आपके लिखे शब्द हम इसे कभी नहीं भेजते। इससे बचने के लिए इस साइट की कुकी रोक दें या Google का ऑप्ट-आउट ऐड-ऑन लगाएँ (tools.google.com/dlpage/gaoptout)। कोई विज्ञापन नहीं है।'
+                : 'अभी नहीं। अगर हम कोई मापने का टूल (जैसे Google Analytics) या विज्ञापन (जैसे Google AdSense) जोड़ते हैं, तो पहले यह पेज बदला जाएगा और बताया जाएगा कि वे क्या जानकारी लेते हैं और उससे कैसे बचें।',
             ],
             ['“WhatsApp पर शेयर करें” दबाने पर क्या होता है?', 'आपके फ़ोन में WhatsApp तैयार संदेश के साथ खुलता है। संदेश आपके फ़ोन से WhatsApp को जाता है; हमारे पास से नहीं गुज़रता।'],
           ],
@@ -421,6 +429,8 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
 };
 
 const RELATED: { kind: Kind | 'methodology'; to: string; en: string; hi: string }[] = [
+  { kind: 'about', to: '/about', en: 'About us', hi: 'हमारे बारे में' },
+  { kind: 'contact', to: '/contact', en: 'Contact', hi: 'संपर्क' },
   { kind: 'methodology', to: '/methodology', en: 'Sources & method', hi: 'स्रोत और तरीका' },
   { kind: 'corrections', to: '/corrections', en: 'Corrections log', hi: 'सुधार का रिकॉर्ड' },
   { kind: 'disclaimer', to: '/disclaimer', en: 'Disclaimer', hi: 'अस्वीकरण' },
@@ -497,6 +507,8 @@ const LegalPage: React.FC<{ kind: Kind }> = ({ kind }) => {
   );
 };
 
+export const AboutPage: React.FC = () => <LegalPage kind="about" />;
+export const ContactPage: React.FC = () => <LegalPage kind="contact" />;
 export const DisclaimerPage: React.FC = () => <LegalPage kind="disclaimer" />;
 export const PrivacyPage: React.FC = () => <LegalPage kind="privacy" />;
 export const TermsPage: React.FC = () => <LegalPage kind="terms" />;

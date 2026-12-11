@@ -54,6 +54,16 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
             <li>
+              <Link to="/elections/uttar-pradesh-2027" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+                {lang === 'hi' ? 'यूपी चुनाव 2027' : 'UP election 2027'}
+              </Link>
+            </li>
+            <li>
+              <Link to="/voter-list" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
+                {lang === 'hi' ? 'वोटर लिस्ट 2027' : 'Voter list 2027'}
+              </Link>
+            </li>
+            <li>
               <Link to="/netas" className="inline-flex items-center min-h-[44px] py-1 hover:text-white transition">
                 {lang === 'hi' ? 'सांसद और विधायक खोजें' : 'Find your MP or MLA'}
               </Link>
@@ -118,6 +128,8 @@ export const Footer: React.FC = () => {
         className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 flex flex-wrap justify-center sm:justify-start gap-x-4 text-xs text-[#E5DFD3]/75"
       >
         {[
+          ['/about', 'About us', 'हमारे बारे में'],
+          ['/contact', 'Contact', 'संपर्क'],
           ['/disclaimer', 'Disclaimer', 'अस्वीकरण'],
           ['/privacy', 'Privacy', 'गोपनीयता'],
           ['/terms', 'Terms', 'शर्तें'],

@@ -76,7 +76,7 @@ export function resolveRouteMeta(pathname: string): Omit<RecentVisitItem, 'path'
   }
   if (pathname.startsWith('/seat/')) {
     const slug = pathname.slice('/seat/'.length);
-    const name = formatSlugLabel(slug);
+    const name = formatSlugLabel(slug.split('/').pop() || slug); // /seat/uttar-pradesh/khatauli -> "Khatauli"
     return {
       labelEn: name || 'Seat Ledger',
       labelHi: name || 'सीट रिकॉर्ड',

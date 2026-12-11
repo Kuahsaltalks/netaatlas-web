@@ -41,6 +41,8 @@ import { marginLine } from '../data/localWords';
 import { bestLocal, loadAllLocal, type LocalRow } from '../services/panchayat';
 import { HomeSnapshot, SeatIndexEntry, loadHome, loadSeatsIndex } from '../services/dataLoader';
 import './home.css';
+import { seatPath } from '../lib/words27';
+import { Vote2027Strip } from '../components/Vote2027Strip';
 
 type Lang = 'en' | 'hi';
 const num = (n: number) => Number(n).toLocaleString('en-IN');
@@ -804,8 +806,8 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
 
   const results = [
     ...(isHindi ? hiStates.map((s) => `/state/${s.slug}`) : []),
-    ...localHits.map((r) => `/seat/${r.slug}`),
-    ...hits.map((r) => `/seat/${r.slug}`),
+    ...localHits.map((r) => seatPath(r.slug)),
+    ...hits.map((r) => seatPath(r.slug)),
   ];
   const onSearchKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') setOpen(false);
@@ -966,7 +968,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                     {localHits.map((r, j) => {
                       const k = j + hiStates.length;
                       return (
-                        <Link key={r.slug} to={`/seat/${r.slug}`} className={`sg ${k === kx ? 'k' : ''}`} role="option" aria-selected={k === kx}>
+                        <Link key={r.slug} to={seatPath(r.slug)} className={`sg ${k === kx ? 'k' : ''}`} role="option" aria-selected={k === kx}>
                           <span className="sgi">
                             <IconHomeCheck size={22} aria-hidden="true" />
                           </span>
@@ -994,7 +996,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                       return (
                         <Link
                           key={r.slug}
-                          to={`/seat/${r.slug}`}
+                          to={seatPath(r.slug)}
                           className={`sg ${k === kx ? 'k' : ''}`}
                           role="option"
                           aria-selected={k === kx}
@@ -1567,7 +1569,7 @@ const CloseFights: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang 
             }}
           >
             {data.close.map((r) => (
-              <Link key={r.slug} className="fc" to={`/seat/${r.slug}`}>
+              <Link key={r.slug} className="fc" to={seatPath(r.slug)}>
                 <div>
                   <div className="seat">{r.seat}</div>
                   <div className="meta">
@@ -1817,7 +1819,7 @@ const SarpanchBox: React.FC<{
         <div className="ex">
           <IconHomeCheck size={28} aria-hidden="true" />
           <div>
-            {T.ex(example)} <Link to={`/seat/${example.slug}`}>{T.exSeat}</Link>
+            {T.ex(example)} <Link to={seatPath(example.slug)}>{T.exSeat}</Link>
           </div>
         </div>
       )}
@@ -1910,6 +1912,9 @@ export const HomePage: React.FC = () => {
     <div className="hp">
       <Hero data={data} lang={L} />
       <Stats data={data} lang={L} />
+      <div className="wrap">
+        <Vote2027Strip className="mt-6 sm:mt-8" />
+      </div>
       <LokSabhaChairs data={data} lang={L} />
       <CloseFights data={data} lang={L} />
       <StateCards data={data} lang={L} />
