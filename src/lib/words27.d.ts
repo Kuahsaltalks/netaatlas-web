@@ -41,6 +41,28 @@ export interface Facts27 {
   termEnds: Record<string, string>;
   namesHi?: Record<string, string>;
   states: Record<string, StateFacts>;
+  /** The MLAs of today, in every state. Keys: "goa/ponda". */
+  mlas?: {
+    empty: Record<string, EmptySeat>;
+    moved: Record<string, MovedMla>;
+    quit: Record<string, { on: string; source: string }>;
+  };
+}
+export interface EmptySeat {
+  on: string;
+  why: 'died' | 'resigned' | 'disqualified';
+  source: string;
+}
+export interface MovedMla {
+  /** Party code; NONE = without a party. */
+  to: string;
+  on: string;
+  source: string;
+}
+export interface SeatChange {
+  empty: EmptySeat | null;
+  moved: MovedMla | null;
+  quit: { on: string; source: string } | null;
 }
 export interface NamedCandidate {
   no: number;
@@ -96,6 +118,7 @@ export interface SeatContext {
   vote: SeatVote | null;
   res: SeatResult;
   gen: { year: string; name: string; f: boolean; party: string } | null;
+  change: SeatChange;
 }
 export interface Question {
   q: string;
@@ -117,8 +140,12 @@ export interface ElectionContext {
   file: Facts27;
   genYear: string;
   byes: number;
+  /** Seats by party today, without the empty ones. */
   now: { p: string; n: number }[];
   then: { p: string; n: number }[];
+  /** Addresses of results whose seat is empty today, and how many MLAs changed party. */
+  empty: string[];
+  moved: number;
   cm: { name: string; party: string } | null;
   partyOf: (code: string) => string;
 }
@@ -138,12 +165,16 @@ export function seatPath(slug: string): string;
 export function dateText(iso: string, lang: Lang, withYear?: boolean): string;
 export function tidyPlace(title: string): string;
 export function numbersIn(ranges: string): number[];
+export function changeOf(file: Facts27 | null | undefined, slug: string | null | undefined, year: string | number, bye: boolean | undefined): SeatChange;
+export function partyTrail(party: string, moved: MovedMla | null | undefined, lang: Lang, partyOf: (code: string) => string): string;
+export function emptyLine(name: string, e: EmptySeat, lang: Lang): string;
+export function changeLines(c: { lang: Lang; name: string; f: boolean; change: SeatChange; soon: boolean }, partyOf: (code: string) => string): string[];
 export function voteOf(file: Facts27 | null | undefined, stateSlug: string, no: number, lang: Lang): SeatVote | null;
 export function namedIn(file: Facts27 | null | undefined, stateSlug: string, lang: Lang): NamedCandidate[];
 export function nextLines(c: SeatContext, partyOf: (code: string) => string): string[];
-export function plainLines(c: SeatContext): string[];
+export function plainLines(c: SeatContext, partyOf: (code: string) => string): string[];
 export function seatQuestions(c: SeatContext, partyOf: (code: string) => string): Question[];
-export function seatHead(c: SeatContext): { title: string; desc: string; h1: string };
+export function seatHead(c: SeatContext, partyOf: (code: string) => string): { title: string; desc: string; h1: string };
 export function depositsLost(candidates: { votes: number | null; won: boolean; nota: boolean }[]): number | null;
 export const VOTING_2027: string[];
 export function num(n: number | string): string;

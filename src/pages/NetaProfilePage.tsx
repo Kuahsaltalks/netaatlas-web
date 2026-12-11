@@ -18,7 +18,8 @@ import { useApp } from '../context/AppContext';
 import { localPath } from '../lib/lang';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
-import { seatPath } from '../lib/words27';
+import { partyShort } from '../data/party';
+import { VOTING_2027, changeLines, seatPath } from '../lib/words27';
 
 interface NeighborLeader {
   id: string;
@@ -47,8 +48,8 @@ const COPY = {
     sansadDirectoryLink: 'Sansad MP Directory →',
     allStateSeats: (state: string) => `All ${state} Assembly Seats →`,
     mpRole: 'Member of Parliament • 18th Lok Sabha',
-    mlaRole: (year: string, isBye?: boolean) =>
-      `Member of Legislative Assembly (MLA) • ${year}${isBye ? ' By-Election' : ''}`,
+    mlaRole: (year: string, isBye?: boolean, gone?: boolean) =>
+      `${gone ? 'Former MLA' : 'Member of Legislative Assembly (MLA)'} • ${year}${isBye ? ' By-Election' : ''}`,
     following: 'Following',
     followLeader: 'Follow Leader',
     share: 'Share',
@@ -121,8 +122,8 @@ const COPY = {
     sansadDirectoryLink: 'संसद सांसद निर्देशिका →',
     allStateSeats: (state: string) => `${state} की सभी विधानसभा सीटें →`,
     mpRole: 'सांसद (MP) • 18वीं लोकसभा',
-    mlaRole: (year: string, isBye?: boolean) =>
-      `विधानसभा सदस्य (MLA) • ${year}${isBye ? ' उपचुनाव' : ''}`,
+    mlaRole: (year: string, isBye?: boolean, gone?: boolean) =>
+      `${gone ? 'पूर्व विधायक' : 'विधानसभा सदस्य (MLA)'} • ${year}${isBye ? ' उपचुनाव' : ''}`,
     following: 'फ़ॉलो कर रहे हैं',
     followLeader: 'फ़ॉलो करें',
     share: 'साझा करें',
@@ -408,6 +409,11 @@ export const NetaProfilePage: React.FC = () => {
   const hasMlaEdu = Boolean(mla?.education && mla.education !== '—');
   const hasMlaGender = Boolean(mla?.gender && mla.gender !== '—');
 
+  // The seat is vacant, or the MLA changed party, since the result.
+  const since = mla?.change
+    ? changeLines({ lang, name: mla.name, f: /^(F|Female|महिला)$/.test(mla.gender), change: mla.change, soon: VOTING_2027.includes(mla.stateSlug) }, (c) => partyShort(c, lang))
+    : [];
+
   const liveProfileUrl =
 `https://chunavplus.com${localPath(`/neta/${targetId}`)}`;
 
@@ -465,7 +471,7 @@ export const NetaProfilePage: React.FC = () => {
             </div>
             <div className="min-w-0">
               <div className="text-xs font-bold uppercase tracking-wider text-[#C8501F]">
-                {mp ? t.mpRole : t.mlaRole(mla!.year, mla!.isByElection)}
+                {mp ? t.mpRole : t.mlaRole(mla!.year, mla!.isByElection, Boolean(mla!.change?.empty))}
               </div>
               <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#13233A] break-words">
                 {targetName}
@@ -483,6 +489,7 @@ export const NetaProfilePage: React.FC = () => {
               <div className="pt-2">
                 <PartyBadge code={targetParty} size={44} className="max-w-full" />
               </div>
+              {since.length > 0 && <p className="mt-3 max-w-xl rounded-xl border border-[#F0C9A8] bg-[#FFF6EC] px-4 py-3 text-sm text-[#13233A]">{since.join(' ')}</p>}
             </div>
           </div>
 
@@ -672,7 +679,7 @@ export const NetaProfilePage: React.FC = () => {
                   • {t.declaredEducationField} <strong>{mla!.education}</strong>
                 </>
               )}
-              {!hasMlaGender && !hasMlaEdu && mla!.status && (
+              {!hasMlaGender && !hasMlaEdu && mla!.status && !mla!.change?.empty && (
                 <>
                   {' '}
                   • {t.statusField} <strong>{mla!.status}</strong>

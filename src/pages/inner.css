@@ -429,8 +429,8 @@ html[lang='hi'] .ip .head.lst h1 { line-height: 1.22; }
 .ip .gde details { background: #fff; border: 1px solid var(--li); border-radius: 16px; padding: 0 16px; }
 .ip .gde summary { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 52px; font-weight: 700; cursor: pointer; list-style: none; }
 .ip .gde summary::-webkit-details-marker { display: none; }
-.ip .gde summary svg { color: var(--mu); flex: none; transition: transform 0.2s; }
-.ip .gde details[open] summary svg { transform: rotate(180deg); }
+.ip .gde summary > svg { color: var(--mu); flex: none; transition: transform 0.2s; }
+.ip .gde details[open] summary > svg { transform: rotate(180deg); }
 .ip .gde ul { margin: 0 0 14px; padding-left: 20px; list-style: disc; color: var(--mu); font-size: 15px; display: grid; gap: 8px; }
 .ip .gde p { margin: 0 0 10px; color: var(--mu); font-size: 15px; }
 .ip .gde li a { font-weight: 700; color: var(--sa2); display: inline-flex; align-items: center; min-height: 44px; }

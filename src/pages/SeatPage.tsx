@@ -46,7 +46,7 @@ import {
   toNum,
 } from '../lib/seats';
 import { seatContext } from '../lib/seatContext';
-import { OLD_MAP, seatHead, type Facts27 } from '../lib/words27';
+import { OLD_MAP, changeLines, seatHead, type Facts27 } from '../lib/words27';
 import {
   findSeatByPath,
   findSeatBySlug,
@@ -132,6 +132,8 @@ const T = {
     all: (l: Level, s: string) => `All ${l === 'Lok Sabha' ? 'MPs' : 'MLAs'} from ${s}`,
     mla: 'Status',
     sit: 'Sitting MLA',
+    nowIn: (p: string, none: boolean) => (none ? 'now without a party' : `now in the ${p}`),
+    gone: 'This seat is vacant today',
     notSit: 'Not the MLA today — see the later result above.',
     sitMp: 'Sitting MP',
     notSitMp: 'Not the MP today — see the note above.',
@@ -226,6 +228,8 @@ const T = {
     all: (l: Level, s: string) => `${s} के सभी ${l === 'Lok Sabha' ? 'सांसद' : 'विधायक'}`,
     mla: 'स्थिति',
     sit: 'मौजूदा विधायक',
+    nowIn: (p: string, none: boolean) => (none ? 'अब बिना पार्टी' : `अब ${p} में`),
+    gone: 'यह सीट आज खाली है',
     notSit: 'आज विधायक नहीं — ऊपर बाद का नतीजा देखें।',
     sitMp: 'मौजूदा सांसद',
     notSitMp: 'आज सांसद नहीं — ऊपर की जानकारी देखें।',
@@ -338,7 +342,7 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
   const old = Boolean(d && OLD_MAP.has(d.seat.slug));
   const ctx = useMemo(() => (d?.facts && !old ? seatContext(d.seat, d.seats, d.facts, lang) : null), [d, old, lang]);
   usePageTitle(
-    ctx ? seatHead(ctx).title : d && v?.w ? t.title(place, `${lvName}${d.seat.isByElection ? ` ${t.by}` : ''}`, d.seat.year, v.w.name, partyShort(v.w.party, lang), v.margin, Boolean(unop), fem(v.w)) : null
+    ctx ? seatHead(ctx, (c) => partyShort(c, lang)).title : d && v?.w ? t.title(place, `${lvName}${d.seat.isByElection ? ` ${t.by}` : ''}`, d.seat.year, v.w.name, partyShort(v.w.party, lang), v.margin, Boolean(unop), fem(v.w)) : null
   );
 
   if (state === 'loading' && !d) {
@@ -384,7 +388,10 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
       : null;
   const pdf = aff ? safeHttpUrl(aff.url) : null;
   const profile = r.level === 'Assembly' ? (later || old ? null : `/neta/mla-${r.stateSlug}-${r.constituencyNo}`) : mp ? `/neta/${mp.id}` : null;
-  const sitting = r.level === 'Assembly' ? !later && !old : Boolean(mp);
+  const sitting = r.level === 'Assembly' ? !later && !old && !ctx?.change.empty : Boolean(mp);
+  // The seat is vacant, or the MLA changed party, since this result.
+  const changed = ctx ? changeLines({ lang, name: ctx.res.name, f: ctx.res.f, change: ctx.change, soon: Boolean(ctx.vote) }, (c) => partyShort(c, lang)) : [];
+  const nowIn = ctx?.change.moved?.to;
   const ageYear = r.year;
   const yourParty = partyLine(w.party, lang);
   const known = (x: string | null | undefined) => Boolean(x && x !== '—' && !/^n\/?a$/i.test(x));
@@ -554,6 +561,12 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
               <span>{t.vac(w.name)}</span>
             </div>
           )}
+          {changed.length > 0 && (
+            <div className="later">
+              <IconAlertCircle size={22} aria-hidden="true" />
+              <span>{changed.join(' ')}</span>
+            </div>
+          )}
           <ShareRow message={message} url={url} />
         </section>
 
@@ -672,9 +685,12 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
                 {!old && (r.level === 'Assembly' || !sitting) && (
                   <Fact icon={IconIdBadge2} label={t.mla}>
                     {sitting ? (
-                      <span className="okc">{r.level === 'Assembly' ? t.sit : t.sitMp}</span>
+                      <span className="okc">
+                        {r.level === 'Assembly' ? t.sit : t.sitMp}
+                        {nowIn && ` · ${t.nowIn(partyShort(nowIn, lang), nowIn === 'NONE')}`}
+                      </span>
                     ) : (
-                      <span className="warn">{r.level === 'Assembly' ? t.notSit : t.notSitMp}</span>
+                      <span className="warn">{ctx?.change.empty ? t.gone : r.level === 'Assembly' ? t.notSit : t.notSitMp}</span>
                     )}
                   </Fact>
                 )}

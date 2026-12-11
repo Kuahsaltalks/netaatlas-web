@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   type Icon as TablerIcon,
+  IconArmchair,
   IconArrowUpRight,
   IconBike,
   IconBook,
@@ -43,6 +44,9 @@ const TABLER: Record<string, TablerIcon> = {
   ladder: IconLadder,
   world: IconWorld,
 };
+
+/** Not parties: an MLA without one, and a seat without an MLA. */
+const PLAIN: Record<string, TablerIcon> = { NONE: IconUser, VAC: IconArmchair };
 
 // Our own drawings (24x24), white on the party colour (phase 2, HP9). Never copies of party logos.
 // Classes: f = filled part, k / kf = detail in the party colour (see .pbd in index.css).
@@ -215,8 +219,8 @@ export const PartySymbol: React.FC<{ code: string; size?: BadgeSize; className?:
         {DRAW[code]}
       </svg>
     );
-  } else if (info.icon && TABLER[info.icon] && !info.check && !LETTER_CODES.has(code)) {
-    const Icon = TABLER[info.icon];
+  } else if (PLAIN[code] || (info.icon && TABLER[info.icon] && !info.check && !LETTER_CODES.has(code))) {
+    const Icon = PLAIN[code] || TABLER[info.icon!];
     inner = <Icon size={Math.round(size * 0.6)} stroke={1.9} color="#fff" />;
   } else {
     inner = lettersFor(code);

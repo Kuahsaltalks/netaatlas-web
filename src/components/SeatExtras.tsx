@@ -163,7 +163,7 @@ export const SeatWords: React.FC<{ c: SeatContext; stateSlug: string }> = ({ c, 
     <>
       <section className="sec plain" id="about-seat">
         <h2>{t.plain}</h2>
-        <p>{plainLines(c).join(' ')}</p>
+        <p>{plainLines(c, (code) => partyShort(code, c.lang)).join(' ')}</p>
       </section>
       <Questions list={seatQuestions(c, (code) => partyShort(code, c.lang))} title={t.qa} rollTo={`/voter-list/${stateSlug}`} />
     </>

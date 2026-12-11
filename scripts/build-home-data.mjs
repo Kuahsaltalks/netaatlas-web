@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { changeOf } from '../src/lib/words27.js';
 
 const DATA = process.env.DATA_DIR || 'public/data';
 const read = (p) => JSON.parse(fs.readFileSync(path.join(DATA, p), 'utf8'));
@@ -13,6 +14,7 @@ const meta = read('meta.json');
 const sansad = read('sansad.json');
 const seats = read('seats_index.json');
 const statesSummary = read('states_summary.json');
+const facts = read('elections-2027.json'); // vacant assembly seats and MLAs who changed party ("mlas")
 
 const SS_ALIASES = { 'ShivSena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', 'Shiv Sena (Uddhav Balasaheb Thackeray)': 'SS(UBT)', NPEP: 'NPP' };
 const partyOf = (p) => SS_ALIASES[p] || p;
@@ -99,8 +101,14 @@ const stateList = Object.values(statesSummary)
     const ls = rows.filter((r) => r.level === 'Lok Sabha').length;
     const asm = rows.filter((r) => r.level === 'Assembly');
     const counts = {};
+    let vac = 0;
     for (const r of asm) {
-      const p = partyOf(r.party);
+      const { empty, moved } = changeOf(facts, r.slug, r.year, isBye(r));
+      if (empty) {
+        vac++;
+        continue;
+      }
+      const p = moved ? moved.to : partyOf(r.party);
       counts[p] = (counts[p] || 0) + 1;
     }
     const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
@@ -127,6 +135,7 @@ const stateList = Object.values(statesSummary)
       cm: chiefMinister(st.stateSlug),
       ls: ls || st.lsSeats || 0,
       vs: asm.length,
+      vac,
       yr,
       top,
       oth,
@@ -177,7 +186,8 @@ const out = {
     mps: meta.totalSittingMps,
     vacant: sansad.vacantCount ?? meta.vacantSeats,
     lokSabhaSeats: meta.totalLokSabhaSeats,
-    mlas: meta.totalMlas,
+    mlas: stateList.reduce((a, s) => a + s.vs - s.vac, 0), // who sits in the assemblies today
+    mlaSeats: meta.totalMlas,
     sarpanch: raj.n + tel.n,
   },
   // Lok Sabha seats waiting for a by-election (shown as "vacant" on the state page).

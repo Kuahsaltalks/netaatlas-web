@@ -53,7 +53,7 @@ const prefersReducedMotion = () =>
 const COPY = {
   en: {
     lv: ['Sarpanch', 'MLA', 'MP'],
-    lvN: (d: HomeSnapshot) => [`${num(d.totals.sarpanch)} results`, `${num(d.totals.mlas)} seats`, `${num(d.totals.lokSabhaSeats)} seats`],
+    lvN: (d: HomeSnapshot) => [`${num(d.totals.sarpanch)} results`, `${num(d.totals.mlaSeats)} seats`, `${num(d.totals.lokSabhaSeats)} seats`],
     h1: (w: React.ReactNode) => (
       <>
         Who is your <br className="m" />
@@ -195,7 +195,7 @@ const COPY = {
   },
   hi: {
     lv: ['सरपंच', 'विधायक', 'सांसद'],
-    lvN: (d: HomeSnapshot) => [`${num(d.totals.sarpanch)} नतीजे`, `${num(d.totals.mlas)} सीटें`, `${num(d.totals.lokSabhaSeats)} सीटें`],
+    lvN: (d: HomeSnapshot) => [`${num(d.totals.sarpanch)} नतीजे`, `${num(d.totals.mlaSeats)} सीटें`, `${num(d.totals.lokSabhaSeats)} सीटें`],
     h1: (w: React.ReactNode) => (
       <>
         आपने किसे <br className="m" />
@@ -960,7 +960,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                           <b>{stateName(s.name, 'hi')}</b>
                           <small>
                             {T.stL} · {s.ls} {s.ls === 1 ? T.mp1 : T.mps}
-                            {s.vs ? ` · ${s.vs} ${T.mlas}` : ''}
+                            {s.vs ? ` · ${s.vs - s.vac} ${T.mlas}` : ''}
                           </small>
                         </span>
                       </Link>
@@ -1664,7 +1664,7 @@ const StateCard: React.FC<{ s: HomeState; lang: Lang }> = ({ s, lang }) => {
         {s.vs > 0 && (
           <span>
             <IconBuildingArch size={19} stroke={2} aria-hidden="true" />
-            <b>{s.vs}</b>
+            <b>{s.vs - s.vac}</b>
             {T.mlas}
           </span>
         )}

@@ -24,9 +24,9 @@ import { partyColour, partyShort } from '../data/party';
 import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { matchesText } from '../lib/match';
 import { checkedDate, isLater, latestPerSeat, num, partyLine, resultsOfSeat, seatTitle } from '../lib/seats';
-import { loadHome, loadStateBundle, type RealSeatRecord } from '../services/dataLoader';
+import { loadFacts27, loadHome, loadStateBundle, type RealSeatRecord } from '../services/dataLoader';
 import './inner.css';
-import { VOTING_2027, seatPath } from '../lib/words27';
+import { VOTING_2027, changeOf, partyTrail, seatPath, type Facts27 } from '../lib/words27';
 
 type View = 'A' | 'L';
 const LEVEL = { A: 'Assembly', L: 'Lok Sabha' } as const;
@@ -70,6 +70,8 @@ const T = {
     clear: 'Clear',
     byeTag: (y: string) => `by-election ${y}`,
     vac: 'vacant',
+    vacN: (n: number) => `${n} seat${n === 1 ? ' is' : 's are'} vacant.`,
+    mvd: 'MLAs who changed party later are counted in their new party.',
     bT: 'By-elections',
     bS: (n: number, c: number, y: number) => `${n} held since ${y}. ${c} seat${c === 1 ? '' : 's'} changed party.`,
     chg: 'changed',
@@ -125,6 +127,8 @@ const T = {
     clear: 'हटाएँ',
     byeTag: (y: string) => `उपचुनाव ${y}`,
     vac: 'खाली',
+    vacN: (n: number) => `${n} सीट${n === 1 ? ' खाली है' : 'ें खाली हैं'}।`,
+    mvd: 'जो विधायक बाद में दूसरी पार्टी में गए, वे नई पार्टी में गिने गए हैं।',
     bT: 'उपचुनाव',
     bS: (n: number, c: number, y: number) => `${y} के बाद ${n} उपचुनाव हुए। ${c} सीटों पर पार्टी बदली।`,
     chg: 'पार्टी बदली',
@@ -148,15 +152,20 @@ const T = {
   },
 };
 
-/** Counts and lists for one house, from the latest result of every seat. */
-function model(all: RealSeatRecord[], view: View) {
+/** Counts and lists for one house, from the latest result of every seat. "p" is the party that holds it today (VAC: nobody does). */
+function model(all: RealSeatRecord[], view: View, facts: Facts27 | null) {
   const level = LEVEL[view];
-  const seats = latestPerSeat(all, level);
+  const seats = latestPerSeat(all, level).map((x) => {
+    const { empty, moved } = changeOf(view === 'A' ? facts : null, x.slug, x.year, x.isByElection);
+    return { ...x, moved, p: empty ? 'VAC' : moved ? moved.to : x.leaderParty };
+  });
   if (!seats.length) return null;
   const general = all.filter((x) => x.level === level && !x.isByElection);
   const genYear = general.reduce((a, x) => Math.max(a, Number(x.year)), 0) || Number(seats[0].year);
   const count = new Map<string, number>();
-  seats.forEach((x) => count.set(x.leaderParty, (count.get(x.leaderParty) || 0) + 1));
+  seats.forEach((x) => count.set(x.p, (count.get(x.p) || 0) + 1));
+  const vac = count.get('VAC') || 0;
+  count.delete('VAC');
   const tally = [...count].map(([code, n]) => ({ code, n })).sort((a, b) => b.n - a.n || a.code.localeCompare(b.code));
   // Only by-elections held after the last general election, each with the party that held the seat before.
   const byes = all
@@ -168,8 +177,11 @@ function model(all: RealSeatRecord[], view: View) {
     })
     .filter((b) => b.since)
     .sort((a, b) => Number(b.changed) - Number(a.changed) || Number(b.r.year) - Number(a.r.year) || a.r.constituencyNo - b.r.constituencyNo);
-  return { seats, tally, byes, genYear, N: seats.length };
+  return { seats, tally, byes, genYear, N: seats.length, vac, moved: seats.some((x) => x.moved) };
 }
+
+/** The parties, then the vacant seats as a block of their own. */
+const withVac = (m: NonNullable<ReturnType<typeof model>>) => (m.vac ? [...m.tally, { code: 'VAC', n: m.vac }] : m.tally);
 
 export const StatePage: React.FC = () => {
   const { slug = '' } = useParams<{ slug: string }>();
@@ -184,13 +196,18 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
   const known = useMemo(() => Object.keys(STATE_NAMES_HI).find((n) => n.toLowerCase().replace(/&/g, 'and').replace(/\s+/g, '-') === slug), [slug]);
   const [all, setAll] = useState<RealSeatRecord[] | null>(null);
   const [vacant, setVacant] = useState<string[]>([]);
+  const [facts, setFacts] = useState<Facts27 | null>(null);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(() => {
     if (!known) return;
     setFailed(false);
-    loadStateBundle(slug)
-      .then((b) => setAll(b.seats))
+    // Together, so the numbers do not change under the reader's eyes.
+    Promise.all([loadStateBundle(slug), loadFacts27().catch(() => null)])
+      .then(([b, f]) => {
+        setFacts(f);
+        setAll(b.seats);
+      })
       .catch(() => setFailed(true));
     loadHome()
       .then((h) => setVacant(h.vacantSeats || []))
@@ -204,7 +221,9 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
   }, [all, slug]);
   const nL = useMemo(() => (all ? latestPerSeat(all, 'Lok Sabha').length : 0), [all]);
   const view: View = params.get('l') === 'L' || !nA ? 'L' : 'A';
-  const m = useMemo(() => (all ? model(all, view) : null), [all, view]);
+  const m = useMemo(() => (all ? model(all, view, facts) : null), [all, view, facts]);
+  const vacA = useMemo(() => (all ? model(all, 'A', facts)?.vac || 0 : 0), [all, facts]);
+  const mlas = nA - vacA; // MLAs today: every seat without the vacant ones
 
   const [pin, setPin] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
@@ -217,17 +236,17 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
   const name = stateName(known || '', lang);
   const short = (c: string) => (c === '__o' ? t.oth : partyShort(c, lang));
   const long = (c: string) => (c === '__o' ? t.oth : partyLine(c, lang).main);
-  const top = useMemo(() => (m ? m.tally.slice(0, TOP).map((p) => p.code) : []), [m]);
+  const top = useMemo(() => (m ? [...m.tally.slice(0, TOP).map((p) => p.code), ...(m.vac ? ['VAC'] : [])] : []), [m]);
   const go = useGo(m ? `${slug}-${view}` : null);
   usePageTitle(m && known ? t.title(name, view, short(m.tally[0].code), m.tally[0].n, view === 'A' ? nA : m.N) : null);
 
   const chairs = useMemo(
     () =>
       m
-        ? m.tally.flatMap((p) =>
+        ? withVac(m).flatMap((p) =>
             m.seats
-              .filter((x) => x.leaderParty === p.code)
-              .map((x) => ({ party: p.code, title: t.chair(x.constituencyNo, seatTitle(x.title), x.leaderName, partyShort(p.code, lang)) }))
+              .filter((x) => x.p === p.code)
+              .map((x) => ({ party: p.code, title: p.code === 'VAC' ? `${x.constituencyNo} ${seatTitle(x.title)}: ${t.vac}` : t.chair(x.constituencyNo, seatTitle(x.title), x.leaderName, partyShort(p.code, lang)) }))
           )
         : [],
     [m, t, lang]
@@ -236,7 +255,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
   const list = useMemo(() => {
     if (!m) return [];
     let xs = m.seats;
-    if (pin) xs = xs.filter((x) => (pin === '__o' ? !top.includes(x.leaderParty) : x.leaderParty === pin));
+    if (pin) xs = xs.filter((x) => (pin === '__o' ? !top.includes(x.p) : x.p === pin));
     if (query)
       xs = /^\d+$/.test(query)
         ? xs.filter((x) => String(x.constituencyNo) === query)
@@ -279,7 +298,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
   const few = m.N < 4; // one to three seats: a chart of chairs says nothing more than the number
   const changed = m.byes.filter((b) => b.changed).length;
   const focus = pin ?? hover;
-  const focusN = focus ? m.seats.filter((x) => (focus === '__o' ? !top.includes(x.leaderParty) : x.leaderParty === focus)).length : m.N;
+  const focusN = focus ? m.seats.filter((x) => (focus === '__o' ? !top.includes(x.p) : x.p === focus)).length : m.N;
   const mpsNow = latestPerSeat(all!, 'Lok Sabha').filter((x) => !vacant.includes(x.slug)).length;
   const close = m.seats
     .filter((x) => x.marginNum && x.marginNum > 0)
@@ -338,7 +357,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
                   <span className="lamp" aria-hidden="true" />
                   <span>
                     <b>{t.lv[v]}</b>
-                    <small>{t.lvS(v, v === 'A' ? nA : nL)}</small>
+                    <small>{t.lvS(v, v === 'A' ? mlas : nL)}</small>
                   </span>
                 </button>
               ))}
@@ -365,13 +384,17 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
                 {lead.n >= maj ? t.hasMaj(short(lead.code)) : t.noMaj} · {t.maj(maj)}
               </span>
             )}
-            <p className="sub">{t.note(m.byes.length, m.genYear)}</p>
+            <p className="sub">
+              {t.note(m.byes.length, m.genYear)}
+              {m.vac > 0 && ` ${t.vacN(m.vac)}`}
+              {m.moved && ` ${t.mvd}`}
+            </p>
           </div>
           {!few && (
           <div className="fw">
             <Chairs
               chairs={chairs}
-              tally={m.tally}
+              tally={withVac(m)}
               top={top}
               focus={focus}
               canHover={mouse && !pin}
@@ -390,6 +413,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
           <div className="lgd" onMouseLeave={() => setHover(null)}>
             {m.tally.slice(0, TOP).map((p) => chip(p.code, p.n))}
             {others > 0 && chip('__o', others)}
+            {m.vac > 0 && chip('VAC', m.vac)}
           </div>
         </section>
 
@@ -465,9 +489,9 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
                     <b>{seatTitle(x.title)}</b>
                     {x.seatType !== 'GEN' && <span className="rst">{x.seatType}</span>}
                     {x.isByElection && <span className="byt">{t.byeTag(x.year)}</span>}
-                    {vacant.includes(x.slug) && <span className="rst">{t.vac}</span>}
+                    {(vacant.includes(x.slug) || x.p === 'VAC') && <span className="rst">{t.vac}</span>}
                     <small>
-                      {x.leaderName} · <span title={long(x.leaderParty)}>{short(x.leaderParty)}</span>
+                      {x.leaderName} · <span title={long(x.leaderParty)}>{partyTrail(short(x.leaderParty), x.moved, lang, short)}</span>
                     </small>
                   </span>
                   <span className={`mg ${x.marginNum && x.marginNum < 1000 ? 'tight' : ''}`}>
@@ -535,7 +559,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
           <h2>{t.moreT(name)}</h2>
           <div className="cl4" style={{ marginTop: 14 }}>
             {mpsNow > 0 && <MoreLink to={`/sansad/${slug}`} icon={IconUsers} label={t.mps(mpsNow, name)} />}
-            {nA > 0 && <MoreLink to={`/vidhayak/${slug}`} icon={IconUsers} label={t.mlas(latestPerSeat(all!, 'Assembly').length, name)} />}
+            {nA > 0 && <MoreLink to={`/vidhayak/${slug}`} icon={IconUsers} label={t.mlas(mlas, name)} />}
             {(slug === 'rajasthan' || slug === 'telangana') && <MoreLink to={`/panchayat/${slug}`} icon={IconBuildingCottage} label={t.sar} />}
             <MoreLink to={`/villages?state=${slug}`} icon={IconBuildingCottage} label={t.vil} />
             <MoreLink to="/#states" icon={IconMap2} label={t.states} />

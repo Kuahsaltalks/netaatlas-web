@@ -10,6 +10,6 @@ export const SITE_OWNER = {
   email: 'support@chunavplus.com',
   grievanceOfficer: 'Grievance Officer (name to be added)',
   grievancePhone: 'To be added',
-  lastUpdated: '10 December 2026',
-  lastUpdatedHi: '10 दिसंबर 2026',
+  lastUpdated: '11 December 2026',
+  lastUpdatedHi: '11 दिसंबर 2026',
 };

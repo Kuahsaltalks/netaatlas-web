@@ -13,8 +13,8 @@ import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { matchesText } from '../lib/match';
 import { todayIso } from '../lib/seatContext';
 import { latestPerSeat, num, pageUrl, partyLine, seatPath, seatTitle } from '../lib/seats';
-import { electionHead, electionLines, electionQuestions, electionTable, phaseDistricts } from '../lib/pages27';
-import { VOTING_2027, dateText, namedIn, numbersIn, type ElectionContext, type Facts27 } from '../lib/words27';
+import { electionHead, electionLines, electionQuestions, electionTable, houseToday, phaseDistricts, todayNote } from '../lib/pages27';
+import { VOTING_2027, changeOf, dateText, namedIn, numbersIn, partyTrail, type ElectionContext, type Facts27 } from '../lib/words27';
 import { loadFacts27, loadHome, loadStateBundle, type RealSeatRecord } from '../services/dataLoader';
 import { PageMissing } from '../components/PageMissing';
 import './inner.css';
@@ -33,7 +33,8 @@ const T = {
     seats: (n: number) => (n === 1 ? '1 seat' : `${n} seats`),
     none: 'No seat matches. Check the spelling.',
     today: 'Who holds the seats today',
-    todayS: (y: string, b: number) => (b ? `The ${y} election plus ${b} by-election${b > 1 ? 's' : ''} since.` : `From the ${y} election.`),
+    empty: (n: number) => `Vacant today (${n})`,
+    vac: 'vacant',
     in22: (n: number, y: string) => `${n} in ${y}`,
     maj: (n: number) => `${n} needed for a majority`,
     oth: 'Others',
@@ -76,7 +77,8 @@ const T = {
     seats: (n: number) => `${n} ${n === 1 ? 'सीट' : 'सीटें'}`,
     none: 'कोई सीट नहीं मिली। स्पेलिंग जाँचें।',
     today: 'आज किसके पास कितनी सीटें हैं',
-    todayS: (y: string, b: number) => (b ? `${y} का चुनाव और उसके बाद के ${b} उपचुनाव।` : `${y} के चुनाव से।`),
+    empty: (n: number) => `आज खाली सीटें (${n})`,
+    vac: 'खाली',
     in22: (n: number, y: string) => `${y} में ${n}`,
     maj: (n: number) => `बहुमत के लिए ${n} चाहिए`,
     oth: 'अन्य',
@@ -161,7 +163,7 @@ const StateElection: React.FC<{ slug: string }> = ({ slug }) => {
       file: d.file,
       genYear,
       byes: d.seats.filter((x) => x.level === 'Assembly' && x.isByElection).length,
-      now: count(now),
+      ...houseToday(now.map((x) => ({ slug: x.slug, year: x.year, bye: x.isByElection, party: x.leaderParty })), d.file),
       then: count(general),
       cm: d.cm,
       partyOf: short,
@@ -212,7 +214,9 @@ const StateElection: React.FC<{ slug: string }> = ({ slug }) => {
   const shown = c.now.slice(0, 8);
   const rest = c.now.slice(8).reduce((a, x) => a + x.n, 0);
   const hits = query ? (/^\d+$/.test(query) ? now.filter((x) => String(x.constituencyNo) === query) : now.filter((x) => matchesText(query, [x.title, x.leaderName], x.searchEn))).slice(0, 40) : [];
-  const row = (x: RealSeatRecord) => (
+  const row = (x: RealSeatRecord) => {
+    const ch = changeOf(c.file, x.slug, x.year, x.isByElection);
+    return (
     <li key={x.slug}>
       <Link className="row" to={seatPath(x.slug)}>
         <span className="no">{x.constituencyNo}</span>
@@ -220,8 +224,9 @@ const StateElection: React.FC<{ slug: string }> = ({ slug }) => {
         <span className="nm">
           <b>{seatTitle(x.title)}</b>
           {x.seatType !== 'GEN' && <span className="rst">{x.seatType}</span>}
+          {ch.empty && <span className="rst">{t.vac}</span>}
           <small>
-            {x.leaderName} · {short(x.leaderParty)}
+            {x.leaderName} · {partyTrail(short(x.leaderParty), ch.moved, lang, short)}
           </small>
         </span>
         <span className={`mg ${x.marginNum && x.marginNum < 1000 ? 'tight' : ''}`}>
@@ -230,7 +235,8 @@ const StateElection: React.FC<{ slug: string }> = ({ slug }) => {
         <IconChevronRight size={18} aria-hidden="true" />
       </Link>
     </li>
-  );
+    );
+  };
 
   return (
     <div className={`ip ${go ? 'go' : ''}`}>
@@ -310,7 +316,7 @@ const StateElection: React.FC<{ slug: string }> = ({ slug }) => {
         <section className="sec" id="today">
           <h2>{t.today}</h2>
           <p className="sub">
-            {t.todayS(c.genYear, c.byes)} {t.maj(c.majority)}.
+            {todayNote(c)} {t.maj(c.majority)}.
           </p>
           <div className="card pad">
             <ul className="hb mk" style={{ ['--m' as string]: `${((c.majority / max) * 100).toFixed(1)}%` }}>
@@ -333,6 +339,17 @@ const StateElection: React.FC<{ slug: string }> = ({ slug }) => {
             {rest > 0 && (
               <p className="fine">
                 {t.oth}: {rest}
+              </p>
+            )}
+            {c.empty.length > 0 && (
+              <p className="fine vcs">
+                <b>{t.empty(c.empty.length)}:</b>{' '}
+                {c.empty.map((slug, i) => (
+                  <React.Fragment key={slug}>
+                    {i > 0 && ', '}
+                    <Link to={seatPath(slug)}>{seatTitle(now.find((x) => x.slug === slug)!.title)}</Link>
+                  </React.Fragment>
+                ))}
               </p>
             )}
           </div>

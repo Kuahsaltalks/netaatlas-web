@@ -32,3 +32,12 @@ npm run dev:api
 - **Option A Static Snapshots (`public/data/`)**: Automated GitHub Actions workflow (`.github/workflows/refresh-data.yml`) collects and sum-checks ECI/Sansad/SEC releases into static CDN JSON snapshots.
 - **Chief Minister check**: `.github/workflows/check-chief-ministers.yml` compares the Chief Ministers on the live site with Wikipedia several times a day and opens a GitHub issue when one differs. It never changes data (`scripts/check_chief_ministers.py`).
 - **SQLite FTS5 / Cloudflare D1 Layer (`migrations/0001_schema.sql`, `server/index.mjs`)**: Powers prefix search across 677k+ LGD villages, pincodes, 23k+ Sarpanch results, persistent Follow Seat alerts, and editorial correction reports.
+
+## Elections of 2027: what to edit
+
+All facts of the five 2027 elections are in one file, `public/data/elections-2027.json`. Its first lines explain how to add the dates and a candidate list. Then `npm run build` and upload `dist/`. Seat pages, election pages and voter list pages change together.
+
+- The sentences are in `src/lib/words27.js` and `src/lib/pages27.js`. The app and `scripts/make-pages.mjs` both use them, so visitors and search engines read the same words.
+- Every assembly seat has one address for good: `/seat/uttar-pradesh/khatauli`. Old addresses (`/seat/ae-2022-…`) forward to it through rules that the build writes into `.htaccess`.
+- Visitor counter: put the Google Analytics ID in `src/data/analytics.json`. While it is empty, nothing is counted.
+- After an upload, `node scripts/indexnow.mjs --send` tells Bing which pages are new.

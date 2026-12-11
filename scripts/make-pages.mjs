@@ -11,8 +11,8 @@
 import fs from "node:fs";
 import path from "node:path";
 // The same sentences and addresses as the app uses
-import { ASSEMBLY_STATES, OLD_MAP, SPELLING, VOTING_2027, dateText, depositsLost, namedIn, nextLines, numbersIn, plainLines, seatHead, seatPath, seatQuestions, tidyPlace, voteOf } from "../src/lib/words27.js";
-import { ROLL_LINKS, electionHead, electionLines, electionQuestions, electionTable, phaseDistricts, rollHead, rollIndexHead, rollSections } from "../src/lib/pages27.js";
+import { ASSEMBLY_STATES, OLD_MAP, SPELLING, VOTING_2027, changeLines, changeOf, dateText, depositsLost, emptyLine, namedIn, nextLines, numbersIn, partyTrail, plainLines, seatHead, seatPath, seatQuestions, tidyPlace, voteOf } from "../src/lib/words27.js";
+import { ROLL_LINKS, electionHead, electionLines, electionQuestions, electionTable, houseToday, phaseDistricts, rollHead, rollIndexHead, rollSections, todayNote } from "../src/lib/pages27.js";
 import { aboutDocs } from "../src/data/aboutDocs.js";
 
 const DIST = process.env.DIST_DIR || "dist";
@@ -25,12 +25,25 @@ const template = fs.readFileSync(path.join(DIST, "index.html"), "utf8");
 const meta = read("data/meta.json");
 const seats = read("data/seats_index.json");
 const { mps, vacantSeats } = read("data/sansad.json");
-const mlas = read("data/mlas.json").mlas;
 const states = Object.values(read("data/states_summary.json"));
 const HOUSE_SIZE = { meghalaya: 60 }; // official size where one result is still missing (same as src/data/assemblies.ts)
 const homeStates = Object.fromEntries(read("data/home.json").states.map((s) => [s.slug, s])); // latest result per seat, by party
 const CM_CREDITS = read("data/cm_credits.json");
-const F27 = read("data/elections-2027.json"); // the 2027 elections and the end of every assembly's term
+const F27 = read("data/elections-2027.json"); // the 2027 elections, the end of every assembly's term, vacant seats and party changes
+// The result files know who won. Who sits there today: the same rule as asToday() in src/services/dataLoader.ts.
+const winners = read("data/mlas.json").mlas.map((m) => {
+  const change = changeOf(F27, m.seatSlug, m.year, m.isByElection);
+  return change.moved ? { ...m, change, party: change.moved.to, wonFor: m.party } : { ...m, change };
+});
+const mlas = winners.filter((m) => !m.change.empty);
+const vacantMlas = winners.filter((m) => m.change.empty);
+for (const [kind, list] of Object.entries(F27.mlas)) {
+  for (const key of Object.keys(list)) {
+    const m = winners.find((x) => x.seatSlug && seatPath(x.seatSlug) === `/seat/${key}`);
+    if (!m) throw new Error(`public/data/elections-2027.json: mlas.${kind} has "${key}", which is not the address of a seat`);
+    if (!m.change[kind]) console.warn(`elections-2027.json: mlas.${kind} "${key}" is older than the result of ${m.year}. It can go.`);
+  }
+}
 const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 const MAIL = fs.readFileSync("src/data/siteOwner.ts", "utf8").match(/email: '([^']+)'/)[1];
 const ANALYTICS = JSON.parse(fs.readFileSync("src/data/analytics.json", "utf8"));
@@ -38,7 +51,7 @@ const UPDATED = meta.generatedAt; // ISO time of the last data refresh
 const CHECKED = meta.checkedLabel || ""; // e.g. "Verified 03 Dec 2026"
 const n = (x) => Number(x).toLocaleString("en-IN");
 const cnt = (x, one, many) => `${n(x)} ${Number(x) === 1 ? one : many}`; // "1 MP", "80 MPs"
-const seatsOf = (s) => [s.lsSeats ? (LANG === "hi" ? `${n(s.lsSeats)} सांसद` : cnt(s.lsSeats, "MP", "MPs")) : "", s.vsSeats ? (LANG === "hi" ? `${n(s.vsSeats)} विधायक` : cnt(s.vsSeats, "MLA", "MLAs")) : ""].filter(Boolean).join(", ");
+const seatsOf = (s) => [s.lsSeats ? (LANG === "hi" ? `${n(s.lsSeats)} सांसद` : cnt(s.lsSeats, "MP", "MPs")) : "", s.vsSeats ? (LANG === "hi" ? `${n(MLAS_IN[s.stateSlug].length)} विधायक` : cnt(MLAS_IN[s.stateSlug].length, "MLA", "MLAs")) : ""].filter(Boolean).join(", ");
 
 // ---------- small helpers ----------
 const esc = (s) =>
@@ -79,7 +92,8 @@ const RENAMED = { kerala: "Keralam (Kerala)" };
 const stateNm = (slug, name) => (hi() && NAMES_HI.states[slug]) || RENAMED[slug] || name;
 // no brackets inside brackets: "Wayanad (Keralam / Kerala)"
 const flat = (t) => (t ? t.replace(/\((Keralam|केरलम) \((Kerala|केरल)\)\)/g, "($1 / $2)") : t);
-const party = (code) => (hi() ? PARTY_HI[ALIAS[code] || code] || code : ALIAS[code] || code);
+const OWN_WORDS = new Set(["NONE", "VAC", "ADWPD"]); // our own codes: no party, a vacant seat, a party too new for a code
+const party = (code) => (hi() ? PARTY_HI[ALIAS[code] || code] || code : OWN_WORDS.has(code) ? PARTY_FULL[code] : ALIAS[code] || code);
 // As partyShort() and partyFullName() in src/data/party/index.ts
 const PARTY_FULL = { ...JSON.parse(fs.readFileSync("src/data/party/party_full_names.json", "utf8")).names, ...Object.fromEntries(JSON.parse(fs.readFileSync("src/data/party/party_symbols.json", "utf8")).parties.map((p) => [p.code, p.name])) };
 const partyFull = (code) => PARTY_FULL[ALIAS[code] || code] || ALIAS[code] || code;
@@ -257,14 +271,15 @@ const localWon = (r) => {
   if (m === 0) return tr("won after a tie", "की जीत, टाई के बाद");
   return tr(`won by ${n(m)} ${m === 1 ? "vote" : "votes"}`, `की जीत, ${n(m)} वोट से`);
 };
-const T = { mps: meta.totalSittingMps, mlas: meta.totalMlas, sarpanch: LOCAL.reduce((a, L) => a + L.s.n, 0), assemblies: meta.assemblyStatesCovered };
+const T = { mps: meta.totalSittingMps, mlas: mlas.length, sarpanch: LOCAL.reduce((a, L) => a + L.s.n, 0), assemblies: meta.assemblyStatesCovered };
 
-// Who sits for a seat today: address of the seat result -> profile page. Older results of the same seat are not in here.
-const NETA_OF = Object.fromEntries([...mps, ...mlas].filter((m) => m.seatSlug).map((m) => [m.seatSlug, m.id]));
+// Who won a seat last: address of the seat result -> profile page. Older results of the same seat are not in here.
+const NETA_OF = Object.fromEntries([...mps, ...winners].filter((m) => m.seatSlug).map((m) => [m.seatSlug, m.id]));
 const netaLink = (seatSlug, name) => (NETA_OF[seatSlug] ? `<a href="${href(`/neta/${NETA_OF[seatSlug]}`)}">${esc(name)}</a>` : esc(name));
 const byState = (list) => list.reduce((o, m) => ((o[m.stateSlug] ||= []).push(m), o), {});
 const MPS_IN = byState(mps);
 const MLAS_IN = byState(mlas);
+const VACANT_IN = byState(vacantMlas);
 const YEAR = CHECKED.match(/\d{4}/)[0]; // "Bihar MLA list 2026": the year the lists were last checked
 const shortParty = (c) => (c === "IND" && !hi() ? "Independent" : party(c)); // as partyShort() in the app
 /** "BJP 88, JD(U) 85, RJD 25" */
@@ -390,6 +405,7 @@ function seatCtx(rs) {
       lost: depositsLost((r.candidates || []).map((k) => ({ votes: k.votesNum, won: k.isWinner, nota: isNota(k) }))),
       ru: !unopposed && second && second.votesNum != null ? { name: person(second.name), f: isF(second), party: partyWord(second.party), votes: second.votesNum } : null,
     },
+    change: changeOf(F27, r.slug, r.year, isBye(r)),
     gen: isBye(r) && general !== r ? { year: general.year, name: person(gw.name), f: isF(gw), party: partyWord(gw.party) } : null,
   };
 }
@@ -401,7 +417,8 @@ const resultName = (r) => tr(`${r.year} ${isBye(r) ? "by-election" : "general el
 function seatPage(rs) {
   const r = rs[rs.length - 1];
   const c = seatCtx(rs);
-  const h = seatHead(c);
+  const h = seatHead(c, partyWord);
+  const since = changeLines({ lang: LANG, name: c.res.name, f: c.res.f, change: c.change, soon: Boolean(c.vote) }, partyWord);
   const st = r.stateSlug;
   const url = seatPath(r.slug);
   const all = seatsOf27(st);
@@ -419,10 +436,11 @@ function seatPage(rs) {
     changed: F27.checked,
     crumbs: [{ name: c.st, url: `/state/${st}` }, { name: c.place, url }],
     body:
-      `<p><strong>${tr("MLA today", "मौजूदा विधायक")}: ${netaLink(r.slug, c.res.name)} (${esc(c.res.party)})</strong>, ${esc(wonBy(r.margin, c.res.f ? "F" : "M"))}, ${esc(resultName(r))}.</p>` +
+      (c.change.empty ? `<p><strong>${esc(since.join(" "))}</strong></p>` : "") +
+      `<p><strong>${c.change.empty ? tr("Last result", "पिछला नतीजा") : tr("MLA today", "मौजूदा विधायक")}: ${netaLink(r.slug, c.res.name)} (${esc(partyTrail(c.res.party, c.change.moved, LANG, partyWord))})</strong>, ${esc(wonBy(r.margin, c.res.f ? "F" : "M"))}, ${esc(resultName(r))}.${!c.change.empty && since.length ? ` ${esc(since.join(" "))}` : ""}</p>` +
       `<h2>${nextT}</h2>${ps(nextLines(c, partyWord))}` +
       (c.vote ? `<p><a href="${href(`/elections/${st}-2027`)}">${esc(tr(`All about the ${short} election 2027`, `${short} चुनाव 2027 की पूरी जानकारी`))}</a> · <a href="${href(`/voter-list/${st}`)}">${esc(tr(`${short} voter list 2027`, `${short} वोटर लिस्ट 2027`))}</a></p>` : "") +
-      `<h2>${tr("This seat in plain words", "यह सीट, आसान शब्दों में")}</h2><p>${esc(plainLines(c).join(" "))}</p>` +
+      `<h2>${tr("This seat in plain words", "यह सीट, आसान शब्दों में")}</h2><p>${esc(plainLines(c, partyWord).join(" "))}</p>` +
       [...rs].reverse().map((x) => resultTable(x)).join("") +
       faq(tr("Questions people ask", "लोग ये भी पूछते हैं"), seatQuestions(c, partyWord), `/voter-list/${st}`) +
       `<h2>${tr("Seats nearby", "पास की सीटें")}</h2><ul>${near.map((x) => `<li><a href="${href(seatPath(x[0].slug))}">${esc(name(x))}</a></li>`).join("")}</ul>` +
@@ -448,7 +466,7 @@ function electionCtx(st) {
     c: {
       lang: LANG, slug: st, today: TODAY, st: stateNm(st, general[0].state), short: tr(s.short, s.shortHi), house, majority: Math.floor(house / 2) + 1,
       sc: general.filter((r) => r.seatType === "SC").length, stSeats: general.filter((r) => r.seatType === "ST").length,
-      s, file: F27, genYear: general[0].year, byes: all.reduce((a, rs) => a + rs.filter(isBye).length, 0), now: countBy(latest), then: countBy(general),
+      s, file: F27, genYear: general[0].year, byes: all.reduce((a, rs) => a + rs.filter(isBye).length, 0), ...houseToday(latest.map((r) => ({ slug: r.slug, year: r.year, bye: isBye(r), party: ranked(r).real[0].party })), F27), then: countBy(general),
       cm: cm ? { name: cm.n, party: cm.p } : null, partyOf: partyWord,
     },
     latest, general, byNo: new Map(latest.map((r) => [r.constituencyNo, r])),
@@ -460,7 +478,7 @@ const outside = (url, label) => `<a href="${esc(url)}" rel="noopener">${esc(labe
 const newsLine = (urls) => `<p>${tr("News", "ख़बरें")}: ${urls.map((u) => outside(u, new URL(u).hostname.replace(/^www\./, ""))).join(", ")}</p>`;
 
 function electionPage(st) {
-  const { c, general, byNo } = electionCtx(st);
+  const { c, latest, general, byNo } = electionCtx(st);
   const { s } = c;
   const h = electionHead(c);
   const lines = electionLines(c);
@@ -479,7 +497,8 @@ function electionPage(st) {
     body:
       `<p><strong>${esc(lines[0])}</strong></p><h2>${tr("When is the election?", "चुनाव कब है?")}</h2>` +
       `<table><tr>${t.head.map((x) => `<th>${esc(x)}</th>`).join("")}</tr>${t.rows.map((r) => `<tr>${r.map((x, i) => (i ? `<td>${esc(x)}</td>` : `<th>${esc(x)}</th>`)).join("")}</tr>`).join("")}</table>${ps(lines.slice(1))}` +
-      `<h2>${tr("Who holds the seats today", "आज किसके पास कितनी सीटें हैं")}</h2><table><tr><th>${tr("Party", "पार्टी")}</th><th>${tr("Today", "आज")}</th><th>${c.genYear}</th></tr>${c.now.map((x) => `<tr><td>${esc(partyWord(x.p))}</td><td>${x.n}</td><td>${c.then.find((y) => y.p === x.p)?.n || 0}</td></tr>`).join("")}</table>` +
+      `<h2>${tr("Who holds the seats today", "आज किसके पास कितनी सीटें हैं")}</h2><table><tr><th>${tr("Party", "पार्टी")}</th><th>${tr("Today", "आज")}</th><th>${c.genYear}</th></tr>${c.now.map((x) => `<tr><td>${esc(partyWord(x.p))}</td><td>${x.n}</td><td>${c.then.find((y) => y.p === x.p)?.n || 0}</td></tr>`).join("")}</table><p>${esc(todayNote(c))}</p>` +
+      (c.empty.length ? `<p>${tr("Vacant today", "आज खाली सीटें")} (${c.empty.length}): ${c.empty.map((slug) => seatA(latest.find((r) => r.slug === slug))).join(", ")}</p>` : "") +
       `<h2>${tr("The closest seats last time", "पिछली बार की सबसे करीबी सीटें")}</h2><ul>${close.map((r) => `<li>${seatA(r)}: ${esc(person(ranked(r).real[0].name))} (${esc(partyWord(ranked(r).real[0].party))}), ${esc(wonBy(r.margin, ranked(r).real[0].sex))}</li>`).join("")}</ul>` +
       `<h2>${tr("Candidates named so far", "अब तक घोषित उम्मीदवार")}</h2>` +
       (named.length
@@ -488,7 +507,7 @@ function electionPage(st) {
       (s.note ? `<p>${esc(s.note[LANG])} ${outside(s.note.source, tr("Source", "स्रोत"))}</p>` : "") +
       (phases.length ? `<h2>${tr("Which day did your district vote last time?", "पिछली बार आपके ज़िले में किस दिन वोट पड़े थे?")}</h2><table>${phases.map((p) => `<tr><th>${dateText(p.date, LANG)}</th><td>${esc(p.districts.join(", "))}</td></tr>`).join("")}</table>` : "") +
       `<h2>${esc(tr(`All ${c.house} seats, district by district`, `सभी ${c.house} सीटें, ज़िले के हिसाब से`))}</h2>` +
-      s.districts.map((d) => `<h3>${esc(tr(d.name, d.hi))}</h3><ul>${numbersIn(d.seats).map((n) => byNo.get(n)).filter(Boolean).map((r) => `<li>${r.constituencyNo}. ${seatA(r)}: ${esc(person(ranked(r).real[0].name))} (${esc(partyWord(ranked(r).real[0].party))})</li>`).join("")}</ul>`).join("") +
+      s.districts.map((d) => `<h3>${esc(tr(d.name, d.hi))}</h3><ul>${numbersIn(d.seats).map((n) => byNo.get(n)).filter(Boolean).map((r) => { const ch = changeOf(F27, r.slug, r.year, isBye(r)); return `<li>${r.constituencyNo}. ${seatA(r)}: ${esc(person(ranked(r).real[0].name))} (${esc(partyTrail(partyWord(ranked(r).real[0].party), ch.moved, LANG, partyWord))})${ch.empty ? tr(", seat vacant", ", सीट खाली") : ""}</li>`; }).join("")}</ul>`).join("") +
       faq(tr("Questions people ask", "लोग ये भी पूछते हैं"), electionQuestions(c), `/voter-list/${st}`) +
       `<h2>${tr("Also voting in early 2027", "2027 की शुरुआत में यहाँ भी चुनाव हैं")}</h2><ul>${VOTING_2027.filter((x) => x !== st).map((x) => `<li><a href="${href(`/elections/${x}-2027`)}">${esc(tr(`${F27.states[x].short} election 2027`, `${F27.states[x].shortHi} चुनाव 2027`))}</a></li>`).join("")}</ul>` +
       `<p><a href="${href(`/state/${st}`)}">${esc(tr(`All results of ${c.st}`, `${c.st} के सभी नतीजे`))}</a> · <a href="${href(`/vidhayak/${st}`)}">${esc(tr(`${c.st} MLA list`, `${c.st} विधायक लिस्ट`))}</a> · ${outside(F27.termsSource, tr("Election Commission: terms of the houses", "चुनाव आयोग: सदनों का कार्यकाल"))}</p>` +
@@ -548,7 +567,7 @@ function build(lang) {
   // The home page list also names the Chief Minister (HP15); CM names stay in English on Hindi pages.
   const homeLinks = Object.values(homeStates)
     .sort((a, b) => b.ls - a.ls || a.slug.localeCompare(b.slug))
-    .map((s) => `<li><a href="${href(`/state/${s.slug}`)}">${esc(stateNm(s.slug, s.name))}</a> (${seatsOf({ lsSeats: s.ls, vsSeats: s.vs })})${s.cm ? `, ${tr("Chief Minister", "मुख्यमंत्री")}: ${esc(s.cm.n)} (${esc(party(s.cm.p))})` : ""}</li>`)
+    .map((s) => `<li><a href="${href(`/state/${s.slug}`)}">${esc(stateNm(s.slug, s.name))}</a> (${seatsOf({ lsSeats: s.ls, vsSeats: s.vs, stateSlug: s.slug })})${s.cm ? `, ${tr("Chief Minister", "मुख्यमंत्री")}: ${esc(s.cm.n)} (${esc(party(s.cm.p))})` : ""}</li>`)
     .join("");
 
   page({
@@ -616,7 +635,8 @@ function build(lang) {
     const own = MLAS_IN[slug];
     if (own) {
       const k = own.length;
-      const of = HOUSE_SIZE[slug] || k;
+      const gone = VACANT_IN[slug] || [];
+      const of = HOUSE_SIZE[slug] || k + gone.length;
       const desc = tr(
         `${st} MLA list: ${k < of ? `${n(k)} of ${n(of)}` : `all ${n(k)}`} MLAs with seat, party and winning margin. ${topParties(own, 3)} seats. Elected in ${homeStates[slug].yr}, from Election Commission results.`,
         `${st} के ${k < of ? `${n(of)} में से ${n(k)}` : `सभी ${n(k)}`} विधायकों की लिस्ट: सीट, पार्टी और जीत का अंतर। ${topParties(own, 3)} सीटें। चुनाव ${homeStates[slug].yr}, चुनाव आयोग के नतीजों से।`
@@ -630,7 +650,8 @@ function build(lang) {
         crumbs: [{ name: tr("MLAs", "विधायक"), url: "/vidhayak" }, { name: st, url: `/vidhayak/${slug}` }],
         body:
           `<p>${esc(desc)}</p><h2>${tr("Seats by party", "पार्टी के हिसाब से सीटें")}</h2><p>${esc(topParties(own, 99))}</p>` +
-          `<h2>${esc(tr(`${st} MLA list, seat by seat`, `${st} के विधायक, सीट के हिसाब से`))}</h2>${tableOf([tr("No.", "नंबर"), tr("Seat", "सीट"), tr("MLA", "विधायक"), tr("Party", "पार्टी"), tr("Won by", "जीत का अंतर")], own.map(lineOf))}` +
+          `<h2>${esc(tr(`${st} MLA list, seat by seat`, `${st} के विधायक, सीट के हिसाब से`))}</h2>${tableOf([tr("No.", "नंबर"), tr("Seat", "सीट"), tr("MLA", "विधायक"), tr("Party", "पार्टी"), tr("Won by", "जीत का अंतर")], [...own.map(lineOf), ...gone.map((m) => ({ ...lineOf(m), who: tr("Vacant", "खाली"), party: "", won: "—" }))])}` +
+          (gone.length ? `<h2>${tr("Vacant seats", "खाली सीटें")} (${gone.length})</h2><ul>${gone.map((m) => `<li>${seatLink(m.seatSlug, m.seat)}: ${esc(emptyLine(person(m.name), m.change.empty, LANG))}</li>`).join("")}</ul>` : "") +
           `<p>${VOTING_2027.includes(slug) ? `<a href="${href(`/elections/${slug}-2027`)}">${esc(tr(`${st} election 2027`, `${st} चुनाव 2027`))}</a> · ` : ""}<a href="${href(`/sansad/${slug}`)}">${esc(tr(`MPs from ${st}`, `${st} के सांसद`))}</a> · ${results}</p>${elsewhere("vidhayak", tr("MLA lists of other states", "दूसरे राज्यों के विधायकों की लिस्ट"))}`,
       });
     }
@@ -693,7 +714,7 @@ function build(lang) {
       body:
         (VOTING_2027.includes(s.stateSlug) ? `<p><a href="${href(`/elections/${s.stateSlug}-2027`)}">${esc(tr(`${st} election 2027: dates, candidates, voter list`, `${st} चुनाव 2027: तारीख, उम्मीदवार, वोटर लिस्ट`))}</a></p>` : "") +
         `<p>${vs.length ? `<a href="${href(`/vidhayak/${s.stateSlug}`)}">${esc(tr(`${st} MLA list`, `${st} विधायक लिस्ट`))}</a> · ` : ""}<a href="${href(`/sansad/${s.stateSlug}`)}">${esc(tr(`${st} MP list`, `${st} सांसद लिस्ट`))}</a></p>` +
-        (tally.length ? `<h2>${hs.vs ? tr("Who holds the Vidhan Sabha today", "आज विधानसभा में किसकी कितनी सीटें") : tr("Lok Sabha seats by party", "लोकसभा सीटें, दल के हिसाब से")}</h2><ul>${tally.map(([c, k]) => `<li>${esc(party(c))}: ${k}</li>`).join("")}</ul>` : "") +
+        (tally.length ? `<h2>${hs.vs ? tr("Who holds the Vidhan Sabha today", "आज विधानसभा में किसकी कितनी सीटें") : tr("Lok Sabha seats by party", "लोकसभा सीटें, दल के हिसाब से")}</h2><ul>${tally.map(([c, k]) => `<li>${esc(party(c))}: ${k}</li>`).join("")}${hs.vs && hs.vac ? `<li>${party("VAC")}: ${hs.vac}</li>` : ""}</ul>` : "") +
         (ls.length ? `<h2>${tr("Lok Sabha seats", "लोकसभा सीटें")}</h2><ul>${ls.map(li).join("")}</ul>` : "") +
         (vs.length ? `<h2>${tr("Vidhan Sabha seats", "विधानसभा सीटें")}</h2><ul>${vs.map(li).join("")}</ul>` : ""),
     });
@@ -854,6 +875,9 @@ function build(lang) {
     const w = wonBy(m.margin, m.gender);
     const year = isMp ? "2024" : m.year;
     const role = isMp ? tr("MP", "सांसद") : tr("MLA", "विधायक");
+    const gone = m.change?.empty;
+    const since = isMp ? "" : changeLines({ lang: LANG, name: who, f: /^f/i.test(m.gender || ""), change: m.change, soon: VOTING_2027.includes(m.stateSlug) }, partyWord).map((x) => ` ${x}`).join("");
+    const wonFor = m.wonFor ? tr(` for ${party(m.wonFor)}`, ` (${party(m.wonFor)} से)`) : "";
     const full = tr(m.partyFull || pt, NAMES_HI.partyFull?.[m.party] || pt);
     const extra = NAMES_HI.mps?.[m.id] || [];
     // The person who came 2nd, only when the votes of both add up to the margin (same rule as the home page)
@@ -862,15 +886,21 @@ function build(lang) {
     const near = (isMp ? MPS_IN : MLAS_IN)[m.stateSlug].filter((x) => x.id !== m.id).sort((a, b) => Math.abs(a.constituencyNo - m.constituencyNo) - Math.abs(b.constituencyNo - m.constituencyNo)).slice(0, 4);
     const share = [m.votes && m.votes !== "—" ? tr(`${m.votes} votes`, `${m.votes} वोट`) : "", m.voteShare && m.voteShare !== "—" ? `(${m.voteShare})` : ""].filter(Boolean).join(" ");
     const desc = tr(
-      `${who} (${full}) is the ${role} for ${seat}, ${st}. ${w.replace(/^./, (c) => c.toUpperCase())} in ${year}${share ? ` with ${share}` : ""}.${isMp && m.declaredCases != null ? ` Cases declared: ${m.declaredCases}.` : ""}`,
-      `${who} (${full}) ${seat}, ${st} से ${role} हैं। ${year} में ${w}${share ? `, मिले ${share}` : ""}।${isMp && m.declaredCases != null ? ` घोषित मामले: ${m.declaredCases}।` : ""}`
+      gone
+        ? `${who} (${full}) was the MLA for ${seat}, ${st}, ${w} in ${year}${share ? ` with ${share}` : ""}.${since}`
+        : `${who} (${full}) is the ${role} for ${seat}, ${st}. ${w.replace(/^./, (c) => c.toUpperCase())} in ${year}${wonFor}${share ? ` with ${share}` : ""}.${since}${isMp && m.declaredCases != null ? ` Cases declared: ${m.declaredCases}.` : ""}`,
+      gone
+        ? `${who} (${full}) ${seat}, ${st} से विधायक ${/^f/i.test(m.gender || "") ? "थीं" : "थे"}। ${year} में ${w}${share ? `, मिले ${share}` : ""}।${since}`
+        : `${who} (${full}) ${seat}, ${st} से ${role} हैं। ${year} में ${w}${wonFor}${share ? `, मिले ${share}` : ""}।${since}${isMp && m.declaredCases != null ? ` घोषित मामले: ${m.declaredCases}।` : ""}`
     );
     page({
       url: `/neta/${m.id}`,
-      title: fit(60, tr(`${who}, ${pt} ${role}, ${seat}: ${w}`, `${who} (${pt}), ${seat} ${role}: ${w}`), tr(`${who}, ${pt} ${role} for ${seat}`, `${who} (${pt}), ${seat} से ${role}`), tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`)),
+      title: gone
+        ? fit(60, tr(`${who} (${pt}), former MLA for ${seat}`, `${who} (${pt}), ${seat} के पूर्व विधायक`), tr(`${who}, former MLA for ${seat}`, `${who}, ${seat} के पूर्व विधायक`))
+        : fit(60, tr(`${who}, ${pt} ${role}, ${seat}: ${w}`, `${who} (${pt}), ${seat} ${role}: ${w}`), tr(`${who}, ${pt} ${role} for ${seat}`, `${who} (${pt}), ${seat} से ${role}`), tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`)),
       desc,
-      about: { "@type": "Person", name: who, jobTitle: tr(isMp ? "Member of Parliament, Lok Sabha" : "Member of the Legislative Assembly", role), ...(/^(IND|Independent)$/i.test(m.party) ? {} : { affiliation: { "@type": "PoliticalParty", name: full } }) },
-      h1: tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`),
+      about: { "@type": "Person", name: who, jobTitle: gone ? tr("Former Member of the Legislative Assembly", "पूर्व विधायक") : tr(isMp ? "Member of Parliament, Lok Sabha" : "Member of the Legislative Assembly", role), ...(/^(IND|Independent|NONE)$/i.test(m.party) ? {} : { affiliation: { "@type": "PoliticalParty", name: full } }) },
+      h1: gone ? tr(`${who}, former MLA for ${seat}`, `${who}, ${seat} के पूर्व विधायक`) : tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`),
       crumbs: [
         { name: st, url: `/state/${m.stateSlug}` },
         { name: who, url: `/neta/${m.id}` },
@@ -890,7 +920,7 @@ function build(lang) {
     });
   };
   for (const m of mps) neta(m, true);
-  for (const m of mlas) neta(m, false);
+  for (const m of winners) neta(m, false);
 }
 build("en");
 build("hi");

@@ -3,7 +3,8 @@
   "Every 2027 page on the site reads this file: seat pages, election pages, voter list pages.",
   "When the Election Commission announces the dates: for each state fill next.announced, next.phases (date and seat numbers, for example {\"date\":\"2027-02-10\",\"seats\":\"8-16,43-58\"}) and next.counting, change \"checked\", then run npm run build.",
   "A new candidate list: add a block to \"named\" with the party code, the date, a link to the report, and seat number -> name. Only names from a published list or report.",
-  "Dates are written year-month-day. Seat numbers are the Election Commission numbers."
+  "Dates are written year-month-day. Seat numbers are the Election Commission numbers.",
+  "\"mlas\" is about the MLAs of today, in every state. \"empty\": seats without an MLA (why: died, resigned, disqualified). \"moved\": MLAs who changed party since they won (\"to\": party code, NONE = without a party). \"quit\": a resignation handed in, not known to be accepted. A newer result ends an entry by itself."
  ],
  "checked": "2026-12-11",
  "expected": {
@@ -1144,6 +1145,286 @@
     }
    ],
    "named": []
+  }
+ },
+ "mlas": {
+  "empty": {
+   "uttar-pradesh/shikarpur": {
+    "on": "2026-09-02",
+    "why": "died",
+    "source": "https://timesofindia.indiatimes.com/city/lucknow/bjp-mla-anil-sharma-passes-away-cm-pays-tribute/articleshow/133718680.cms"
+   },
+   "uttar-pradesh/fatehabad": {
+    "on": "2026-09-24",
+    "why": "died",
+    "source": "https://newsonair.gov.in/bjp-mla-from-fatehabad-in-agra-chhote-lal-verma-passes-away/"
+   },
+   "uttar-pradesh/faridpur": {
+    "on": "2026-01-02",
+    "why": "died",
+    "source": "https://www.indiatvnews.com/uttar-pradesh/bjp-mla-shyam-bihari-lal-passes-away-after-heart-attack-in-bareilly-cm-yogi-expresses-grief-reactions-latest-updates-2026-01-02-1024230"
+   },
+   "uttar-pradesh/nizamabad": {
+    "on": "2026-07-22",
+    "why": "died",
+    "source": "https://www.indiatvnews.com/uttar-pradesh/alam-badi-azmi-five-time-sp-mla-dies-at-90-in-hospital-akhilesh-yadav-pays-tribute-latest-updates-2026-07-23-1049108"
+   },
+   "uttar-pradesh/rasara": {
+    "on": "2026-08-05",
+    "why": "died",
+    "source": "https://newsonair.gov.in/hi/uttar-pradesh-bsp-mla-from-rasra-in-ballia-district-umashankar-singh-passes-away/"
+   },
+   "uttar-pradesh/ghosi": {
+    "on": "2025-11-20",
+    "why": "died",
+    "source": "https://www.tribuneindia.com/news/india/samajwadi-party-mla-sudhakar-singh-passes-away"
+   },
+   "uttar-pradesh/duddhi": {
+    "on": "2026-01-08",
+    "why": "died",
+    "source": "https://www.thestatesman.com/india/veteran-sp-leader-vijay-singh-gond-passes-away-in-lucknow-1503537525.html"
+   },
+   "uttar-pradesh/aonla": {
+    "on": "2026-12-02",
+    "why": "resigned",
+    "source": "https://www.amritvichar.com/uttar-pradesh/bareilly/up-minister-dharampal-singh-resigns-from-assembly-aonla-seat-declared-vacant/article-601122"
+   },
+   "punjab/amritsar-north": {
+    "on": "2026-11-02",
+    "why": "resigned",
+    "source": "https://newsable.asianetnews.com/india/punjab-assembly-speaker-accepts-resignations-of-two-rebel-aap-mlas-articleshow-cm2x8u2"
+   },
+   "punjab/sanour": {
+    "on": "2026-11-02",
+    "why": "resigned",
+    "source": "https://newsable.asianetnews.com/india/punjab-assembly-speaker-accepts-resignations-of-two-rebel-aap-mlas-articleshow-cm2x8u2"
+   },
+   "punjab/samana": {
+    "on": "2026-11-03",
+    "why": "resigned",
+    "source": "https://www.tribuneindia.com/news/punjab/chetan-singh-jouramajra-resigns-as-mla-after-quitting-aap-party-strength-down-to-91-in-assembly"
+   },
+   "punjab/chamkaur-sahib": {
+    "on": "2026-11-30",
+    "why": "resigned",
+    "source": "https://theprint.in/india/punjab-chamkaur-sahib-seat-declared-vacant-after-speaker-accepts-resignation-of-aap-mla-charanjit-singh/3113601/"
+   },
+   "punjab/faridkot": {
+    "on": "2026-12-04",
+    "why": "resigned",
+    "source": "https://www.tribuneindia.com/news/bathinda/faridkot-seat-vacant-after-mlas-resignation"
+   },
+   "goa/ponda": {
+    "on": "2025-10-15",
+    "why": "died",
+    "source": "https://newsonair.gov.in/bombay-hc-bench-at-goa-quashes-notification-for-ponda-assembly-by-election"
+   },
+   "goa/taleigao": {
+    "on": "2026-07-19",
+    "why": "died",
+    "source": "https://newsonair.gov.in/goa-mla-jennifer-monserrate-passes-away-after-prolonged-illness/"
+   },
+   "manipur/patsoi": {
+    "on": "2026-11-20",
+    "why": "died",
+    "source": "https://theprint.in/india/manipurs-bjp-mla-sapam-kunjakeswor-dies-in-delhi-at-67/3103805/"
+   },
+   "manipur/tadubi": {
+    "on": "2025-01-18",
+    "why": "died",
+    "source": "https://www.indiatoday.in/india/story/manipur-mla-n-kayisii-dies-prolonged-illness-58-2666786-2025-01-18"
+   },
+   "manipur/thanlon": {
+    "on": "2026-02-20",
+    "why": "died",
+    "source": "https://northeastlivetv.com/around-ne/manipur/breaking-news-manipur-bjp-mla-vungzagin-valte-passes-away/"
+   },
+   "chhattisgarh/ahiwara": {
+    "on": "2026-10-30",
+    "why": "died",
+    "source": "https://www.deccanchronicle.com/nation/cgarh-bjp-mla-dies-at-78-after-prolonged-illness-2000368"
+   },
+   "himachal-pradesh/rampur": {
+    "on": "2026-11-03",
+    "why": "died",
+    "source": "https://www.uniindia.com/north-india/himachal-nand-lal-passes-away-at-72/234122"
+   },
+   "jammu-and-kashmir/anantnag": {
+    "on": "2026-11-26",
+    "why": "died",
+    "source": "https://newsonair.gov.in/senior-congress-leader-peerzada-mohammad-sayeed-passes-away-at-73/"
+   },
+   "jharkhand/giridih": {
+    "on": "2026-09-06",
+    "why": "died",
+    "source": "https://newsonair.gov.in/jharkhand-minister-sudivya-kumar-sonu-passes-away/"
+   },
+   "karnataka/hiriyur": {
+    "on": "2026-05-10",
+    "why": "died",
+    "source": "https://www.indiatvnews.com/karnataka/karnataka-minister-d-sudhakar-passes-away-after-prolonged-illness-in-bengaluru-latest-updates-2026-05-10-1040545"
+   },
+   "rajasthan/behror": {
+    "on": "2026-11-08",
+    "why": "died",
+    "source": "https://www.theweek.in/news/india/2026/11/08/rajasthan-bjp-mla-former-minister-jaswant-yadav-dies-at-age-73.html"
+   },
+   "tamil-nadu/kolathur": {
+    "on": "2026-11-19",
+    "why": "died",
+    "source": "https://thesouthfirst.com/tamilnadu/mla-vs-babu-who-defeated-former-tn-cm-mk-stalin-in-kolathur-dies-at-75/"
+   },
+   "tamil-nadu/perundurai": {
+    "on": "2026-05-25",
+    "why": "resigned",
+    "source": "https://www.dtnext.in/news/tamilnadu/major-setback-for-aiadmk-as-three-mlas-resign-from-assembly"
+   },
+   "tamil-nadu/ambasamudram": {
+    "on": "2026-05-26",
+    "why": "resigned",
+    "source": "https://tnexplorer.com/elections/tn2026/by-polls/tamil-nadu-by-polls-2026-2031/"
+   },
+   "tamil-nadu/viralimalai": {
+    "on": "2026-06-16",
+    "why": "resigned",
+    "source": "https://tnexplorer.com/elections/tn2026/by-polls/tamil-nadu-by-polls-2026-2031/"
+   },
+   "tamil-nadu/karur": {
+    "on": "2026-06-29",
+    "why": "resigned",
+    "source": "https://tnexplorer.com/elections/tn2026/by-polls/tamil-nadu-by-polls-2026-2031/"
+   },
+   "tamil-nadu/tiruchirappalli-east": {
+    "on": "2026-05-10",
+    "why": "resigned",
+    "source": "https://tnexplorer.com/elections/tn2026/by-polls/tamil-nadu-by-polls-2026-2031/"
+   },
+   "telangana/khairatabad": {
+    "on": "2026-09-18",
+    "why": "disqualified",
+    "source": "https://telanganatoday.com/supreme-court-upholds-danam-nagenders-disqualification-as-mla"
+   },
+   "west-bengal/kamarhati": {
+    "on": "2026-12-04",
+    "why": "died",
+    "source": "https://newsonair.gov.in/trinamool-congress-mla-and-former-west-bengal-transport-minister-madan-mitra-passes-away-at-72/"
+   }
+  },
+  "moved": {
+   "goa/siolim": {
+    "to": "BJP",
+    "on": "2022-09-14",
+    "source": "https://indianexpress.com/article/cities/goa/goa-congress-mlas-join-bjp-8149937/"
+   },
+   "goa/saligao": {
+    "to": "BJP",
+    "on": "2022-09-14",
+    "source": "https://indianexpress.com/article/cities/goa/goa-congress-mlas-join-bjp-8149937/"
+   },
+   "goa/calangute": {
+    "to": "BJP",
+    "on": "2022-09-14",
+    "source": "https://indianexpress.com/article/cities/goa/goa-congress-mlas-join-bjp-8149937/"
+   },
+   "goa/st-cruz": {
+    "to": "BJP",
+    "on": "2022-09-14",
+    "source": "https://indianexpress.com/article/cities/goa/goa-congress-mlas-join-bjp-8149937/"
+   },
+   "goa/cumbarjua": {
+    "to": "BJP",
+    "on": "2022-09-14",
+    "source": "https://indianexpress.com/article/cities/goa/goa-congress-mlas-join-bjp-8149937/"
+   },
+   "goa/mormugao": {
+    "to": "BJP",
+    "on": "2022-09-14",
+    "source": "https://indianexpress.com/article/cities/goa/goa-congress-mlas-join-bjp-8149937/"
+   },
+   "goa/nuvem": {
+    "to": "BJP",
+    "on": "2022-09-14",
+    "source": "https://indianexpress.com/article/cities/goa/goa-congress-mlas-join-bjp-8149937/"
+   },
+   "goa/margao": {
+    "to": "BJP",
+    "on": "2022-09-14",
+    "source": "https://indianexpress.com/article/cities/goa/goa-congress-mlas-join-bjp-8149937/"
+   },
+   "manipur/thangmeiband": {
+    "to": "BJP",
+    "on": "2022-09-02",
+    "source": "https://www.etvbharat.com/english/national/bharat/five-jd-u-mlas-join-bjp-in-manipur/na20220902222533200200269"
+   },
+   "manipur/wangkhei": {
+    "to": "BJP",
+    "on": "2022-09-02",
+    "source": "https://www.etvbharat.com/english/national/bharat/five-jd-u-mlas-join-bjp-in-manipur/na20220902222533200200269"
+   },
+   "manipur/jiribam": {
+    "to": "BJP",
+    "on": "2022-09-02",
+    "source": "https://www.etvbharat.com/english/national/bharat/five-jd-u-mlas-join-bjp-in-manipur/na20220902222533200200269"
+   },
+   "manipur/tipaimukh": {
+    "to": "BJP",
+    "on": "2022-09-02",
+    "source": "https://www.etvbharat.com/english/national/bharat/five-jd-u-mlas-join-bjp-in-manipur/na20220902222533200200269"
+   },
+   "manipur/churachandpur": {
+    "to": "BJP",
+    "on": "2022-09-02",
+    "source": "https://www.etvbharat.com/english/national/bharat/five-jd-u-mlas-join-bjp-in-manipur/na20220902222533200200269"
+   },
+   "uttar-pradesh/goshainganj": {
+    "to": "NONE",
+    "on": "2025-07-09",
+    "source": "https://www.news18.com/india/samajwadi-party-expelled-mlas-declared-independents-may-join-bjp-9432023.html"
+   },
+   "uttar-pradesh/gauriganj": {
+    "to": "NONE",
+    "on": "2025-07-09",
+    "source": "https://www.news18.com/india/samajwadi-party-expelled-mlas-declared-independents-may-join-bjp-9432023.html"
+   },
+   "uttar-pradesh/unchahar": {
+    "to": "NONE",
+    "on": "2025-07-09",
+    "source": "https://www.news18.com/india/samajwadi-party-expelled-mlas-declared-independents-may-join-bjp-9432023.html"
+   },
+   "punjab/banga": {
+    "to": "AAP",
+    "on": "2024-08-14",
+    "source": "https://www.tribuneindia.com/news/politics/setback-for-sad-as-two-time-banga-mla-sukhwinder-sukhi-joins-aap/"
+   },
+   "punjab/dakha": {
+    "to": "ADWPD",
+    "on": "2026-06-09",
+    "source": "https://newsarenaindia.com/states/rebel-akali-mla-ayali-joins-amritpal-led-party/79499"
+   },
+   "punjab/bathinda-urban": {
+    "to": "BJP",
+    "on": "2026-12-02",
+    "source": "https://www.etvbharat.com/en/state/aap-mlas-kulwant-bazigar-jagroop-gill-resign-ahead-of-2027-punjab-assembly-elections-enn26120203718"
+   },
+   "punjab/shutrana": {
+    "to": "BJP",
+    "on": "2026-12-02",
+    "source": "https://www.etvbharat.com/en/state/aap-mlas-kulwant-bazigar-jagroop-gill-resign-ahead-of-2027-punjab-assembly-elections-enn26120203718"
+   }
+  },
+  "quit": {
+   "uttarakhand/khanpur": {
+    "on": "2026-10-28",
+    "source": "https://www.punjabkesari.in/national/news/umesh-kumar-an-independent-mla-from-haridwar-has-resigned-from-the-uttarakhand-2394388"
+   },
+   "punjab/bathinda-urban": {
+    "on": "2026-12-02",
+    "source": "https://www.etvbharat.com/en/state/aap-mlas-kulwant-bazigar-jagroop-gill-resign-ahead-of-2027-punjab-assembly-elections-enn26120203718"
+   },
+   "punjab/shutrana": {
+    "on": "2026-12-02",
+    "source": "https://www.etvbharat.com/en/state/aap-mlas-kulwant-bazigar-jagroop-gill-resign-ahead-of-2027-punjab-assembly-elections-enn26120203718"
+   }
   }
  }
 }

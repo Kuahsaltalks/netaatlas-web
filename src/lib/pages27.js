@@ -1,9 +1,47 @@
 // Sentences of the 2027 election pages and the voter list pages. Used by the app and by scripts/make-pages.mjs, so both say
 // the same. Seat pages: words27.js. Types: pages27.d.ts. Facts: public/data/elections-2027.json.
-import { dateText, num, numbersIn, one } from './words27.js';
+import { changeOf, dateText, num, numbersIn, one } from './words27.js';
 
 /* ---------------- the 2027 election page of a state ---------------- */
-// h = { lang, st, short, house, majority, sc, stSeats, s (facts of the state), file, now: [{ p, n }], then: [{ p, n }], byes, cm }
+// h = { lang, st, short, house, majority, sc, stSeats, s (facts of the state), file, now: [{ p, n }], then: [{ p, n }], byes, cm, empty, moved }
+
+/**
+ * The house as it is today, from the latest result of every seat: rows = [{ slug, year, bye, party }].
+ * Empty seats are left out, and an MLA who changed party counts in the new one.
+ */
+export function houseToday(rows, file) {
+  const n = new Map();
+  const empty = [];
+  let moved = 0;
+  for (const r of rows) {
+    const ch = changeOf(file, r.slug, r.year, r.bye);
+    if (ch.empty) {
+      empty.push(r.slug);
+      continue;
+    }
+    if (ch.moved) moved++;
+    const p = ch.moved ? ch.moved.to : r.party;
+    n.set(p, (n.get(p) || 0) + 1);
+  }
+  return { now: [...n].map(([p, k]) => ({ p, n: k })).sort((a, b) => b.n - a.n), empty, moved };
+}
+
+/** What the numbers of today include. */
+export function todayNote({ lang, genYear, byes, empty, moved }) {
+  const k = empty.length;
+  if (lang === 'hi') {
+    return [
+      byes ? `${genYear} का चुनाव और उसके बाद के ${byes} उपचुनाव।` : `${genYear} के चुनाव से।`,
+      k ? `${k} ${one(k, 'सीट खाली है', 'सीटें खाली हैं')}।` : '',
+      moved ? 'जो विधायक बाद में दूसरी पार्टी में गए, वे नई पार्टी में गिने गए हैं।' : '',
+    ].filter(Boolean).join(' ');
+  }
+  return [
+    byes ? `The ${genYear} election plus ${byes} ${one(byes, 'by-election', 'by-elections')} since.` : `From the ${genYear} election.`,
+    k ? `${k} ${one(k, 'seat is', 'seats are')} vacant.` : '',
+    moved ? 'MLAs who changed party later are counted in their new party.' : '',
+  ].filter(Boolean).join(' ');
+}
 
 const KAB = new Set(['uttar-pradesh', 'uttarakhand', 'punjab']); // where people type "kab hai"
 
@@ -60,7 +98,7 @@ export function electionQuestions(h) {
     return [
       { q: `${short} चुनाव 2027 कब है?`, a: electionLines(h)[0] },
       { q: `${st} में कितनी सीटें हैं और बहुमत के लिए कितनी चाहिए?`, a: `कुल ${house} सीटें हैं और बहुमत के लिए ${majority} चाहिए।${sc || stSeats ? ` ${[sc ? `${sc} सीटें अनुसूचित जाति` : '', stSeats ? `${stSeats} अनुसूचित जनजाति` : ''].filter(Boolean).join(' और ')} के लिए आरक्षित हैं।` : ''}` },
-      { q: 'आज विधानसभा में किसकी कितनी सीटें हैं?', a: `${top(now, 4)}।${byes ? ` इसमें ${genYear} के बाद के ${byes} उपचुनाव भी शामिल हैं।` : ''}${cm ? ` मुख्यमंत्री: ${cm.name} (${partyOf(cm.party)})।` : ''}` },
+      { q: 'आज विधानसभा में किसकी कितनी सीटें हैं?', a: `${top(now, 4)}। ${todayNote(h)}${cm ? ` मुख्यमंत्री: ${cm.name} (${partyOf(cm.party)})।` : ''}` },
       { q: `${genYear} का चुनाव किसने जीता था?`, a: `${partyOf(then[0].p)} ने ${house} में से ${then[0].n} सीटें जीती थीं। उसके बाद: ${top(then.slice(1), 3)}।` },
       { q: '2027 के लिए किन पार्टियों ने उम्मीदवार बताए हैं?', a: named ? `हमारे रिकॉर्ड में अब तक ${named} नाम हैं: ${parties.join(', ')}। सूची नीचे है, हर नाम ख़बर या पार्टी की सूची से लिया गया है।` : 'अभी किसी पार्टी की पक्की सूची हमारे रिकॉर्ड में नहीं है। सूची आते ही नाम यहाँ जुड़ेंगे।' },
       { q: `${short} की नई वोटर लिस्ट कब आएगी?`, a: `फ़ाइनल लिस्ट ${d(s.roll.final)} को ${done ? 'आई' : 'आएगी'}।`, list: true },
@@ -70,7 +108,7 @@ export function electionQuestions(h) {
   return [
     { q: `When is the ${short} election 2027?`, a: electionLines(h)[0] },
     { q: `How many seats does ${st} have, and how many make a majority?`, a: `${house} seats, and ${majority} make a majority.${sc || stSeats ? ` ${[sc ? `${sc} ${one(sc, 'seat is', 'seats are')} reserved for Scheduled Castes` : '', stSeats ? `${stSeats} ${sc ? '' : one(stSeats, 'seat is reserved ', 'seats are reserved ')}for Scheduled Tribes` : ''].filter(Boolean).join(' and ')}.` : ''}` },
-    { q: 'Who holds the seats today?', a: `${top(now, 4)}.${byes ? ` This includes ${byes} ${one(byes, 'by-election', 'by-elections')} since ${genYear}.` : ''}${cm ? ` The Chief Minister is ${cm.name} (${partyOf(cm.party)}).` : ''}` },
+    { q: 'Who holds the seats today?', a: `${top(now, 4)}. ${todayNote(h)}${cm ? ` The Chief Minister is ${cm.name} (${partyOf(cm.party)}).` : ''}` },
     { q: `Who won in ${genYear}?`, a: `${partyOf(then[0].p)} won ${then[0].n} of ${house} seats. Next came ${top(then.slice(1), 3)}.` },
     { q: 'Which parties have named candidates for 2027?', a: named ? `We have ${named} ${one(named, 'name', 'names')} so far, from ${parties.join(', ')}. The list is on this page. Each name comes from a party list or a news report.` : 'No party’s confirmed list is in our record yet. Names are added when a list is published.' },
     { q: `When does the new ${short} voter list come out?`, a: `The final list ${done ? 'came' : 'comes'} out on ${d(s.roll.final)}.`, list: true },

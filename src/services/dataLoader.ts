@@ -1,8 +1,8 @@
-import { applyPartyRules } from '../data/party';
+import { applyPartyRules, partyColour } from '../data/party';
 import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { IS_HINDI, loadHindiNames, localizeData, namesFileFor } from './hindiNames';
 import { resultsOfSeat } from '../lib/seats';
-import { seatPath, type Facts27 } from '../lib/words27';
+import { changeOf, seatPath, type Facts27, type SeatChange } from '../lib/words27';
 export interface MetaSnapshot {
   generatedAt: string;
   checkedLabel: string;
@@ -84,13 +84,19 @@ export interface RealMLA {
   isByElection?: boolean;
   seatSlug: string | null;
   status: string;
+  /** What happened since the result: the seat is vacant, or the MLA changed party ("party" is then the new one, "wonFor" the old one). */
+  change?: SeatChange;
+  wonFor?: string;
 }
 
 export interface MlasSnapshot {
   generatedAt: string;
   totalMlas: number;
   statesCovered: number;
+  /** Who sits in the Vidhan Sabhas today. */
   mlas: RealMLA[];
+  /** Winners whose seat is vacant today. */
+  vacant: RealMLA[];
 }
 
 export interface LocalSampleRecord {
@@ -288,7 +294,20 @@ async function fetchJson<T>(path: string, opts: { rawNames?: boolean } = {}): Pr
 
 export const loadMeta = () => fetchJson<MetaSnapshot>('/data/meta.json');
 export const loadSansad = () => fetchJson<SansadSnapshot>('/data/sansad.json');
-export const loadMlas = () => fetchJson<MlasSnapshot>('/data/mlas.json');
+export const loadMlas = () => asToday(fetchJson<ResultMlas>('/data/mlas.json'));
+
+/** The result files know who won. This adds what happened since (elections-2027.json, "mlas"): vacant seats and party changes. */
+type ResultMlas = Omit<MlasSnapshot, 'vacant'>;
+async function asToday(load: Promise<ResultMlas>): Promise<MlasSnapshot> {
+  const [data, facts] = await Promise.all([load, loadFacts27().catch(() => null)]);
+  const all = data.mlas.map((m) => {
+    const change = changeOf(facts, m.seatSlug, m.year, m.isByElection);
+    if (!change.empty && !change.moved && !change.quit) return m;
+    const to = change.moved?.to;
+    return { ...m, change, ...(to && { party: to, color: partyColour(to), wonFor: m.party }) };
+  });
+  return { ...data, mlas: all.filter((m) => !m.change?.empty), vacant: all.filter((m) => m.change?.empty) };
+}
 export const loadLocalHighlights = () => fetchJson<LocalHighlightsSnapshot>('/data/local_elections_highlights.json');
 export const loadSeatsIndex = () => fetchJson<SeatIndexEntry[]>('/data/seats_index.json');
 export const loadAssemblyLatest = () => fetchJson<AssemblyStateSummary[]>('/data/assembly_latest.json');
@@ -321,12 +340,14 @@ const STATE_SLUGS = Object.keys(STATE_NAMES_HI)
   .sort((a, b) => b.length - a.length);
 
 /** The MLAs of one state: a small file, not all 4,123. */
-export const loadStateMlas = (stateSlug: string) => fetchJson<MlasSnapshot>(`/data/mlas/${encodeURIComponent(stateSlug)}.json`);
+export const loadStateMlas = (stateSlug: string) => asToday(fetchJson<ResultMlas>(`/data/mlas/${encodeURIComponent(stateSlug)}.json`));
 
-/** The MLAs of the state in an MLA's address (mla-andhra-pradesh-101). */
+/** The MLAs of the state in an MLA's address (mla-andhra-pradesh-101), with the last winner of a vacant seat. */
 export async function loadMlasNear(id: string): Promise<RealMLA[]> {
   const state = STATE_SLUGS.find((s) => id.startsWith(`mla-${s}-`));
-  return state ? (await loadStateMlas(state)).mlas : [];
+  if (!state) return [];
+  const d = await loadStateMlas(state);
+  return [...d.mlas, ...d.vacant];
 }
 
 /** Short addresses that were shared early on: /seat/varanasi. */
@@ -351,7 +372,7 @@ export async function findSeatBySlug(rawSlug: string): Promise<RealSeatRecord | 
 
 export interface HomeSnapshot {
   verified: string;
-  totals: { seats: number; mps: number; vacant: number; lokSabhaSeats: number; mlas: number; sarpanch: number };
+  totals: { seats: number; mps: number; vacant: number; lokSabhaSeats: number; /** MLAs today */ mlas: number; /** assembly seats */ mlaSeats: number; sarpanch: number };
   vacantSeats: string[];
   parties: { code: string; n: number }[];
   /** The closest fights, with the person who came 2nd (never NOTA). */
@@ -375,7 +396,9 @@ export interface HomeSnapshot {
     /** Chief Minister: name, party code, sworn-in date, photo. null for the 5 UTs without an assembly. */
     cm: { n: string; p: string; since: string; img: string | null } | null;
     ls: number;
+    /** Assembly seats, and how many of them are vacant. */
     vs: number;
+    vac: number;
     yr: string | null;
     top: [string, number][];
     oth: number;

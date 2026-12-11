@@ -6,7 +6,7 @@ import { stateName } from '../data/stateNamesHi';
 import type { RealSeatRecord } from '../services/dataLoader';
 import type { Language } from './lang';
 import { isNota, rankCandidates, resultsOfSeat, toNum } from './seats';
-import { depositsLost, tidyPlace, voteOf, type Facts27, type SeatContext } from './words27';
+import { changeOf, depositsLost, tidyPlace, voteOf, type Facts27, type SeatContext } from './words27';
 
 /** Today in India, "2026-12-11". */
 export const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
@@ -65,6 +65,7 @@ export function seatContext(r: RealSeatRecord, seats: RealSeatRecord[], file: Fa
       lost: depositsLost(r.candidates.map((k) => ({ votes: k.votesNum, won: k.isWinner, nota: isNota(k) }))),
       ru: !unopposed && second && second.votesNum !== null ? { name: second.name, f: fem(second.sex), party: short(second.party), votes: second.votesNum } : null,
     },
+    change: changeOf(file, r.slug, r.year, r.isByElection),
     gen: r.isByElection && general !== r ? { year: general.year, name: gw.name, f: fem(gw.sex), party: short(gw.party) } : null,
   };
 }

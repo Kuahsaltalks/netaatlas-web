@@ -22,11 +22,11 @@ import { useApp } from '../context/AppContext';
 import { MISSING_MLA_SEATS, houseSize } from '../data/assemblies';
 import { partyColour, partyShort } from '../data/party';
 import { stateName, stateNameOf } from '../data/stateNamesHi';
-import { checkedDate, num, pageUrl, pct1, toNum } from '../lib/seats';
+import { checkedDate, num, pageUrl, pct1, seatTitle, toNum } from '../lib/seats';
 import { loadMlas, loadStateMlas, type MlasSnapshot, type RealMLA } from '../services/dataLoader';
 import { Field } from './SansadPage';
 import './inner.css';
-import { seatPath } from '../lib/words27';
+import { dateText, seatPath } from '../lib/words27';
 
 type Flag = 'women' | 'half' | 'close' | 'bye';
 
@@ -64,7 +64,7 @@ const T = {
     majK: 'Majority mark',
     own: (p: string) => `${p} has a majority on its own.`,
     noOwn: 'No party has a majority on its own.',
-    asWon: 'As won at the last election and by-elections. Later party switches are not shown.',
+    asWon: 'As won at the last election and by-elections, without the vacant seats. Later party changes are shown for UP, Punjab, Uttarakhand, Goa and Manipur, which vote in early 2027.',
     others: (n: number) => `Others (${n})`,
     seatsOf: (n: number, s: number) => `${num(n)} of ${num(s)} seats`,
     st: 'State',
@@ -96,6 +96,10 @@ const T = {
     missT: (n: number) => `Not in this list yet (${n})`,
     missS: 'Result not in our data yet',
     seatNo: (n: number) => `seat ${n}`,
+    wf: (p: string) => `won for ${p}`,
+    vac: 'Vacant',
+    vacT: (n: number) => `Vacant seats (${n})`,
+    vacS: (who: string, why: 'died' | 'resigned' | 'disqualified', on: string) => `${who} ${{ died: 'died', resigned: 'resigned', disqualified: 'was disqualified' }[why]} on ${on}`,
     src: (a: number, b: number) => `Election Commission of India: Vidhan Sabha results ${a === b ? a : `${a}–${b}`}, and by-elections`,
     lbl: { '': 'All MLAs', women: 'Women MLAs', half: 'MLAs who won over half the votes', close: 'MLAs who won by under 2% of votes', bye: 'MLAs who won a by-election' } as Record<string, string>,
     title: (n: number) => `All ${num(n)} MLAs: seat, party and how much they won by | Chunav Plus`,
@@ -136,7 +140,7 @@ const T = {
     majK: 'बहुमत की रेखा',
     own: (p: string) => `${p} के पास अकेले बहुमत है।`,
     noOwn: 'किसी एक पार्टी के पास अकेले बहुमत नहीं है।',
-    asWon: 'पिछले चुनाव और उपचुनावों में जीत के अनुसार। बाद में पार्टी बदलना इसमें नहीं है।',
+    asWon: 'पिछले चुनाव और उपचुनावों में जीत के अनुसार, खाली सीटें छोड़कर। बाद में पार्टी बदलना सिर्फ़ यूपी, पंजाब, उत्तराखंड, गोवा और मणिपुर में दिखाया है, जहाँ 2027 की शुरुआत में चुनाव हैं।',
     others: (n: number) => `अन्य (${n})`,
     seatsOf: (n: number, s: number) => `${num(s)} में से ${num(n)} सीटें`,
     st: 'राज्य',
@@ -167,6 +171,10 @@ const T = {
     missT: (n: number) => `अभी इस सूची में नहीं (${n})`,
     missS: 'नतीजा अभी हमारे डेटा में नहीं',
     seatNo: (n: number) => `सीट ${n}`,
+    vac: 'खाली',
+    vacT: (n: number) => `खाली सीटें (${n})`,
+    vacS: (who: string, why: 'died' | 'resigned' | 'disqualified', on: string) => `${on}: ${who} ${{ died: 'का निधन', resigned: 'का इस्तीफ़ा', disqualified: 'की सदस्यता रद्द' }[why]}`,
+    wf: (p: string) => `${p} से चुनाव जीता`,
     src: (a: number, b: number) => `भारत निर्वाचन आयोग: विधानसभा नतीजे ${a === b ? a : `${a}–${b}`} और उपचुनाव`,
     lbl: { '': 'सभी विधायक', women: 'महिला विधायक', half: 'आधे से ज़्यादा वोट पाकर जीते विधायक', close: '2% से कम वोट से जीते विधायक', bye: 'उपचुनाव में जीते विधायक' } as Record<string, string>,
     title: (n: number) => `सभी ${num(n)} विधायक: सीट, पार्टी और जीत का अंतर | Chunav Plus`,
@@ -280,7 +288,8 @@ export const VidhayakPage: React.FC = () => {
   const go = useGo(rows.length ? `${state}|${party}` : null);
   const stName = stateNameOf(state || inPath, lang);
   const own = useMemo(() => rows.filter((m) => m.stateSlug === state).sort(bySeat), [rows, state]);
-  const size = state ? houseSize(state, own.length) : 0;
+  const vacant = useMemo(() => (data?.vacant || []).filter((m) => !state || m.stateSlug === state).sort((a, b) => a.state.localeCompare(b.state) || a.constituencyNo - b.constituencyNo), [data, state]);
+  const size = state ? houseSize(state, own.length + vacant.length) : 0;
   const year = data?.generatedAt.match(/\d{4}/)?.[0] || '';
   usePageTitle(state ? t.titleS(stName, year, own.length, size) : all ? t.title(rows.length) : null);
 
@@ -475,6 +484,7 @@ export const VidhayakPage: React.FC = () => {
                       </span>
                     )}
                     <span className="f">{m.isByElection ? t.bye(m.year) : t.el(m.year)}</span>
+                    {m.wonFor && <span className="f">{t.wf(partyShort(m.wonFor, lang))}</span>}
                   </>
                 }
               >
@@ -542,6 +552,28 @@ export const VidhayakPage: React.FC = () => {
           </section>
         )}
 
+        {vacant.length > 0 && (
+          <section className="sec">
+            <h2>{t.vacT(vacant.length)}</h2>
+            <ul className="vac">
+              {vacant.map((m) => (
+                <li key={m.id}>
+                  <Link to={m.seatSlug ? seatPath(m.seatSlug) : `/state/${m.stateSlug}`}>
+                    <IconArmchair size={26} aria-hidden="true" />
+                    <span>
+                      <b>
+                        {seatTitle(m.seat)}
+                        {!state && ` · ${m.state}`}
+                      </b>
+                      <small>{t.vacS(m.name, m.change!.empty!.why, dateText(m.change!.empty!.on, lang))}</small>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* One page per state: everybody in one table, the other lists, and what else there is about the state */}
         <section className="sec gde">
           {state && (
@@ -550,6 +582,7 @@ export const VidhayakPage: React.FC = () => {
               heads={t.heads}
               lines={[
                 ...own.map((m) => ({ no: m.constituencyNo, seat: seatOf(m), seatTo: m.seatSlug ? seatPath(m.seatSlug) : undefined, name: m.name, to: `/neta/${m.id}`, party: partyShort(m.party, lang), won: m.uo ? t.uo : m.mg !== null ? num(m.mg) : '—' })),
+                ...vacant.map((m) => ({ no: m.constituencyNo, seat: m.seat, seatTo: m.seatSlug ? seatPath(m.seatSlug) : undefined, name: t.vac, won: '—' })),
                 ...missing.map((x) => ({ no: x.no, seat: lang === 'hi' ? x.seatHi : x.seat, name: t.missS, won: '—' })),
               ].sort((a, b) => a.no - b.no)}
             />

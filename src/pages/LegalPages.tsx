@@ -322,6 +322,19 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
       ],
       blocks: [
         {
+          h: '11 December 2026 — vacant seats shown with a sitting MLA',
+          p: [
+            '32 assembly seats have no MLA today: the MLA died, resigned or was disqualified, and no by-election has been held. They are 8 in Uttar Pradesh, 6 in Tamil Nadu, 5 in Punjab, 3 in Manipur, 2 in Goa and 1 each in eight other states. We still showed the last winner as “Sitting MLA”. These pages now say that the seat is vacant, since when and why, and the party totals leave these seats out.',
+            'For the five states that vote in early 2027 we now also show when an MLA has changed party since winning, for example the eight Congress MLAs of Goa who joined the BJP in September 2022.',
+          ],
+        },
+        {
+          h: '11 December 2026 — by-elections of Assam on the wrong seats',
+          p: [
+            'Assam got a new seat map in 2023, and the old seat numbers now belong to other places. We matched results by seat number, so six by-elections of the old map were listed under “Other results for this seat” on the pages of other seats: Dholai on Mankachar, Sidli on Rangia, Bongaigaon on Kamalpur, Bihali on Dhakuakhana, Samaguri on Dibrugarh (all 2024) and Majuli on Teok (2022). The votes themselves were right. We now match results by the name of the seat, and these six by-elections have their own pages.',
+          ],
+        },
+        {
           h: '10 December 2026 — court cases shown for the wrong MP',
           p: [
             'Three MPs who won by-elections (Priyanka Gandhi Vadra in Wayanad, Chavan Ravindra Vasantrao in Nanded and Devasish Sharma in Nagaon) were shown with the age and declared court cases of the MP who held the seat before them. On the Wayanad MP’s page this meant 18 cases and a conviction that belong to the earlier MP’s affidavit, not to Priyanka Gandhi Vadra. We have removed them. Until we have these three MPs’ own affidavits, their pages say that the information is not in our data.',
@@ -379,6 +392,19 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
         'कुछ गलत दिखा? पेज का लिंक और सरकारी दस्तावेज़ ' + mail + ' पर भेजें।',
       ],
       blocks: [
+        {
+          h: '11 दिसंबर 2026 — खाली सीटों पर मौजूदा विधायक दिख रहे थे',
+          p: [
+            'आज 32 विधानसभा सीटों पर कोई विधायक नहीं है: विधायक का निधन हुआ, उन्होंने इस्तीफ़ा दिया या उनकी सदस्यता रद्द हुई, और उपचुनाव नहीं हुआ। इनमें 8 उत्तर प्रदेश, 6 तमिलनाडु, 5 पंजाब, 3 मणिपुर, 2 गोवा और 1-1 सीट आठ दूसरे राज्यों में हैं। हम पिछले विजेता को ही “मौजूदा विधायक” दिखा रहे थे। अब इन पेजों पर लिखा है कि सीट खाली है, कब से और क्यों, और पार्टियों की गिनती में ये सीटें नहीं हैं।',
+            'जिन पाँच राज्यों में 2027 की शुरुआत में चुनाव हैं, वहाँ अब यह भी दिखता है कि जीतने के बाद किस विधायक ने पार्टी बदली, जैसे गोवा के आठ कांग्रेस विधायक जो सितंबर 2022 में भाजपा में गए।',
+          ],
+        },
+        {
+          h: '11 दिसंबर 2026 — असम के उपचुनाव गलत सीटों पर',
+          p: [
+            'असम में 2023 में सीटों का नया नक्शा बना और पुराने सीट नंबर अब दूसरी जगहों के हैं। हम नतीजों को सीट नंबर से जोड़ते थे, इसलिए पुराने नक्शे के छह उपचुनाव दूसरी सीटों के पेज पर “इस सीट के दूसरे नतीजे” में दिख रहे थे: ढोलाई का मानकाचर पर, सिडली का रंगिया पर, बोंगाईगांव का कमालपुर पर, बिहाली का ढकुआखाना पर, सामागुड़ी का डिब्रुगढ़ पर (सभी 2024) और माजुली का तेओक पर (2022)। वोटों के आंकड़े सही थे। अब हम नतीजों को सीट के नाम से जोड़ते हैं, और इन छह उपचुनावों के अपने पेज हैं।',
+          ],
+        },
         {
           h: '10 दिसंबर 2026 — कोर्ट केस गलत सांसद के नाम पर',
           p: [

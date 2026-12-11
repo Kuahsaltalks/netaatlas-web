@@ -34,7 +34,8 @@ const FULL_NAMES: Record<string, string> = (fullNamesFile as { names: Record<str
 
 const NAMES_HI: Record<string, string> = (namesHiFile as { names: Record<string, string> }).names;
 
-const UNREADABLE = new Set(['YGATLSIP', 'APNDLK']);
+// NONE = an MLA without a party, VAC = a seat without an MLA (both only in our own counts).
+const UNREADABLE = new Set(['YGATLSIP', 'APNDLK', 'NONE', 'VAC', 'ADWPD']);
 
 const GREY = '#64748B';
 

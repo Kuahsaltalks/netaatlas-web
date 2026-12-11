@@ -79,6 +79,45 @@ const phaseOf = (phases, no) => {
   return i < 0 ? null : { date: phases[i].date, phase: i + 1, phases: phases.length };
 };
 
+/** What happened in a seat since the result we show: { empty, moved, quit }, each with its date, or null. Facts: "mlas" in elections-2027.json. */
+export function changeOf(file, slug, year, bye) {
+  const key = slug ? seatPath(slug).slice(6) : ''; // goa/ponda
+  const pick = (kind) => {
+    const x = file?.mlas?.[kind]?.[key];
+    const since = x ? Number(x.on.slice(0, 4)) : 0;
+    return x && !(Number(year) > since || (bye && Number(year) === since)) ? x : null; // a newer result ends it
+  };
+  return { empty: pick('empty'), moved: pick('moved'), quit: pick('quit') };
+}
+
+const LEFT = {
+  en: { died: (n) => `${n} died`, resigned: (n) => `${n} resigned`, disqualified: (n) => `${n} was disqualified` },
+  hi: { died: (n) => `${n} के निधन`, resigned: (n) => `${n} के इस्तीफ़े`, disqualified: (n) => `${n} की सदस्यता रद्द होने` },
+};
+/** "INC, now BJP": the party of the result, and the one of today when it changed. */
+export function partyTrail(party, moved, lang, partyOf) {
+  if (!moved) return party;
+  if (moved.to === 'NONE') return lang === 'hi' ? `${party}, अब बिना पार्टी` : `${party}, now without a party`;
+  return lang === 'hi' ? `${party}, अब ${partyOf(moved.to)}` : `${party}, now ${partyOf(moved.to)}`;
+}
+
+/** One sentence about an empty seat. */
+export const emptyLine = (name, e, lang) =>
+  lang === 'hi' ? `${dateText(e.on, lang)} को ${LEFT.hi[e.why](name)} के बाद से यह सीट खाली है।` : `This seat has been vacant since ${dateText(e.on, lang)}, when ${LEFT.en[e.why](name)}.`;
+
+/** Sentences about what changed since the result. soon: the state votes in 2027. */
+export function changeLines({ lang, name, f, change, soon }, partyOf) {
+  const d = (iso) => dateText(iso, lang);
+  const hi = lang === 'hi';
+  const { empty: e, moved: m, quit: q } = change;
+  const out = [];
+  if (e) out.push(emptyLine(name, e, lang), soon ? (hi ? 'नया विधायक 2027 के चुनाव में चुना जाएगा।' : 'The 2027 election will fill it.') : hi ? 'यहाँ उपचुनाव होना बाकी है।' : 'It waits for a by-election.');
+  if (m && m.to === 'NONE') out.push(hi ? `${d(m.on)} से ${name} विधानसभा में किसी पार्टी में नहीं हैं।` : `Since ${d(m.on)}, ${name} has had no party in the House.`);
+  else if (m) out.push(hi ? `${name} ${d(m.on)} को ${partyOf(m.to)} में शामिल ${f ? 'हुईं' : 'हुए'}।` : `${name} joined the ${partyOf(m.to)} on ${d(m.on)}.`);
+  if (q) out.push(hi ? `${name} ने ${d(q.on)} को विधायक पद से इस्तीफ़ा सौंपा। इस्तीफ़ा मंज़ूर होने की ख़बर हमें अभी नहीं मिली है।` : `${name} handed in a resignation as MLA on ${d(q.on)}. We have not seen a report that it was accepted.`);
+  return out;
+}
+
 /** Everything the facts file knows about one seat. Null when the state does not vote in 2027. */
 export function voteOf(file, stateSlug, no, lang) {
   const s = file?.states?.[stateSlug];
@@ -116,6 +155,7 @@ export function namedIn(file, stateSlug, lang) {
 // c = { lang, today, place, placeEn, st, house, type, no, vote, termEnds, res, gen }
 //   res = { year, bye, unopposed, name, f, party, partyFull, votes, margin, share, cast, voters, turnout, avg, people, lost, ru }
 //   ru = { name, f, party, votes } · gen = the general election before a by-election: { year, name, f, party }
+//   change = changeOf(...): the seat is empty, or the MLA changed party, since that result
 
 const ONLY = {
   en: { SC: 'only Scheduled Caste candidates can stand', ST: 'only Scheduled Tribe candidates can stand', BL: 'only Bhutia and Lepcha candidates can stand' },
@@ -159,8 +199,9 @@ export function nextLines(c, partyOf) {
 }
 
 /** A few plain sentences about the seat and its last result. */
-export function plainLines(c) {
+export function plainLines(c, partyOf) {
   const { lang, place, st, no, house, type, res: r, gen, vote } = c;
+  const gone = c.change.empty;
   const only = ONLY[lang][type];
   const dist = vote?.district;
   const s = [];
@@ -168,9 +209,9 @@ export function plainLines(c) {
     s.push(`${place}, ${st} विधानसभा की ${house} सीटों में सीट नंबर ${no} है${dist ? ` और ${dist} ज़िले में आती है` : ''}।`);
     s.push(only ? `यह सीट आरक्षित है: यहाँ से ${only}।` : 'यह सामान्य सीट है: यहाँ से कोई भी चुनाव लड़ सकता है।');
     const when = r.bye ? `${r.year} के उपचुनाव में` : `${r.year} में`;
-    if (r.unopposed) s.push(`${r.name} (${r.party}) यहाँ ${r.f ? 'की विधायक हैं और' : 'के विधायक हैं और'} ${when} निर्विरोध ${r.f ? 'चुनी गईं' : 'चुने गए'}, इसलिए वोटिंग नहीं हुई।`);
+    if (r.unopposed) s.push(`${r.name} (${r.party}) ${gone ? 'यहाँ' : r.f ? 'यहाँ की विधायक हैं और' : 'यहाँ के विधायक हैं और'} ${when} निर्विरोध ${r.f ? 'चुनी गईं' : 'चुने गए'}, इसलिए वोटिंग नहीं हुई।`);
     else {
-      s.push(`${r.name} (${r.party}) यहाँ ${r.f ? 'की' : 'के'} विधायक हैं। ${when} उन्हें ${num(r.votes)} वोट मिले।`);
+      s.push(gone ? `${when} यहाँ ${r.name} (${r.party}) ${num(r.votes)} वोट पाकर ${r.f ? 'जीती थीं' : 'जीते थे'}।` : `${r.name} (${r.party}) यहाँ ${r.f ? 'की' : 'के'} विधायक हैं। ${when} उन्हें ${num(r.votes)} वोट मिले।`);
       if (r.ru) s.push(`${r.ru.name} (${r.ru.party}) ${num(r.ru.votes)} वोट के साथ दूसरे नंबर पर ${r.ru.f ? 'रहीं' : 'रहे'}।`);
       if (r.share != null) s.push(`जीत का फ़र्क हर 100 वोट में ${p1(r.share)} वोट का था।`);
       if (r.people) s.push(`कुल ${r.people} उम्मीदवार थे।${r.lost ? ` इनमें से ${r.lost} की ज़मानत ज़ब्त हुई, क्योंकि उन्हें वैध वोटों के छठे हिस्से से ज़्यादा नहीं मिले।` : ''}`);
@@ -181,9 +222,9 @@ export function plainLines(c) {
     s.push(`${place} is seat number ${no} of ${house} in the ${st} Vidhan Sabha${dist ? `, in ${dist} district` : ''}.`);
     s.push(only ? `It is a reserved seat: ${only} here.` : 'It is an open seat: anyone can stand here.');
     const when = r.bye ? `in the ${r.year} by-election` : `in ${r.year}`;
-    if (r.unopposed) s.push(`${r.name} (${r.party}) is the MLA, elected unopposed ${when}. No one else stood, so there was no voting.`);
+    if (r.unopposed) s.push(`${r.name} (${r.party}) ${gone ? 'was' : 'is the MLA,'} elected unopposed ${when}. No one else stood, so there was no voting.`);
     else {
-      s.push(`${r.name} (${r.party}) is the MLA, elected ${when} with ${num(r.votes)} votes.`);
+      s.push(gone ? `${r.name} (${r.party}) won here ${when} with ${num(r.votes)} votes.` : `${r.name} (${r.party}) is the MLA, elected ${when} with ${num(r.votes)} votes.`);
       if (r.ru) s.push(`${r.ru.name} (${r.ru.party}) came second with ${num(r.ru.votes)}.`);
       if (r.share != null) s.push(`The gap was ${p1(r.share)} of every 100 votes cast.`);
       if (r.people) s.push(`${r.people} ${one(r.people, 'person', 'people')} stood.${r.lost ? ` ${r.lost} of them lost the deposit, because they got no more than one sixth of the valid votes.` : ''}`);
@@ -191,7 +232,7 @@ export function plainLines(c) {
     }
     if (r.bye && gen) s.push(`In the ${gen.year} general election, ${gen.name} (${gen.party}) had won here.`);
   }
-  return s;
+  return [...s, ...changeLines({ lang, name: r.name, f: r.f, change: c.change, soon: Boolean(vote) }, partyOf)];
 }
 
 /** Five questions people ask about a seat. `list: true` marks the one that links to the voter list page. */
@@ -201,10 +242,21 @@ export function seatQuestions(c, partyOf) {
   const hi = lang === 'hi';
   const full = r.partyFull && r.partyFull !== r.party ? (hi ? r.partyFull : `${r.partyFull}, ${r.party}`) : r.party;
   const qa = [];
-  qa.push(
+  const { empty: gone, moved } = c.change;
+  const since = changeLines({ lang, name: r.name, f: r.f, change: c.change, soon: Boolean(v) }, partyOf).join(' ');
+  const polls = hi ? `${r.year} के ${r.bye ? 'उपचुनाव' : 'चुनाव'} में` : `the ${r.year} ${r.bye ? 'by-election' : 'election'}`;
+  const by = hi ? `${num(r.margin)} वोट से` : `by ${num(r.margin)} ${one(r.margin, 'vote', 'votes')}`;
+  if (gone || moved) {
+    const won = r.unopposed ? (hi ? `${polls} निर्विरोध ${r.f ? 'चुनी गई थीं' : 'चुने गए थे'}` : `was elected unopposed in ${r.year}`) : hi ? `${polls} ${by} ${r.f ? 'जीती थीं' : 'जीते थे'}` : `won ${polls} ${by}`;
+    qa.push(
+      hi
+        ? { q: `${place} के विधायक कौन हैं?`, a: gone ? `अभी कोई नहीं। ${since} ${r.name} (${full}) ${won}।` : `${r.name}, जो ${full} से ${won}। ${since}` }
+        : { q: `Who is the MLA of ${place}?`, a: gone ? `Nobody today. ${since} ${r.name} (${full}) ${won}.` : `${r.name}, who ${won} for the ${r.partyFull}. ${since}` }
+    );
+  } else qa.push(
     hi
-      ? { q: `${place} के विधायक कौन हैं?`, a: `${r.name} (${full})। ${r.unopposed ? `${r.year} में निर्विरोध ${r.f ? 'चुनी गईं' : 'चुने गए'}` : `${r.year} के ${r.bye ? 'उपचुनाव' : 'चुनाव'} में ${num(r.margin)} वोट से ${r.f ? 'जीतीं' : 'जीते'}`}।` }
-      : { q: `Who is the MLA of ${place}?`, a: `${r.name} (${full}). ${r.unopposed ? `Elected unopposed in ${r.year}.` : `Won the ${r.year} ${r.bye ? 'by-election' : 'election'} by ${num(r.margin)} ${one(r.margin, 'vote', 'votes')}.`}` }
+      ? { q: `${place} के विधायक कौन हैं?`, a: `${r.name} (${full})। ${r.unopposed ? `${r.year} में निर्विरोध ${r.f ? 'चुनी गईं' : 'चुने गए'}` : `${r.year} के ${r.bye ? 'उपचुनाव' : 'चुनाव'} में ${num(r.margin)} वोट से ${r.f ? 'जीतीं' : 'जीते'}`}।${since ? ` ${since}` : ''}` }
+      : { q: `Who is the MLA of ${place}?`, a: `${r.name} (${full}). ${r.unopposed ? `Elected unopposed in ${r.year}.` : `Won the ${r.year} ${r.bye ? 'by-election' : 'election'} by ${num(r.margin)} ${one(r.margin, 'vote', 'votes')}.`}${since ? ` ${since}` : ''}` }
   );
   if (v) {
     const last = v.last ? (hi ? ` पिछली बार यहाँ ${d(v.last.date)} को वोट पड़े थे${phaseHi(v.last)}।` : ` Last time this seat voted on ${d(v.last.date)}${phaseEn(v.last)}.`) : '';
@@ -253,33 +305,38 @@ export function seatQuestions(c, partyOf) {
 const TWINS = new Set(['Jalalabad', 'Patti', 'Rudrapur']);
 
 /** Title, description and headline of a seat page. */
-export function seatHead(c) {
+export function seatHead(c, partyOf) {
   const { lang, place, placeEn, st, res: r, vote: v, genYear } = c;
   const hi = lang === 'hi';
   const won = r.unopposed ? (hi ? `${r.year} में निर्विरोध` : `unopposed in ${r.year}`) : hi ? `${r.year} में ${num(r.margin)} वोट से जीत` : `won by ${num(r.margin)} ${one(r.margin, 'vote', 'votes')} in ${r.year}`;
   const which = TWINS.has(placeEn) ? (hi ? `, ${st}` : ` (${st})`) : '';
+  const { empty: gone, moved } = c.change;
+  const now = partyTrail(r.party, moved, lang, partyOf);
+  const mla = gone
+    ? hi ? `सीट अभी खाली है। पिछला नतीजा: ${r.name} (${r.party}), ${won}।` : `The seat is vacant today. Last result: ${r.name} (${r.party}), ${won}.`
+    : hi ? `${v ? 'मौजूदा विधायक: ' : 'विधायक '}${r.name} (${now}), ${won}।` : `${v ? 'MLA today: ' : 'MLA '}${r.name} (${now}), ${won}.`;
   if (v) {
     return hi
       ? {
           title: `${place} विधानसभा 2027${which} (${placeEn} Vidhan Sabha): विधायक, उम्मीदवार, ${genYear} का नतीजा`,
-          desc: `${place} (${st}) में 2027 में वोट पड़ेंगे। मौजूदा विधायक: ${r.name} (${r.party}), ${won}। सभी उम्मीदवार, मतदान और वोटर लिस्ट।`,
+          desc: `${place} (${st}) में 2027 में वोट पड़ेंगे। ${mla} सभी उम्मीदवार, मतदान और वोटर लिस्ट।`,
           h1: `${place} विधानसभा`,
         }
       : {
           title: `${place} Vidhan Sabha 2027${which}: MLA, Candidates, ${genYear} Result`,
-          desc: `${place} (${st}) votes in 2027. MLA today: ${r.name} (${r.party}), ${won}. All candidates, turnout and voter list help.`,
+          desc: `${place} (${st}) votes in 2027. ${mla} All candidates, turnout and voter list help.`,
           h1: `${place} Vidhan Sabha`,
         };
   }
   return hi
     ? {
-        title: `${place} विधानसभा, ${st} (${placeEn}): विधायक ${r.name} (${r.party}), ${r.year} ${r.bye ? 'उपचुनाव' : 'का नतीजा'}`,
-        desc: `${place}, ${st}: विधायक ${r.name} (${r.party}), ${won}। हर उम्मीदवार के वोट, मतदान और सरकारी स्रोत।`,
+        title: `${place} विधानसभा, ${st} (${placeEn}): ${gone ? 'सीट खाली' : `विधायक ${r.name} (${r.party})`}, ${r.year} ${r.bye ? 'उपचुनाव' : 'का नतीजा'}`,
+        desc: `${place}, ${st}: ${mla} हर उम्मीदवार के वोट, मतदान और सरकारी स्रोत।`,
         h1: `${place} विधानसभा`,
       }
     : {
-        title: `${place} Vidhan Sabha, ${st}: MLA ${r.name} (${r.party}), ${r.year} ${r.bye ? 'By-election' : 'Result'}`,
-        desc: `${place}, ${st}: MLA ${r.name} (${r.party}), ${won}. Every candidate’s votes, the turnout and the official source.`,
+        title: `${place} Vidhan Sabha, ${st}: ${gone ? 'Seat Vacant' : `MLA ${r.name} (${r.party})`}, ${r.year} ${r.bye ? 'By-election' : 'Result'}`,
+        desc: `${place}, ${st}: ${mla} Every candidate’s votes, the turnout and the official source.`,
         h1: `${place} Vidhan Sabha`,
       };
 }
