@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { loadMlasNear, loadSansad, RealMLA, RealMP, safeHttpUrl } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { usePageTitle } from '../components/InnerParts';
+import { netaTitle } from '../lib/titles';
 import { localPath } from '../lib/lang';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
@@ -293,6 +295,13 @@ export const NetaProfilePage: React.FC = () => {
       alive = false;
     };
   }, [fetchProfile]);
+
+  const m = mp || mla;
+  usePageTitle(
+    m && !loading
+      ? netaTitle({ lang, who: m.name, party: partyShort(m.party, lang), role: mp ? 'MP' : 'MLA', seat: m.seat, margin: m.margin, f: /^(F|Female|महिला)$/.test(m.gender), gone: Boolean(mla?.change?.empty) })
+      : null
+  );
 
   if (loading) {
     return (

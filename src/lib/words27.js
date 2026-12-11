@@ -1,6 +1,7 @@
 // Addresses and sentences used twice: by the app (what people see) and by scripts/make-pages.mjs (the page files that
 // Google, Bing and AI read). One source, so both always say the same. Plain JavaScript on purpose: the page maker runs it too.
 // Types: words27.d.ts. Facts about the 2027 elections: public/data/elections-2027.json; who sits today: who_sits_today.json.
+import { resultTitle, seat2027Title } from './titles.js';
 
 /* ---------------- one permanent address for every assembly seat ---------------- */
 
@@ -341,24 +342,25 @@ export function seatHead(c, partyOf) {
   if (v) {
     return hi
       ? {
-          title: `${place} विधानसभा 2027${which} (${placeEn} Vidhan Sabha): विधायक, उम्मीदवार, ${genYear} का नतीजा`,
+          title: seat2027Title({ lang, place, placeEn, which, year: genYear }),
           desc: `${place} (${st}) में 2027 में वोट पड़ेंगे। ${mla} सभी उम्मीदवार, मतदान और वोटर लिस्ट।`,
           h1: `${place} विधानसभा`,
         }
       : {
-          title: `${place} Vidhan Sabha 2027${which}: MLA, Candidates, ${genYear} Result`,
+          title: seat2027Title({ lang, place, placeEn, which, year: genYear }),
           desc: `${place} (${st}) votes in 2027. ${mla} All candidates, turnout and voter list help.`,
           h1: `${place} Vidhan Sabha`,
         };
   }
+  const title = resultTitle({ lang, place, house: 'AS', year: r.year, bye: r.bye, who: r.name, f: r.f, party: r.party, margin: r.margin, unopposed: r.unopposed });
   return hi
     ? {
-        title: `${place} विधानसभा, ${st} (${placeEn}): ${gone ? 'सीट खाली' : `विधायक ${r.name} (${r.party})`}, ${r.year} ${r.bye ? 'उपचुनाव' : 'का नतीजा'}`,
+        title,
         desc: `${place}, ${st}: ${mla} हर उम्मीदवार के वोट, मतदान और सरकारी स्रोत।`,
         h1: `${place} विधानसभा`,
       }
     : {
-        title: `${place} Vidhan Sabha, ${st}: ${gone ? 'Seat Vacant' : `MLA ${r.name} (${r.party})`}, ${r.year} ${r.bye ? 'By-election' : 'Result'}`,
+        title,
         desc: `${place}, ${st}: ${mla} Every candidate’s votes, the turnout and the official source.`,
         h1: `${place} Vidhan Sabha`,
       };

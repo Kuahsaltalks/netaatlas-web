@@ -14,6 +14,7 @@ import path from "node:path";
 import { ASSEMBLY_STATES, OLD_MAP, SPELLING, VOTING_2027, changeLines, changeOf, dateText, depositsLost, emptyLine, namedIn, nextLines, numbersIn, partyTrail, plainLines, seatHead, seatPath, seatQuestions, tidyPlace, voteOf } from "../src/lib/words27.js";
 import { ROLL_LINKS, electionHead, electionLines, electionQuestions, electionTable, houseToday, phaseDistricts, rollHead, rollIndexHead, rollSections, todayNote } from "../src/lib/pages27.js";
 import { BOX, bold, changeCounts, changeSentence, changesOf, checkedNote, seatBanner, seatWord, srcLabel } from "../src/lib/whosits.js";
+import { MAX_TITLE, mlaListTitle, mpListTitle, netaTitle, pageTitle, panchayatTitle, resultTitle, stateTitle, villageTitle } from "../src/lib/titles.js";
 import { aboutDocs } from "../src/data/aboutDocs.js";
 
 const DIST = process.env.DIST_DIR || "dist";
@@ -55,8 +56,6 @@ const cut = (s, max) => {
   if (s.length <= max) return s;
   return s.slice(0, max - 1).replace(/[\s,;:·|-]+[^\s]*$/, "").trimEnd() + "…";
 };
-// first candidate that fits wins; otherwise the last one is cut to fit
-const fit = (max, ...c) => c.find((x) => x && x.length <= max) || cut(c[c.length - 1], max);
 
 // ---------- two languages, one page list (handoff Part E) ----------
 // Hindi names: data/names_hi.json (kept in the repo). A missing name falls back to the English one.
@@ -114,6 +113,7 @@ const votesOf = (m) => {
   const d = String(m || "").match(/[\d,]+/);
   return d ? tr(`${d[0]} ${d[0] === "1" ? "vote" : "votes"}`, `${d[0]} वोट`) : null;
 };
+const numberOf = (m) => (/\d/.test(String(m || "")) ? Number(String(m).match(/\d[\d,]*/)[0].replace(/,/g, "")) : null);
 const isFemale = (g) => /^f/i.test(String(g || ""));
 // "won by 24,396 votes" / "24,396 वोट से जीते"; unopposed winners are never "won by 0 votes" (data rule 4)
 const wonBy = (m, g) => {
@@ -128,11 +128,11 @@ const stateBySlug = Object.fromEntries(states.map((s) => [s.stateSlug, s]));
 
 // ---------- one page = head tags + readable body ----------
 const pages = [];
-// longTitle: the inner pages of phase 2 have agreed titles that may be longer than 60 characters (the important words come first).
-function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, longTitle = false, checkedOn, about, changed }) {
+// Titles come from src/lib/titles.js: 60 characters or fewer, the same in the app.
+function page({ url, title, desc, h1, body, crumbs = [], noindex = false, canonical, checkedOn, about, changed }) {
   // changed: the day the page itself last got new facts, when that is later than the last data refresh
   const mod = (checkedOn ? new Date(`${checkedOn} UTC`).toISOString() : UPDATED).slice(0, 10);
-  pages.push({ lang: LANG, about, lastmod: changed && changed > mod ? changed : mod, checked: checkedOn ? tr(`Verified ${checkedOn}`, `जाँचा गया: ${checkedOn.replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m)}`) : checked(), url, longTitle, title: flat(longTitle ? title : fit(60, title)), desc: cut(flat(desc), 155), h1: flat(h1), body: flat(body), crumbs, noindex, canonical });
+  pages.push({ lang: LANG, about, lastmod: changed && changed > mod ? changed : mod, checked: checkedOn ? tr(`Verified ${checkedOn}`, `जाँचा गया: ${checkedOn.replace(/\b[A-Z][a-z]{2}\b/g, (m) => MONTHS[m] || m)}`) : checked(), url, title: flat(title), desc: cut(flat(desc), 155), h1: flat(h1), body: flat(body), crumbs, noindex, canonical });
 }
 
 function headTags(p) {
@@ -456,7 +456,6 @@ function seatPage(rs) {
   return {
     url,
     title: h.title,
-    longTitle: true,
     desc: h.desc,
     h1: h.h1,
     changed: F27.checked,
@@ -515,7 +514,6 @@ function electionPage(st) {
   return {
     url: `/elections/${st}-2027`,
     title: h.title,
-    longTitle: true,
     desc: h.desc,
     h1: h.h1,
     changed: F27.checked,
@@ -549,7 +547,6 @@ function rollPage(st) {
   return {
     url: `/voter-list/${st}`,
     title: h.title,
-    longTitle: true,
     desc: h.desc,
     h1: h.h1,
     changed: F27.checked,
@@ -573,7 +570,6 @@ function rollIndexPage() {
   return {
     url: "/voter-list",
     title: h.title,
-    longTitle: true,
     desc: h.desc,
     h1: h.h1,
     changed: F27.checked,
@@ -598,7 +594,7 @@ function build(lang) {
 
   page({
     url: "/",
-    title: tr(`${BRAND} — who is your Sarpanch, MLA and MP?`, "चुनाव प्लस — आपका सरपंच, विधायक और सांसद कौन है?"),
+    title: pageTitle("home", lang),
     desc: tr(
       `Who won your seat? ${n(T.mps)} MPs, ${n(T.mlas)} MLAs and ${n(T.sarpanch)} sarpanch results with winner, party, margin and the official ECI or SEC source.`,
       `आपकी सीट से कौन जीता? ${n(T.mps)} सांसद, ${n(T.mlas)} विधायक और ${n(T.sarpanch)} सरपंच नतीजे — विजेता, दल, जीत का अंतर और सरकारी स्रोत।`
@@ -627,25 +623,25 @@ function build(lang) {
     .map((c) => `<li>${esc(c.n)}, ${esc(stateNm(c.slug, c.place))}: ${esc(c.by)}, ${esc(c.lic)} · <a href="${esc(c.src)}" rel="noopener">Commons</a></li>`)
     .join("")}</ul>`;
   const simple = [
-    ["/sansad", tr(`All ${T.mps} Lok Sabha MPs: seat, party, age and declared cases | ${BRAND}`, `लोकसभा के सभी ${T.mps} सांसद: सीट, पार्टी, उम्र और बताए गए केस | ${BRAND}`), tr(`All ${T.mps} sitting Lok Sabha MPs: seat, state, party, age, terms, education, winning margin and court cases as declared by the MP.`, `लोकसभा के सभी ${T.mps} मौजूदा सांसद: सीट, राज्य, दल, उम्र, पढ़ाई, जीत का अंतर और सांसद के अपने हलफ़नामे में बताए केस।`), tr("Lok Sabha MPs", "लोकसभा सांसद"), mpStates + changesHtml("LS", "") + mpList],
-    ["/vidhayak", tr(`All ${n(T.mlas)} MLAs: seat, party and how much they won by | ${BRAND}`, `सभी ${n(T.mlas)} विधायक: सीट, पार्टी और जीत का अंतर | ${BRAND}`), tr(`All ${n(T.mlas)} MLAs of ${T.assemblies} Vidhan Sabhas: seat, party, votes, vote share and winning margin. See who holds each assembly and the closest wins.`, `${T.assemblies} विधानसभाओं के सभी ${n(T.mlas)} विधायक: सीट, दल, वोट, वोट हिस्सा और जीत का अंतर। किस विधानसभा में किसका बहुमत है और सबसे करीबी जीत।`), tr("MLAs", "विधायक"), mlaList + changesHtml("AS", "")],
-    ["/netas", tr(`Find your neta: ${n(T.mps)} MPs and ${n(T.mlas)} MLAs`, `अपना नेता खोजें: ${n(T.mps)} सांसद, ${n(T.mlas)} विधायक`), tr(`Search ${n(T.mps)} MPs and ${n(T.mlas)} MLAs by name, seat, state or party. Each profile shows the winning margin, votes and the official source.`, `${n(T.mps)} सांसदों और ${n(T.mlas)} विधायकों को नाम, सीट, राज्य या दल से खोजें। हर प्रोफ़ाइल में वोट, जीत का अंतर और सरकारी स्रोत।`), tr("Netas", "नेता")],
-    ["/elections", tr(`Election results: Lok Sabha 2024 and ${T.assemblies} assemblies`, `चुनाव नतीजे: लोकसभा 2024 और ${T.assemblies} विधानसभाएँ`), tr(`Lok Sabha 2024 and ${T.assemblies} Vidhan Sabha results seat by seat: winner, party and margin, checked against ECI records.`, `लोकसभा 2024 और ${T.assemblies} विधानसभाओं के सीटवार नतीजे: विजेता, दल और जीत का अंतर, चुनाव आयोग के रिकॉर्ड से मिलाए हुए।`), tr("Elections", "चुनाव")],
-    ["/panchayat", tr(`Sarpanch election results: Rajasthan and Telangana | ${BRAND}`, `सरपंच चुनाव के नतीजे: राजस्थान और तेलंगाना | ${BRAND}`), tr(`${n(T.sarpanch)} sarpanch results: every gram panchayat of Rajasthan (Oct-Nov 2026) and Telangana (2019), with the winner, the margin and who could stand.`, `${n(T.sarpanch)} सरपंच नतीजे: राजस्थान (अक्टूबर-नवंबर 2026) और तेलंगाना (2019) की हर ग्राम पंचायत, विजेता, जीत का अंतर और आरक्षण के साथ।`), tr("Sarpanch", "सरपंच"), hubList],
-    ["/villages", tr("Village search: find your sarpanch result", "गाँव खोजें: अपने सरपंच का नतीजा देखें"), tr(`Search your village or gram panchayat to see the sarpanch result, margin and source. ${n(T.sarpanch)} results so far.`, `अपना गाँव या ग्राम पंचायत खोजें और सरपंच का नतीजा, जीत का अंतर और स्रोत देखें। अब तक ${n(T.sarpanch)} नतीजे।`), tr("Villages", "गाँव")],
-    ["/methodology", tr(`How ${BRAND} checks every result`, "चुनाव प्लस हर नतीजे की जाँच कैसे करता है"), tr("Where our data comes from (ECI, SEC, Sansad, LGD), how vote totals are checked before publishing, and how to report a correction.", "हमारा डेटा कहाँ से आता है (चुनाव आयोग, राज्य चुनाव आयोग, संसद, LGD), वोटों का जोड़ कैसे जाँचा जाता है और गलती कैसे बताएँ।"), tr("Methodology", "तरीका"), creditList],
-    ["/disclaimer", tr(`Disclaimer | ${BRAND}`, "अस्वीकरण | चुनाव प्लस"), tr(`${BRAND} is an independent website, not run by any election commission, government or party. Every result links to its official source.`, "चुनाव प्लस एक स्वतंत्र वेबसाइट है; इसे कोई चुनाव आयोग, सरकार या दल नहीं चलाता। हर नतीजे के साथ सरकारी स्रोत का लिंक है।"), tr("Disclaimer", "अस्वीकरण")],
-    ["/privacy", tr(`Privacy Policy | ${BRAND}`, "गोपनीयता नीति | चुनाव प्लस"), tr("No accounts and no personal details needed. What is saved on your device, what the server logs, and your rights under the DPDP Act, 2023.", "न खाता चाहिए, न निजी जानकारी। आपके फ़ोन पर क्या सेव होता है, सर्वर क्या देखता है और 2023 के डेटा कानून में आपके अधिकार।"), tr("Privacy", "गोपनीयता")],
-    ["/terms", tr(`Terms of Use | ${BRAND}`, "उपयोग की शर्तें | चुनाव प्लस"), tr(`The rules for using ${BRAND}: sharing and quoting figures, no official status, and how to reach the Grievance Officer.`, "चुनाव प्लस के उपयोग के नियम: आंकड़े शेयर और उद्धृत करना, सरकारी दर्जा नहीं, और शिकायत अधिकारी से संपर्क।"), tr("Terms", "शर्तें")],
-    ["/corrections", tr(`Corrections log | ${BRAND}`, "सुधार का रिकॉर्ड | चुनाव प्लस"), tr(`Mistakes we found on ${BRAND}, when we fixed them and how to report an error with the official document.`, "चुनाव प्लस पर मिली गलतियाँ, उन्हें कब ठीक किया गया और सरकारी दस्तावेज़ के साथ गलती कैसे बताएँ।"), tr("Corrections", "सुधार")],
+    ["/sansad", tr(`All ${T.mps} sitting Lok Sabha MPs: seat, state, party, age, terms, education, winning margin and court cases as declared by the MP.`, `लोकसभा के सभी ${T.mps} मौजूदा सांसद: सीट, राज्य, दल, उम्र, पढ़ाई, जीत का अंतर और सांसद के अपने हलफ़नामे में बताए केस।`), tr("Lok Sabha MPs", "लोकसभा सांसद"), mpStates + changesHtml("LS", "") + mpList],
+    ["/vidhayak", tr(`All ${n(T.mlas)} MLAs of ${T.assemblies} Vidhan Sabhas: seat, party, votes, vote share and winning margin. See who holds each assembly and the closest wins.`, `${T.assemblies} विधानसभाओं के सभी ${n(T.mlas)} विधायक: सीट, दल, वोट, वोट हिस्सा और जीत का अंतर। किस विधानसभा में किसका बहुमत है और सबसे करीबी जीत।`), tr("MLAs", "विधायक"), mlaList + changesHtml("AS", "")],
+    ["/netas", tr(`Search ${n(T.mps)} MPs and ${n(T.mlas)} MLAs by name, seat, state or party. Each profile shows the winning margin, votes and the official source.`, `${n(T.mps)} सांसदों और ${n(T.mlas)} विधायकों को नाम, सीट, राज्य या दल से खोजें। हर प्रोफ़ाइल में वोट, जीत का अंतर और सरकारी स्रोत।`), tr("Netas", "नेता")],
+    ["/elections", tr(`Lok Sabha 2024 and ${T.assemblies} Vidhan Sabha results seat by seat: winner, party and margin, checked against ECI records.`, `लोकसभा 2024 और ${T.assemblies} विधानसभाओं के सीटवार नतीजे: विजेता, दल और जीत का अंतर, चुनाव आयोग के रिकॉर्ड से मिलाए हुए।`), tr("Elections", "चुनाव")],
+    ["/panchayat", tr(`${n(T.sarpanch)} sarpanch results: every gram panchayat of Rajasthan (Oct-Nov 2026) and Telangana (2019), with the winner, the margin and who could stand.`, `${n(T.sarpanch)} सरपंच नतीजे: राजस्थान (अक्टूबर-नवंबर 2026) और तेलंगाना (2019) की हर ग्राम पंचायत, विजेता, जीत का अंतर और आरक्षण के साथ।`), tr("Sarpanch", "सरपंच"), hubList],
+    ["/villages", tr(`Search your village or gram panchayat to see the sarpanch result, margin and source. ${n(T.sarpanch)} results so far.`, `अपना गाँव या ग्राम पंचायत खोजें और सरपंच का नतीजा, जीत का अंतर और स्रोत देखें। अब तक ${n(T.sarpanch)} नतीजे।`), tr("Villages", "गाँव")],
+    ["/methodology", tr("Where our data comes from (ECI, SEC, Sansad, LGD), how vote totals are checked before publishing, and how to report a correction.", "हमारा डेटा कहाँ से आता है (चुनाव आयोग, राज्य चुनाव आयोग, संसद, LGD), वोटों का जोड़ कैसे जाँचा जाता है और गलती कैसे बताएँ।"), tr("Methodology", "तरीका"), creditList],
+    ["/disclaimer", tr(`${BRAND} is an independent website, not run by any election commission, government or party. Every result links to its official source.`, "चुनाव प्लस एक स्वतंत्र वेबसाइट है; इसे कोई चुनाव आयोग, सरकार या दल नहीं चलाता। हर नतीजे के साथ सरकारी स्रोत का लिंक है।"), tr("Disclaimer", "अस्वीकरण")],
+    ["/privacy", tr("No accounts and no personal details needed. What is saved on your device, what the server logs, and your rights under the DPDP Act, 2023.", "न खाता चाहिए, न निजी जानकारी। आपके फ़ोन पर क्या सेव होता है, सर्वर क्या देखता है और 2023 के डेटा कानून में आपके अधिकार।"), tr("Privacy", "गोपनीयता")],
+    ["/terms", tr(`The rules for using ${BRAND}: sharing and quoting figures, no official status, and how to reach the Grievance Officer.`, "चुनाव प्लस के उपयोग के नियम: आंकड़े शेयर और उद्धृत करना, सरकारी दर्जा नहीं, और शिकायत अधिकारी से संपर्क।"), tr("Terms", "शर्तें")],
+    ["/corrections", tr(`Mistakes we found on ${BRAND}, when we fixed them and how to report an error with the official document.`, "चुनाव प्लस पर मिली गलतियाँ, उन्हें कब ठीक किया गया और सरकारी दस्तावेज़ के साथ गलती कैसे बताएँ।"), tr("Corrections", "सुधार")],
   ];
-  for (const [url, title, desc, name, extra = ""] of simple) {
-    page({ url, title, longTitle: Boolean(extra), desc, crumbs: [{ name, url }], body: `<p>${esc(desc)}</p>${extra}<h2>${tr("Browse by state", "राज्य के हिसाब से देखें")}</h2><ul>${stateLinks}</ul>` });
+  for (const [url, desc, name, extra = ""] of simple) {
+    page({ url, title: pageTitle(url.slice(1), lang, T), desc, crumbs: [{ name, url }], body: `<p>${esc(desc)}</p>${extra}<h2>${tr("Browse by state", "राज्य के हिसाब से देखें")}</h2><ul>${stateLinks}</ul>` });
   }
   if (lang === "en") {
     // app aliases: real pages, but Google is told the main address
-    page({ url: "/en", canonical: "/", title: `${BRAND}: every MP, MLA and sarpanch result`, desc: pages[0].desc, body: `<ul>${stateLinks}</ul>` });
-    page({ url: "/en/india/sansad-list", canonical: "/sansad", title: simple[0][1], desc: simple[0][2], crumbs: [{ name: "Sansad", url: "/sansad" }], body: `<p>${esc(simple[0][2])}</p>` });
+    page({ url: "/en", canonical: "/", title: pageTitle("home", lang), desc: pages[0].desc, body: `<ul>${stateLinks}</ul>` });
+    page({ url: "/en/india/sansad-list", canonical: "/sansad", title: pageTitle("sansad", lang, T), desc: simple[0][1], crumbs: [{ name: "Sansad", url: "/sansad" }], body: `<p>${esc(simple[0][1])}</p>` });
   }
 
   // One page per state: all its MLAs (/vidhayak/bihar) and all its MPs (/sansad/bihar).
@@ -669,8 +665,7 @@ function build(lang) {
       );
       page({
         url: `/vidhayak/${slug}`,
-        title: tr(`${st} MLA list ${YEAR}: ${k < of ? `${n(k)} of ${n(of)}` : `all ${n(k)}`} MLAs, party and winning margin | Chunav Plus`, `${st} विधायक लिस्ट ${YEAR}: ${k < of ? `${n(of)} में से ${n(k)}` : `सभी ${n(k)}`} विधायक, पार्टी और जीत का अंतर | Chunav Plus`),
-        longTitle: true,
+        title: mlaListTitle({ lang, st, year: YEAR, n: k, of }),
         desc,
         h1: tr(`MLAs of ${st}`, `${st} के विधायक`),
         crumbs: [{ name: tr("MLAs", "विधायक"), url: "/vidhayak" }, { name: st, url: `/vidhayak/${slug}` }],
@@ -697,11 +692,7 @@ function build(lang) {
     const t1 = only ? `${person(only.name)} (${shortParty(only.party)})` : "";
     page({
       url: `/sansad/${slug}`,
-      title: tr(
-        `${only ? `${st} MP ${YEAR}: ${t1}` : `${st} MP list ${YEAR}: ${v ? `${k} Lok Sabha ${k === 1 ? "MP" : "MPs"}, ${v} ${v === 1 ? "seat" : "seats"} vacant` : `${k === 2 ? "both" : `all ${k}`} Lok Sabha MPs, party and winning margin`}`} | Chunav Plus`,
-        `${only ? `${st} के सांसद ${YEAR}: ${t1}` : `${st} सांसद लिस्ट ${YEAR}: ${v ? `लोकसभा में ${k} सांसद, ${v} ${v === 1 ? "सीट" : "सीटें"} खाली` : `लोकसभा के ${k === 2 ? "दोनों" : `सभी ${k}`} सांसद, पार्टी और जीत का अंतर`}`} | Chunav Plus`
-      ),
-      longTitle: true,
+      title: mpListTitle({ lang, st, year: YEAR, n: k, vacant: v, only: t1 }),
       desc,
       h1: tr(`MPs from ${st}`, `${st} के सांसद`),
       crumbs: [{ name: tr("Lok Sabha MPs", "लोकसभा सांसद"), url: "/sansad" }, { name: st, url: `/sansad/${slug}` }],
@@ -725,14 +716,7 @@ function build(lang) {
     const li = (x) => `<li><a href="${href(seatPath(x.slug))}">${esc(seatName(x.slug, x.title))}</a>: ${netaLink(x.slug, person(x.leader))} (${esc(party(x.party))}), ${esc(wonBy(x.margin, fullSeat(x.stateSlug, x.slug)?.candidates?.find((k) => k.isWinner)?.sex))}</li>`;
     page({
       url: `/state/${s.stateSlug}`,
-      // P8: "Uttar Pradesh election results: BJP holds 258 of 403 assembly seats | Chunav Plus"
-      title: tally.length
-        ? tr(
-            `${st} election results: ${tally[0][0] === "IND" ? "Independent" : party(tally[0][0])} holds ${tally[0][1]} of ${total} ${hs.vs ? "assembly" : "Lok Sabha"} seat${total > 1 ? "s" : ""} | Chunav Plus`,
-            `${st} चुनाव नतीजे: ${total} ${hs.vs ? "विधानसभा" : "लोकसभा"} ${total > 1 ? "सीटों" : "सीट"} में से ${tally[0][1]} ${party(tally[0][0])} के पास | Chunav Plus`
-          )
-        : tr(`${st} election results | Chunav Plus`, `${st} चुनाव नतीजे | Chunav Plus`),
-      longTitle: true,
+      title: tally.length ? stateTitle({ lang, st, house: hs.vs ? "AS" : "LS", party: partyWord(tally[0][0]), n: tally[0][1], of: total }) : tr(`${st} election results`, `${st} चुनाव नतीजे`),
       desc: tr(
         `${st}: ${cnt(s.lsSeats, "Lok Sabha seat", "Lok Sabha seats")}${s.vsSeats ? ` and ${cnt(s.vsSeats, "Vidhan Sabha seat", "Vidhan Sabha seats")}` : ""} with winner, party, margin and the official source.${s.latestAssemblyYear ? ` Latest assembly election: ${s.latestAssemblyYear}.` : ""}`,
         `${st} की ${n(s.lsSeats)} लोकसभा${s.vsSeats ? ` और ${n(s.vsSeats)} विधानसभा` : ""} सीटों के नतीजे: विजेता, दल, जीत का अंतर और सरकारी स्रोत।${s.latestAssemblyYear ? ` पिछला विधानसभा चुनाव: ${s.latestAssemblyYear}।` : ""}`
@@ -760,8 +744,7 @@ function build(lang) {
     const d = doc[lang];
     page({
       url: `/${kind}`,
-      title: kind === "about" ? tr(`About ${BRAND}: who runs it, where the facts come from`, "चुनाव प्लस के बारे में: कौन चलाता है, जानकारी कहाँ से आती है") : tr(`Contact ${BRAND}: report a mistake, press`, "चुनाव प्लस से संपर्क: गलती बताएँ, पत्रकार"),
-      longTitle: true,
+      title: pageTitle(kind, lang),
       desc: d.brief.join(" "),
       h1: d.title,
       changed: F27.checked,
@@ -787,9 +770,7 @@ function build(lang) {
     const bare = place.replace(/\s*\((SC|ST|BL|एससी|एसटी|बीएल)\)$/, "");
     page({
       url: `/seat/${x.slug}`,
-      // S12: "Varanasi Lok Sabha result 2024: Narendra Modi (BJP) won by 1,52,513 votes | Chunav Plus"
-      title: tr(`${bare} ${x.level}${bye ? " by-election" : ""} result ${x.year}: ${who} (${pt}) ${w} | Chunav Plus`, `${bare} ${lv}${bye ? " उपचुनाव" : ""} नतीजा ${x.year}: ${who} (${pt}) ${w} | Chunav Plus`),
-      longTitle: true,
+      title: resultTitle({ lang, place: bare, house: x.level === "Lok Sabha" ? "LS" : "AS", year: x.year, bye, who, f: isFemale(ex.sex), party: partyWord(x.party), margin: numberOf(x.margin), unopposed: /unopposed/i.test(String(x.margin)) }),
       desc: tr(
         `${place} (${st}) ${lv} ${x.year} result: ${who} of ${pt} ${w}. ${ex.desc || `Seat no. ${x.no}.`} Official source linked.`,
         `${place} (${st}) ${lv} ${x.year} का नतीजा: ${who} (${pt}) ${w}। ${ex.desc || `सीट नंबर ${x.no}।`} सरकारी स्रोत का लिंक साथ में।`
@@ -814,7 +795,7 @@ function build(lang) {
   page({
     url: "/sarpanch-result",
     noindex: true,
-    title: tr(`Sarpanch election result | ${BRAND}`, `सरपंच चुनाव का नतीजा | ${BRAND}`),
+    title: pageTitle("sarpanch", lang),
     desc: tr("Winner of one gram panchayat's sarpanch election and who could stand.", "एक ग्राम पंचायत के सरपंच चुनाव का विजेता और आरक्षण।"),
     body: `<p><a href="${href("/panchayat")}">${tr("All sarpanch results", "सभी सरपंच नतीजे")}</a></p>`,
   });
@@ -826,8 +807,7 @@ function build(lang) {
     page({
       url: `/panchayat/${s.slug}`,
       checkedOn: s.checked,
-      title: tr(`Sarpanch election results ${s.year}, ${st}: ${n(s.n)} gram panchayats | ${BRAND}`, `सरपंच चुनाव नतीजे ${s.year}, ${st}: ${n(s.n)} ग्राम पंचायतें | ${BRAND}`),
-      longTitle: true,
+      title: panchayatTitle({ lang, st, dist: "", year: s.year, n: s.n }),
       desc: tr(
         `Who won the ${s.year} sarpanch election in your gram panchayat: ${n(s.n)} results from ${s.districts.length} districts of ${st}.`,
         `आपकी ग्राम पंचायत में ${s.year} का सरपंच चुनाव कौन जीता: ${st} के ${s.districts.length} ज़िलों के ${n(s.n)} नतीजे।`
@@ -848,8 +828,7 @@ function build(lang) {
       page({
         url: `/panchayat/${s.slug}/${d.slug}`,
         checkedOn: s.checked,
-        title: tr(`Sarpanch election results ${s.year}, ${dn}, ${st}: ${n(d.n)} gram panchayats | ${BRAND}`, `सरपंच चुनाव नतीजे ${s.year}, ${dn}, ${st}: ${n(d.n)} ग्राम पंचायतें | ${BRAND}`),
-        longTitle: true,
+        title: panchayatTitle({ lang, st, dist: dn, year: s.year, n: d.n }),
         desc: tr(`Sarpanch winners of all ${n(d.n)} gram panchayats in ${dn} district, ${st}, by block. ${s.year} election, from State Election Commission records.`, `${dn} ज़िले (${st}) की सभी ${n(d.n)} ग्राम पंचायतों के सरपंच चुनाव ${s.year} के विजेता, ब्लॉक के हिसाब से। राज्य निर्वाचन आयोग के रिकॉर्ड से।`),
         crumbs: [top, { name: st, url: `/panchayat/${s.slug}` }, { name: dn, url: `/panchayat/${s.slug}/${d.slug}` }],
         body: d.blocks.map(([b]) => `<h2>${esc(tr(`${b} block`, `${b} ब्लॉक`))}</h2><ul>${byBlock.get(`${d.slug}|${b}`).map(li).join("")}</ul>`).join(""),
@@ -868,8 +847,7 @@ function build(lang) {
       page({
         url: `/seat/${r.slug}`,
         checkedOn: s.checked,
-        title: tr(`${r.gp} gram panchayat ${s.year}: ${r.win} ${won} | ${BRAND}`, `${r.gp} ग्राम पंचायत ${s.year}: ${r.win} ${won} | ${BRAND}`),
-        longTitle: true,
+        title: villageTitle({ lang, gp: r.gp, year: s.year, who: r.win, margin: localMargin(r) ?? null, unopposed: localMargin(r) === null }),
         desc: tr(
           `${r.gp} gram panchayat (${r.bl} block, ${dn}, ${st}): ${r.win} ${won} in the ${s.year} sarpanch election.${turnout ? ` Turnout ${turnout}.` : ""}`,
           `${r.gp} ग्राम पंचायत (${r.bl} ब्लॉक, ${dn}, ${st}): ${s.year} के सरपंच चुनाव में ${r.win} ${won}।${turnout ? ` मतदान ${turnout}।` : ""}`
@@ -923,9 +901,7 @@ function build(lang) {
     );
     page({
       url: `/neta/${m.id}`,
-      title: gone
-        ? fit(60, tr(`${who} (${pt}), former MLA for ${seat}`, `${who} (${pt}), ${seat} के पूर्व विधायक`), tr(`${who}, former MLA for ${seat}`, `${who}, ${seat} के पूर्व विधायक`))
-        : fit(60, tr(`${who}, ${pt} ${role}, ${seat}: ${w}`, `${who} (${pt}), ${seat} ${role}: ${w}`), tr(`${who}, ${pt} ${role} for ${seat}`, `${who} (${pt}), ${seat} से ${role}`), tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`)),
+      title: netaTitle({ lang, who, party: partyWord(m.party), role: isMp ? "MP" : "MLA", seat, margin: m.margin, f: isFemale(m.gender), gone: Boolean(gone) }),
       desc,
       about: { "@type": "Person", name: who, jobTitle: gone ? tr("Former Member of the Legislative Assembly", "पूर्व विधायक") : tr(isMp ? "Member of Parliament, Lok Sabha" : "Member of the Legislative Assembly", role), ...(/^(IND|Independent|NONE)$/i.test(m.party) ? {} : { affiliation: { "@type": "PoliticalParty", name: full } }) },
       h1: gone ? tr(`${who}, former MLA for ${seat}`, `${who}, ${seat} के पूर्व विधायक`) : tr(`${who}, ${role} for ${seat}`, `${who}, ${seat} से ${role}`),
@@ -971,7 +947,7 @@ for (const p of pages) {
 // real "not found" page (.htaccess "ErrorDocument 404 /404.html" serves it with status 404)
 fs.writeFileSync(
   path.join(DIST, "404.html"),
-  render({ lang: "en", checked: CHECKED, url: "/404", title: `Page not found | ${BRAND}`, desc: "This page does not exist. Search for your MP, MLA or sarpanch instead.", h1: "Page not found", body: `<p><a href="/">Go to the home page</a> or <a href="/netas">search for your neta</a>.</p>`, crumbs: [], noindex: true })
+  render({ lang: "en", checked: CHECKED, url: "/404", title: pageTitle("missing", "en"), desc: "This page does not exist. Search for your MP, MLA or sarpanch instead.", h1: "Page not found", body: `<p><a href="/">Go to the home page</a> or <a href="/netas">search for your neta</a>.</p>`, crumbs: [], noindex: true })
 );
 
 // Sitemaps, one per kind of page and language: Search Console then shows which kind Google has picked up.
@@ -1023,5 +999,5 @@ if (ANALYTICS.ga4) {
 }
 fs.writeFileSync(ht, rules);
 
-const long = pages.filter((p) => (!p.longTitle && p.title.length > 60) || p.desc.length > 155).length;
+const long = pages.filter((p) => p.title.length > MAX_TITLE || p.desc.length > 155).length;
 console.log(`make-pages: ${seen.size} pages (${pages.filter((p) => p.lang === "hi").length} Hindi), ${Object.values(maps).reduce((a, l) => a + l.length, 0)} in ${Object.keys(maps).length} sitemaps, ${long} over length limits, site ${SITE}`);

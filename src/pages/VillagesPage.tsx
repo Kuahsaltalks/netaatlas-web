@@ -44,6 +44,8 @@ import {
   StateSummaryMeta,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { usePageTitle } from '../components/InnerParts';
+import { pageTitle } from '../lib/titles';
 import { partyShort } from '../data/party';
 import { districtName } from '../data/localNamesHi';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
@@ -420,6 +422,7 @@ function scoreFields(fields: Array<string | null | undefined>, terms: string[]):
 
 export const VillagesPage: React.FC = () => {
   const { lang } = useApp();
+  usePageTitle(pageTitle('villages', lang));
   const c = COPY[lang];
   const [searchParams] = useSearchParams();
 

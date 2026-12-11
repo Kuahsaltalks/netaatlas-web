@@ -47,6 +47,7 @@ import {
   toNum,
 } from '../lib/seats';
 import { seatContext } from '../lib/seatContext';
+import { resultTitle } from '../lib/titles';
 import type { Sits } from '../lib/whosits';
 import { OLD_MAP, changeOf, seatHead, type Facts27 } from '../lib/words27';
 import {
@@ -164,8 +165,6 @@ const T = {
     nf: 'This seat is not in our record',
     nfS: 'Check the address, or find the seat from the home page.',
     home: 'Home page',
-    title: (place: string, lv: string, y: string, who: string, p: string, m: number | null, unop: boolean, _f: boolean) =>
-      `${place} ${lv} result ${y}: ${who} (${p}) ${unop ? 'elected unopposed' : m ? `won by ${num(m)} ${m === 1 ? 'vote' : 'votes'}` : 'won'} | Chunav Plus`,
   },
   hi: {
     india: 'भारत',
@@ -260,8 +259,6 @@ const T = {
     nf: 'यह सीट हमारे रिकॉर्ड में नहीं है',
     nfS: 'पता जाँचें, या होम पेज से सीट खोजें।',
     home: 'होम पेज',
-    title: (place: string, lv: string, y: string, who: string, p: string, m: number | null, unop: boolean, f: boolean) =>
-      `${place} ${lv} नतीजा ${y}: ${who} (${p}) ${unop ? (f ? 'निर्विरोध चुनी गईं' : 'निर्विरोध चुने गए') : `${m ? `${num(m)} वोट से ` : ''}${f ? 'जीतीं' : 'जीते'}`} | Chunav Plus`,
   },
 };
 
@@ -349,7 +346,11 @@ const HouseSeatPage: React.FC<{ id: string }> = ({ id }) => {
   const old = Boolean(d && OLD_MAP.has(d.seat.slug));
   const ctx = useMemo(() => (d?.facts && !old ? seatContext(d.seat, d.seats, d.facts, lang) : null), [d, old, lang]);
   usePageTitle(
-    ctx ? seatHead(ctx, (c) => partyShort(c, lang)).title : d && v?.w ? t.title(place, `${lvName}${d.seat.isByElection ? ` ${t.by}` : ''}`, d.seat.year, v.w.name, partyShort(v.w.party, lang), v.margin, Boolean(unop), fem(v.w)) : null
+    ctx
+      ? seatHead(ctx, (c) => partyShort(c, lang)).title
+      : d && v?.w
+        ? resultTitle({ lang, place, house: d.seat.level === 'Lok Sabha' ? 'LS' : 'AS', year: d.seat.year, bye: Boolean(d.seat.isByElection), who: v.w.name, f: fem(v.w), party: partyShort(v.w.party, lang), margin: v.margin, unopposed: Boolean(unop) })
+        : null
   );
 
   if (state === 'loading' && !d) {

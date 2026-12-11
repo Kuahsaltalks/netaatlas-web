@@ -28,6 +28,7 @@ import { loadMlas, loadSits, loadStateMlas, type MlasSnapshot, type RealMLA } fr
 import { Field } from './SansadPage';
 import './inner.css';
 import { ChangesBox } from '../components/WhoSits';
+import { mlaListTitle, pageTitle } from '../lib/titles';
 import { shortDate, type Sits } from '../lib/whosits';
 import { partyTrail, seatPath } from '../lib/words27';
 
@@ -41,8 +42,6 @@ const T = {
     h1: 'Your MLAs in the Vidhan Sabha',
     kickS: (n: number) => `Vidhan Sabha · ${num(n)} MLAs`,
     h1S: (s: string) => `MLAs of ${s}`,
-    // the same words as in scripts/make-pages.mjs
-    titleS: (s: string, y: string, n: number, of: number) => `${s} MLA list ${y}: ${n < of ? `${num(n)} of ${num(of)}` : `all ${num(n)}`} MLAs, party and winning margin | Chunav Plus`,
     tab: (n: number, of: number, s: string) => `${n < of ? '' : 'All '}${num(n)} MLAs of ${s} in one table`,
     heads: ['No.', 'Seat', 'MLA', 'Won by'],
     dir: 'MLA list of every state',
@@ -106,7 +105,6 @@ const T = {
     vacS: (who: string, p: string, why: 'died' | 'resigned' | 'disqualified', on: string) => `Last MLA: ${who} (${p}), ${why} on ${on}`,
     src: (a: number, b: number) => `Election Commission of India: Vidhan Sabha results ${a === b ? a : `${a}–${b}`}, and by-elections`,
     lbl: { '': 'All MLAs', women: 'Women MLAs', half: 'MLAs who won over half the votes', close: 'MLAs who won by under 2% of votes', bye: 'MLAs who won a by-election' } as Record<string, string>,
-    title: (n: number) => `All ${num(n)} MLAs: seat, party and how much they won by | Chunav Plus`,
     loading: 'Loading the MLAs…',
     err: 'The list could not be loaded',
     errS: 'Please check your internet and try again.',
@@ -119,7 +117,6 @@ const T = {
     h1: 'विधानसभा में आपके विधायक',
     kickS: (n: number) => `विधानसभा · ${num(n)} विधायक`,
     h1S: (s: string) => `${s} के विधायक`,
-    titleS: (s: string, y: string, n: number, of: number) => `${s} विधायक लिस्ट ${y}: ${n < of ? `${num(of)} में से ${num(n)}` : `सभी ${num(n)}`} विधायक, पार्टी और जीत का अंतर | Chunav Plus`,
     tab: (n: number, of: number, s: string) => `${s} के ${n < of ? '' : 'सभी '}${num(n)} विधायक, एक ही टेबल में`,
     heads: ['नंबर', 'सीट', 'विधायक', 'जीत का अंतर'],
     dir: 'हर राज्य के विधायकों की लिस्ट',
@@ -182,7 +179,6 @@ const T = {
     alone: 'अब: बिना पार्टी',
     src: (a: number, b: number) => `भारत निर्वाचन आयोग: विधानसभा नतीजे ${a === b ? a : `${a}–${b}`} और उपचुनाव`,
     lbl: { '': 'सभी विधायक', women: 'महिला विधायक', half: 'आधे से ज़्यादा वोट पाकर जीते विधायक', close: '2% से कम वोट से जीते विधायक', bye: 'उपचुनाव में जीते विधायक' } as Record<string, string>,
-    title: (n: number) => `सभी ${num(n)} विधायक: सीट, पार्टी और जीत का अंतर | Chunav Plus`,
     loading: 'विधायकों की सूची लोड हो रही है…',
     err: 'सूची लोड नहीं हो सकी',
     errS: 'अपना इंटरनेट देखें और दोबारा कोशिश करें।',
@@ -300,7 +296,7 @@ export const VidhayakPage: React.FC = () => {
   const vacant = useMemo(() => (data?.vacant || []).filter((m) => !state || m.stateSlug === state).sort((a, b) => a.state.localeCompare(b.state) || a.constituencyNo - b.constituencyNo), [data, state]);
   const size = state ? houseSize(state, own.length + vacant.length) : 0;
   const year = data?.generatedAt.match(/\d{4}/)?.[0] || '';
-  usePageTitle(state ? t.titleS(stName, year, own.length, size) : all ? t.title(rows.length) : null);
+  usePageTitle(state ? mlaListTitle({ lang, st: stName, year, n: own.length, of: size }) : all ? pageTitle('vidhayak', lang, { mlas: rows.length }) : null);
 
   if (all && inPath && !state) return <Navigate to="/vidhayak" replace />;
   if (failed && !state) {

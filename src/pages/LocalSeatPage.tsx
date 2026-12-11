@@ -18,6 +18,7 @@ import { districtName } from '../data/localNamesHi';
 import { ELECTION, marginLine, seatFor, seatRule } from '../data/localWords';
 import { stateName } from '../data/stateNamesHi';
 import { initials, num, pageUrl } from '../lib/seats';
+import { villageTitle } from '../lib/titles';
 import { safeHttpUrl } from '../services/dataLoader';
 import { CLOSE, LOCAL_SORTS, findLocalResult, type LocalResult } from '../services/panchayat';
 import { LocalCard } from './PanchayatPage';
@@ -67,8 +68,6 @@ const T = {
     mps: (s: string) => `MPs from ${s}`,
     share: (g: string, d: string, s: string, w: string, r: LocalResult, y: number, u: string) =>
       `${g} gram panchayat (${d}, ${s}): ${w} won the ${y} sarpanch election${r.flag === 1 ? ' unopposed' : r.margin === null ? '' : r.margin === 0 ? ' after a tie' : ` by ${num(r.margin)} ${vote(r.margin)}`}. ${u}`,
-    title: (g: string, y: number, w: string, r: LocalResult) =>
-      `${g} gram panchayat ${y}: ${w} won${r.flag === 1 ? ' unopposed' : r.margin === null ? '' : r.margin === 0 ? ' after a tie' : ` by ${num(r.margin)} ${vote(r.margin)}`} | Chunav Plus`,
     loading: 'Loading the result…',
     nf: 'This gram panchayat is not in our data yet',
     nfS: 'Check the address, or search for it on the sarpanch page.',
@@ -119,8 +118,6 @@ const T = {
     mps: (s: string) => `${s} के सांसद`,
     share: (g: string, d: string, s: string, w: string, r: LocalResult, y: number, u: string) =>
       `${g} ग्राम पंचायत (${d}, ${s}): ${y} के सरपंच चुनाव में ${w} की ${r.flag === 1 ? 'निर्विरोध ' : ''}जीत${r.flag === 1 || r.margin === null ? '' : r.margin === 0 ? ', टाई के बाद' : `, ${num(r.margin)} वोट से`}। ${u}`,
-    title: (g: string, y: number, w: string, r: LocalResult) =>
-      `${g} ग्राम पंचायत ${y}: ${w} की ${r.flag === 1 ? 'निर्विरोध ' : ''}जीत${r.flag === 1 || r.margin === null ? '' : r.margin === 0 ? ', टाई के बाद' : `, ${num(r.margin)} वोट से`} | Chunav Plus`,
     loading: 'नतीजा लोड हो रहा है…',
     nf: 'यह ग्राम पंचायत अभी हमारे डेटा में नहीं है',
     nfS: 'पता जाँचें, या सरपंच पेज पर खोजें।',
@@ -162,7 +159,7 @@ export const LocalSeatPage: React.FC<{ slug: string }> = ({ slug }) => {
   const found = x?.slug === slug ? x.found : null;
   const r = found?.result || null;
   const go = useGo(r ? r.slug : null);
-  usePageTitle(r && found ? t.title(r.gp, found.summary.year, r.winner, r) : null);
+  usePageTitle(r && found ? villageTitle({ lang, gp: r.gp, year: found.summary.year, who: r.winner, margin: r.margin, unopposed: r.flag === 1 }) : null);
 
   // The next six in the same block (then the same district), so every panchayat is linked from its neighbours.
   const near = useMemo(() => {

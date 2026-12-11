@@ -25,6 +25,7 @@ import { stateNameOf } from '../data/stateNamesHi';
 import { checkedDate, num, ordinal, pageUrl, pct1, toNum } from '../lib/seats';
 import { loadSansad, loadSits, safeHttpUrl, type RealMP, type SansadSnapshot } from '../services/dataLoader';
 import { ChangesBox } from '../components/WhoSits';
+import { mpListTitle, pageTitle } from '../lib/titles';
 import type { Sits } from '../lib/whosits';
 import './inner.css';
 
@@ -39,9 +40,6 @@ const T = {
     h1: 'Your MPs in the Lok Sabha',
     kickS: (n: number, v: number) => `18th Lok Sabha · ${n} MP${n === 1 ? '' : 's'}${v ? ` · ${v} seat${v === 1 ? '' : 's'} vacant` : ''}`,
     h1S: (s: string) => `MPs from ${s}`,
-    // the same words as in scripts/make-pages.mjs; only = the one MP of a state with one seat
-    titleS: (s: string, y: string, n: number, v: number, only: string) =>
-      `${only ? `${s} MP ${y}: ${only}` : `${s} MP list ${y}: ${v ? `${n} Lok Sabha MP${n === 1 ? '' : 's'}, ${v} seat${v === 1 ? '' : 's'} vacant` : `${n === 2 ? 'both' : `all ${n}`} Lok Sabha MPs, party and winning margin`}`} | Chunav Plus`,
     tab: (n: number, s: string) => `${n === 2 ? 'Both' : `All ${n}`} seats of ${s} in one table`,
     heads: ['No.', 'Seat', 'MP', 'Won by'],
     vacant: 'Vacant',
@@ -94,7 +92,6 @@ const T = {
     src: 'Parliament of India (sansad.in) · Election Commission of India (Form-20) · court cases as declared in sworn affidavits (ADR summary)',
     lbl: { '': 'All Lok Sabha MPs', women: 'Women MPs', first: 'First-time MPs', cases: 'MPs who declared a court case', grad: 'MPs who are graduates or more' } as Record<string, string>,
     from: (s: string) => ` from ${s}`,
-    title: (n: number) => `All ${n} Lok Sabha MPs: seat, party, age and declared cases | Chunav Plus`,
     loading: 'Loading the MPs…',
     err: 'The list could not be loaded',
     errS: 'Please check your internet and try again.',
@@ -107,8 +104,6 @@ const T = {
     h1: 'लोकसभा में आपके सांसद',
     kickS: (n: number, v: number) => `18वीं लोकसभा · ${n} सांसद${v ? ` · ${v} ${v === 1 ? 'सीट' : 'सीटें'} खाली` : ''}`,
     h1S: (s: string) => `${s} के सांसद`,
-    titleS: (s: string, y: string, n: number, v: number, only: string) =>
-      `${only ? `${s} के सांसद ${y}: ${only}` : `${s} सांसद लिस्ट ${y}: ${v ? `लोकसभा में ${n} सांसद, ${v} ${v === 1 ? 'सीट' : 'सीटें'} खाली` : `लोकसभा के ${n === 2 ? 'दोनों' : `सभी ${n}`} सांसद, पार्टी और जीत का अंतर`}`} | Chunav Plus`,
     tab: (n: number, s: string) => `${s} की ${n === 2 ? 'दोनों' : `सभी ${n}`} सीटें, एक ही टेबल में`,
     heads: ['नंबर', 'सीट', 'सांसद', 'जीत का अंतर'],
     vacant: 'खाली',
@@ -160,7 +155,6 @@ const T = {
     src: 'भारत की संसद (sansad.in) · भारत निर्वाचन आयोग (फ़ॉर्म-20) · कोर्ट केस शपथ-पत्र के अनुसार (ADR सारांश)',
     lbl: { '': 'लोकसभा के सभी सांसद', women: 'महिला सांसद', first: 'पहली बार के सांसद', cases: 'कोर्ट केस बताने वाले सांसद', grad: 'स्नातक या ज़्यादा पढ़े सांसद' } as Record<string, string>,
     from: (s: string) => ` · ${s}`,
-    title: (n: number) => `लोकसभा के सभी ${n} सांसद: सीट, पार्टी, उम्र और बताए गए केस | Chunav Plus`,
     loading: 'सांसदों की सूची लोड हो रही है…',
     err: 'सूची लोड नहीं हो सकी',
     errS: 'अपना इंटरनेट देखें और दोबारा कोशिश करें।',
@@ -254,7 +248,7 @@ export const SansadPage: React.FC = () => {
   const vacant = (data?.vacantSeats || []).filter((v) => !state || v.stateSlug === state);
   const year = data?.generatedAt.match(/\d{4}/)?.[0] || '';
   const only = own.length === 1 && !vacant.length ? `${own[0].name} (${partyShort(own[0].party, lang)})` : '';
-  usePageTitle(state ? t.titleS(stName, year, own.length, vacant.length, only) : rows.length ? t.title(rows.length) : null);
+  usePageTitle(state ? mpListTitle({ lang, st: stName, year, n: own.length, vacant: vacant.length, only }) : rows.length ? pageTitle('sansad', lang, { mps: rows.length }) : null);
 
   if (data && inPath && !state) return <Navigate to="/sansad" replace />;
   if (failed) {

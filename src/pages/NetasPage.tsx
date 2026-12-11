@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Users, Landmark, Award, Scale, MapPinned, RefreshCw, ArrowRight } from 'lucide-react';
 import { loadMlas, loadSansad, RealMLA, RealMP } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { usePageTitle } from '../components/InnerParts';
+import { pageTitle } from '../lib/titles';
 import { matchesText } from '../lib/match';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
@@ -170,6 +172,8 @@ export const NetasPage: React.FC = () => {
         setLoading(false);
       });
   }, []);
+
+  usePageTitle(mps.length && mlas.length ? pageTitle('netas', lang, { mps: mps.length, mlas: mlas.length }) : null);
 
   useEffect(() => {
     let alive = true;

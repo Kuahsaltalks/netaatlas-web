@@ -1,5 +1,6 @@
 // Sentences of the 2027 election pages and the voter list pages. Used by the app and by scripts/make-pages.mjs, so both say
 // the same. Seat pages: words27.js. Types: pages27.d.ts. Facts: public/data/elections-2027.json.
+import { pick } from './titles.js';
 import { changeOf, dateText, num, numbersIn, one } from './words27.js';
 
 /* ---------------- the 2027 election page of a state ---------------- */
@@ -46,15 +47,17 @@ export function todayNote({ lang, genYear, byes, empty, moved }) {
 const KAB = new Set(['uttar-pradesh', 'uttarakhand', 'punjab']); // where people type "kab hai"
 
 export function electionHead({ lang, slug, st, short, house }) {
-  const kab = KAB.has(slug);
+  const kab = KAB.has(slug) ? 'Kab Hai, ' : '';
+  const en = `${short} Election 2027 Date: ${kab}`;
+  const hi = `${short} चुनाव 2027 कब है (${slug === 'uttar-pradesh' ? 'UP' : enName(slug)} Election 2027)`;
   return lang === 'hi'
     ? {
-        title: `${short} चुनाव 2027 कब है (${slug === 'uttar-pradesh' ? 'UP' : enName(slug)} Election 2027): तारीख, ${house} सीटें, उम्मीदवार`,
+        title: pick(`${hi}: तारीख, ${house} सीटें, उम्मीदवार`, `${hi}: तारीख, उम्मीदवार`, `${hi}: ${house} सीटें`, `${hi}: तारीख`, hi),
         desc: `${st} विधानसभा चुनाव 2027: तारीख कहाँ तक पहुँची, ${house} सीटें, आज किसके पास कितनी सीटें, 2022 का नतीजा, अब तक घोषित उम्मीदवार और वोटर लिस्ट।`,
         h1: `${short} चुनाव 2027`,
       }
     : {
-        title: `${short} Election 2027 Date: ${kab ? 'Kab Hai, ' : ''}${house} Seats, Candidates, MLAs`,
+        title: pick(`${en}${house} Seats, Candidates, MLAs`, `${en}${house} Seats, Candidates`, `${en}Candidates, MLAs`, `${en}Candidates`),
         desc: `${st} Vidhan Sabha election 2027: where the dates stand, all ${house} seats, who holds them today, the 2022 result, candidates named so far and the voter list.`,
         h1: `${short} Election 2027`,
       };
@@ -126,15 +129,16 @@ export const ROLL_LINKS = {
 };
 
 export function rollHead({ lang, slug, st, short, s }) {
+  const hi = `${short} वोटर लिस्ट 2027 (${slug === 'uttar-pradesh' ? 'UP' : enName(slug)} Voter List)`;
   const d = (iso, y) => dateText(iso, lang, y);
   return lang === 'hi'
     ? {
-        title: `${short} वोटर लिस्ट 2027 (${slug === 'uttar-pradesh' ? 'UP' : enName(slug)} Voter List): नाम देखें, PDF, फ़ाइनल लिस्ट ${d(s.roll.final, false)}`,
+        title: pick(`${hi}: नाम देखें, PDF, फ़ाइनल लिस्ट ${d(s.roll.final, false)}`, `${hi}: नाम देखें, PDF डाउनलोड`, `${hi}: नाम देखें, PDF`, `${hi}: नाम देखें`, hi),
         desc: `${st} की वोटर लिस्ट 2027 में अपना नाम कैसे देखें, बूथ की PDF कैसे डाउनलोड करें, नाम न हो तो कौन-सा फ़ॉर्म भरें। फ़ाइनल लिस्ट: ${d(s.roll.final)}।`,
         h1: `${short} वोटर लिस्ट 2027`,
       }
     : {
-        title: `${short} Voter List 2027: Check Your Name, PDF Download, Final List ${d(s.roll.final, false)}`,
+        title: pick(`${short} Voter List 2027: Check Your Name, PDF Download, Final List ${d(s.roll.final, false)}`, `${short} Voter List 2027: Check Your Name, PDF Download`, `${short} Voter List 2027: Check Your Name, PDF`),
         desc: `How to check your name in the ${st} voter list 2027, download the PDF of your booth, and what to do if your name is missing. Final list: ${d(s.roll.final)}.`,
         h1: `${short} Voter List 2027`,
       };
@@ -326,12 +330,12 @@ export function electionTable({ lang, s, file }) {
 export function rollIndexHead(lang) {
   return lang === 'hi'
     ? {
-        title: 'वोटर लिस्ट 2027 (Voter List): यूपी, पंजाब, उत्तराखंड, गोवा, मणिपुर में अपना नाम देखें',
+        title: 'वोटर लिस्ट 2027 (Voter List): यूपी, पंजाब, उत्तराखंड, गोवा',
         desc: 'जिन पाँच राज्यों में 2027 की शुरुआत में चुनाव हैं, वहाँ की वोटर लिस्ट में अपना नाम कैसे देखें, PDF कैसे डाउनलोड करें और फ़ाइनल लिस्ट कब आएगी।',
         h1: 'वोटर लिस्ट 2027',
       }
     : {
-        title: 'Voter List 2027: UP, Punjab, Uttarakhand, Goa and Manipur, Check Your Name',
+        title: 'Voter List 2027: UP, Punjab, Uttarakhand, Goa, Manipur',
         desc: 'How to check your name in the voter list of the five states that vote in early 2027, how to download the PDF, and when the final lists come out.',
         h1: 'Voter List 2027',
       };

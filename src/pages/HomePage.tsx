@@ -27,6 +27,8 @@ import {
   IconUsersGroup,
 } from '@tabler/icons-react';
 import { useApp } from '../context/AppContext';
+import { usePageTitle } from '../components/InnerParts';
+import { pageTitle } from '../lib/titles';
 import { categoryName, districtName } from '../data/localNamesHi';
 import { hasHindi, hindiKey } from '../lib/match';
 import { pullSeats, seatAt } from '../lib/pullSeats';
@@ -1874,6 +1876,7 @@ const Sources: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) =
 /* ---------- page ---------- */
 export const HomePage: React.FC = () => {
   const { lang } = useApp();
+  usePageTitle(pageTitle('home', lang));
   const L: Lang = lang === 'hi' ? 'hi' : 'en';
   const [data, setData] = useState<HomeSnapshot | null>(null);
   const [failed, setFailed] = useState(false);

@@ -24,6 +24,7 @@ import { PANCHAYAT_GUIDE } from '../data/panchayatGuide';
 import { stateName } from '../data/stateNamesHi';
 import type { Language } from '../lib/lang';
 import { initials, num, pageUrl } from '../lib/seats';
+import { pageTitle, panchayatTitle } from '../lib/titles';
 import {
   CLOSE,
   GROUPS,
@@ -85,8 +86,6 @@ const T = {
     looking: 'Looking through all results…',
     guide: 'Good to know',
     links: 'Official websites',
-    title: 'Sarpanch election results: Rajasthan and Telangana | Chunav Plus',
-    titleS: (s: string, y: number, n: number) => `Sarpanch election results ${y}, ${s}: ${num(n)} gram panchayats | Chunav Plus`,
     loading: 'Loading the results…',
     err: 'The results could not be loaded',
     errS: 'Please check your internet and try again.',
@@ -136,8 +135,6 @@ const T = {
     looking: 'सभी नतीजों में खोज रहे हैं…',
     guide: 'जानने लायक',
     links: 'सरकारी वेबसाइटें',
-    title: 'सरपंच चुनाव के नतीजे: राजस्थान और तेलंगाना | Chunav Plus',
-    titleS: (s: string, y: number, n: number) => `सरपंच चुनाव नतीजे ${y}, ${s}: ${num(n)} ग्राम पंचायतें | Chunav Plus`,
     loading: 'नतीजे लोड हो रहे हैं…',
     err: 'नतीजे लोड नहीं हो सके',
     errS: 'अपना इंटरनेट देखें और दोबारा कोशिश करें।',
@@ -273,7 +270,7 @@ const Hub: React.FC<{ state: LocalState; district: string; main: boolean }> = ({
   const stN = stateName(s?.state || '', lang);
   const dN = d ? districtName(d.name, lang) : '';
   const go = useGo(s ? state : null);
-  usePageTitle(s ? (main ? t.title : t.titleS(dN ? (lang === 'hi' ? `${dN}, ${stN}` : `${dN}, ${stN}`) : stN, s.year, d ? d.n : s.n)) : null);
+  usePageTitle(s ? (main ? pageTitle('panchayat', lang) : panchayatTitle({ lang, st: stN, dist: dN, year: s.year, n: d ? d.n : s.n })) : null);
 
   if (failed && (!s || !loaded)) {
     return (

@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { CmCredits } from '../components/CmCredits';
 import { useApp } from '../context/AppContext';
+import { usePageTitle } from '../components/InnerParts';
+import { pageTitle } from '../lib/titles';
 import { apiHealth, apiSubmitCorrection } from '../services/api';
 import { loadMeta, MetaSnapshot, safeHttpUrl } from '../services/dataLoader';
 
@@ -113,6 +115,7 @@ const COPY = {
 
 export const MethodologyPage: React.FC = () => {
   const { showToast, lang } = useApp();
+  usePageTitle(pageTitle('methodology', lang));
   const t = COPY[lang === 'hi' ? 'hi' : 'en'];
   const location = useLocation();
 

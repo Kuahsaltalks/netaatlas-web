@@ -26,6 +26,7 @@ import { matchesText } from '../lib/match';
 import { checkedDate, isLater, latestPerSeat, num, partyLine, resultsOfSeat, seatTitle } from '../lib/seats';
 import { loadFacts27, loadHome, loadStateBundle, type RealSeatRecord } from '../services/dataLoader';
 import './inner.css';
+import { stateTitle } from '../lib/titles';
 import { VOTING_2027, changeOf, partyTrail, seatPath, type Facts27 } from '../lib/words27';
 
 type View = 'A' | 'L';
@@ -90,8 +91,6 @@ const T = {
     retry: 'Try again',
     nf: 'This state is not in our record',
     nfS: 'Check the address, or pick a state on the home page.',
-    title: (s: string, v: View, p: string, n: number, N: number) =>
-      `${s} election results: ${p} holds ${n} of ${N} ${v === 'A' ? 'assembly' : 'Lok Sabha'} seat${N > 1 ? 's' : ''} | Chunav Plus`,
   },
   hi: {
     india: 'भारत',
@@ -147,8 +146,6 @@ const T = {
     retry: 'दोबारा कोशिश करें',
     nf: 'यह राज्य हमारे रिकॉर्ड में नहीं है',
     nfS: 'पता जाँचें, या होम पेज पर राज्य चुनें।',
-    title: (s: string, v: View, p: string, n: number, N: number) =>
-      `${s} चुनाव नतीजे: ${N} ${v === 'A' ? 'विधानसभा' : 'लोकसभा'} ${N > 1 ? 'सीटों' : 'सीट'} में से ${n} ${p} के पास | Chunav Plus`,
   },
 };
 
@@ -238,7 +235,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
   const long = (c: string) => (c === '__o' ? t.oth : partyLine(c, lang).main);
   const top = useMemo(() => (m ? [...m.tally.slice(0, TOP).map((p) => p.code), ...(m.vac ? ['VAC'] : [])] : []), [m]);
   const go = useGo(m ? `${slug}-${view}` : null);
-  usePageTitle(m && known ? t.title(name, view, short(m.tally[0].code), m.tally[0].n, view === 'A' ? nA : m.N) : null);
+  usePageTitle(m && known ? stateTitle({ lang, st: name, house: view === 'A' ? 'AS' : 'LS', party: short(m.tally[0].code), n: m.tally[0].n, of: view === 'A' ? nA : m.N }) : null);
 
   const chairs = useMemo(
     () =>

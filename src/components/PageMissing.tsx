@@ -2,10 +2,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { pageTitle } from '../lib/titles';
+import { usePageTitle } from './InnerParts';
 
 export const PageMissing: React.FC = () => {
   const { lang } = useApp();
   const hi = lang === 'hi';
+  usePageTitle(pageTitle('missing', lang));
   return (
     <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
       <h1 className="font-editorial text-3xl text-[#13233A]">{hi ? 'यह पेज नहीं मिला' : 'Page not found'}</h1>

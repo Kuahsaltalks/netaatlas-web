@@ -4,7 +4,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { aboutDocs } from '../data/aboutDocs';
+import { usePageTitle } from '../components/InnerParts';
 import { COUNTING } from '../lib/analytics';
+import { pageTitle } from '../lib/titles';
 import { SITE_OWNER as O } from '../data/siteOwner';
 
 type Block = { h: string; p?: string[]; list?: string[]; qa?: [string, string][] };
@@ -468,6 +470,7 @@ const LegalPage: React.FC<{ kind: Kind }> = ({ kind }) => {
   const { lang } = useApp();
   const hi = lang === 'hi';
   const doc = DOCS[kind][hi ? 'hi' : 'en'];
+  usePageTitle(pageTitle(kind, hi ? 'hi' : 'en'));
   return (
     <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 pb-16 space-y-8 text-[#13233A]">
       <header className="space-y-4">

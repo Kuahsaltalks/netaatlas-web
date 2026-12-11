@@ -8,6 +8,8 @@ import {
   SansadParty,
 } from '../services/dataLoader';
 import { useApp } from '../context/AppContext';
+import { usePageTitle } from '../components/InnerParts';
+import { pageTitle } from '../lib/titles';
 import { partyShort } from '../data/party';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 import { Vote2027Strip } from '../components/Vote2027Strip';
@@ -159,6 +161,8 @@ export const ElectionsPage: React.FC = () => {
         setLoading(false);
       });
   }, []);
+
+  usePageTitle(assemblyLatest.length ? pageTitle('elections', lang, { assemblies: assemblyLatest.length }) : null);
 
   useEffect(() => {
     let alive = true;
