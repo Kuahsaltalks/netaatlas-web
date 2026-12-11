@@ -314,10 +314,11 @@ export const loadSeatsIndex = () => fetchJson<SeatIndexEntry[]>('/data/seats_ind
 export const loadAssemblyLatest = () => fetchJson<AssemblyStateSummary[]>('/data/assembly_latest.json');
 export const loadStatesSummary = () => fetchJson<Record<string, StateSummaryMeta>>('/data/states_summary.json');
 
-/** Facts about the 2027 elections and the end of every assembly's term: one file, edited by hand (how: first lines of the file). */
+/** Seat of an MP -> the number of the profile: { "ls-2024-uttar-pradesh-varanasi": "mp-4589" }. Made by scripts/build-home-data.mjs. */
+export const loadMpIds = () => fetchJson<Record<string, string>>('/data/mp_ids.json');
 /** Who sits today: empty seats, party changes and by-elections since each election, with their sources. */
 export const loadSits = () => fetchJson<Sits>('/data/who_sits_today.json');
-/** The 2027 elections, together with who sits today. */
+/** The 2027 elections and the end of every assembly's term (edited by hand, how: first lines of the file), together with who sits today. */
 export const loadFacts27 = async (): Promise<Facts27> => {
   const [facts, sits] = await Promise.all([fetchJson<Facts27>('/data/elections-2027.json'), loadSits().catch(() => null)]);
   return { ...facts, sits };

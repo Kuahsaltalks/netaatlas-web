@@ -24,6 +24,7 @@ import { MISSING_MLA_SEATS, houseSize } from '../data/assemblies';
 import { partyColour, partyShort } from '../data/party';
 import { stateName, stateNameOf } from '../data/stateNamesHi';
 import { checkedDate, num, pageUrl, pct1, seatTitle, toNum } from '../lib/seats';
+import { fitOrNearly } from '../services/search';
 import { loadMlas, loadSits, loadStateMlas, type MlasSnapshot, type RealMLA } from '../services/dataLoader';
 import { Field } from './SansadPage';
 import './inner.css';
@@ -287,7 +288,7 @@ export const VidhayakPage: React.FC = () => {
   const list = useMemo(() => {
     let xs = base;
     if (flag) xs = xs.filter(FLAGS[flag].test);
-    if (q) xs = xs.filter((m) => findPerson(q, m));
+    if (q) xs = fitOrNearly(xs, q, (m) => findPerson(q, m), (m) => [m.name, m.seat]);
     return [...xs].sort(SORTS[sort]);
   }, [base, flag, q, sort]);
   const go = useGo(rows.length ? `${state}|${party}` : null);

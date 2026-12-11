@@ -11,6 +11,7 @@ import { houseSize } from '../data/assemblies';
 import { partyColour, partyShort } from '../data/party';
 import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { matchesText } from '../lib/match';
+import { fitOrNearly } from '../services/search';
 import { todayIso } from '../lib/seatContext';
 import { latestPerSeat, num, pageUrl, partyLine, seatPath, seatTitle } from '../lib/seats';
 import { electionHead, electionLines, electionQuestions, electionTable, houseToday, phaseDistricts, todayNote } from '../lib/pages27';
@@ -213,7 +214,7 @@ const StateElection: React.FC<{ slug: string }> = ({ slug }) => {
   const was = new Map(c.then.map((x) => [x.p, x.n]));
   const shown = c.now.slice(0, 8);
   const rest = c.now.slice(8).reduce((a, x) => a + x.n, 0);
-  const hits = query ? (/^\d+$/.test(query) ? now.filter((x) => String(x.constituencyNo) === query) : now.filter((x) => matchesText(query, [x.title, x.leaderName], x.searchEn))).slice(0, 40) : [];
+  const hits = query ? (/^\d+$/.test(query) ? now.filter((x) => String(x.constituencyNo) === query) : fitOrNearly(now, query, (x) => matchesText(query, [x.title, x.leaderName], x.searchEn), (x) => [x.title, x.leaderName])).slice(0, 40) : [];
   const row = (x: RealSeatRecord) => {
     const ch = changeOf(c.file, x.slug, x.year, x.isByElection);
     return (

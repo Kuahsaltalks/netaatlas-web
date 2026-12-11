@@ -215,6 +215,8 @@ const out = {
 };
 
 fs.writeFileSync(path.join(DATA, 'home.json'), JSON.stringify(out));
+// Seat -> profile of its MP, so the search does not have to load the whole MP list
+fs.writeFileSync(path.join(DATA, 'mp_ids.json'), JSON.stringify(Object.fromEntries(sansad.mps.map((m) => [m.seatSlug, m.id]))));
 // The credit line of every Chief Minister photo, for the box under the cards and the Sources page.
 // Only these free licences may be used; a photo under any other licence stops the build.
 const LICENCES = {

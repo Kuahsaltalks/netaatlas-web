@@ -30,17 +30,14 @@ import { useApp } from '../context/AppContext';
 import { usePageTitle } from '../components/InnerParts';
 import { pageTitle } from '../lib/titles';
 import { categoryName, districtName } from '../data/localNamesHi';
-import { hasHindi, hindiKey } from '../lib/match';
 import { pullSeats, seatAt } from '../lib/pullSeats';
-import { loadHindiNames, type HindiNames } from '../services/hindiNames';
+import { preloadSearch, useSiteSearch } from '../services/search';
 import { CmCredits } from '../components/CmCredits';
 import { PartySymbol } from '../components/PartyBadge';
 import { partyColour, partyShort } from '../data/party';
 import { REGIONS } from '../data/regions';
 import { normHi, stateName } from '../data/stateNamesHi';
-import { marginLine } from '../data/localWords';
-import { bestLocal, loadAllLocal, type LocalRow } from '../services/panchayat';
-import { HomeSnapshot, SeatIndexEntry, loadHome, loadSeatsIndex } from '../services/dataLoader';
+import { HomeSnapshot, loadHome } from '../services/dataLoader';
 import './home.css';
 import { seatPath } from '../lib/words27';
 import { Vote2027Strip } from '../components/Vote2027Strip';
@@ -426,20 +423,6 @@ const LEVELS: { Icon: typeof IconBuildingBank; colour: string; photos: Photo[] }
   },
 ];
 
-// Other common names people type (handoff C1).
-const SEARCH_ALIASES: Record<string, string> = {
-  banaras: 'varanasi',
-  benares: 'varanasi',
-  kashi: 'varanasi',
-  allahabad: 'prayagraj',
-  gurgaon: 'gurugram',
-  bombay: 'mumbai',
-  bangalore: 'bengaluru',
-  calcutta: 'kolkata',
-  madras: 'chennai',
-  poona: 'pune',
-};
-
 const norm = (s: string) =>
   String(s)
     .toLowerCase()
@@ -449,57 +432,9 @@ const norm = (s: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
-const marginOf = (m: string) => {
-  const s = String(m || '');
-  return /\d/.test(s) ? Number(s.replace(/[^0-9]/g, '')) : null;
-};
-
-interface IndexRow {
-  r: SeatIndexEntry;
-  t: string;
-  l: string;
-  s: string;
-}
-
-/** Scoring from the prototype's find(): seat name first, then the leader's name, then "contains". */
-function findSeats(ix: IndexRow[], q: string) {
-  const out: [number, SeatIndexEntry][] = [];
-  for (const e of ix) {
-    let sc = 0;
-    if (e.t === q) sc = 120;
-    else if (e.t.startsWith(q)) sc = 100;
-    else if ((' ' + e.t).includes(' ' + q)) sc = 85;
-    else if (e.l.startsWith(q)) sc = 80;
-    else if ((' ' + e.l).includes(' ' + q)) sc = 70;
-    else if (q.length > 3 && (e.t.includes(q) || e.l.includes(q))) sc = 40;
-    else if (e.s.startsWith(q)) sc = 12;
-    if (sc) {
-      const r = e.r;
-      sc += (r.level === 'Lok Sabha' ? 6 : 0) + (r.slug.includes('-bye-') ? -3 : 0) + ((Number(r.year) || 2020) - 2020) * 0.4;
-      out.push([sc, r]);
-    }
-  }
-  out.sort((a, b) => b[0] - a[0]);
-  return out.map((x) => x[1]);
-}
-
-/** Same scoring for Hindi typing, on the Hindi names. */
-function findSeatsHindi(ix: IndexRow[], q: string, names: HindiNames) {
-  const out: [number, SeatIndexEntry][] = [];
-  for (const { r } of ix) {
-    const t = hindiKey(names.seats[r.slug] || r.title);
-    const l = hindiKey(names.people[r.leader] || r.leader);
-    let sc = 0;
-    if (t === q) sc = 120;
-    else if (t.startsWith(q)) sc = 100;
-    else if ((' ' + t).includes(' ' + q)) sc = 85;
-    else if (l.startsWith(q)) sc = 80;
-    else if ((' ' + l).includes(' ' + q)) sc = 70;
-    else if (q.length > 3 && (t.includes(q) || l.includes(q))) sc = 40;
-    if (sc) out.push([sc + (r.level === 'Lok Sabha' ? 6 : 0) + (r.slug.includes('-bye-') ? -3 : 0) + ((Number(r.year) || 2020) - 2020) * 0.4, r]);
-  }
-  return out.sort((a, b) => b[0] - a[0]).map((x) => x[1]);
-}
+const SEARCH = { limit: 8 };
+/** "Sarpanch" is picked: room for more gram panchayats */
+const SEARCH_VILLAGE = { limit: 10, villages: 8 };
 
 const Mark: React.FC<{ text: string; q: string }> = ({ text, q }) => {
   const n = norm(text);
@@ -749,52 +684,13 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [kx, setKx] = useState(-1);
-  const [index, setIndex] = useState<IndexRow[] | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const boxRef = useRef<HTMLFormElement | null>(null);
-  const loadingIndex = useRef(false);
-
-  // seats_index.json is 1.2 MB: load it only when someone first uses search (data rule 9).
-  const ensureIndex = useCallback(() => {
-    if (index || loadingIndex.current) return;
-    loadingIndex.current = true;
-    loadSeatsIndex()
-      .then((rows) => setIndex(rows.map((r) => ({ r, t: norm(r.titleEn || r.title), l: norm(r.leaderEn || r.leader), s: norm(r.stateSlug) }))))
-      .catch(() => setIndex([]));
-  }, [index]);
-
   const raw = q.trim();
-  const qn = useMemo(() => {
-    const n = norm(raw);
-    return SEARCH_ALIASES[n] || n;
-  }, [raw]);
+  const qn = norm(raw); // marked in the results
   const isPin = /^\d{3,6}$/.test(raw);
-  const isHindi = hasHindi(raw);
-  const [hiNames, setHiNames] = useState<HindiNames | null>(null);
-  useEffect(() => {
-    if (isHindi && !hiNames) loadHindiNames('names').then(setHiNames);
-  }, [isHindi, hiNames]);
-  const allHits = useMemo(
-    () => {
-      if (!index || raw.length < 2 || isPin) return [];
-      const found = isHindi ? (hiNames ? findSeatsHindi(index, hindiKey(raw), hiNames) : []) : qn ? findSeats(index, qn) : [];
-      return found.filter((r) => r.level !== 'Panchayat'); // sarpanch results have their own list below
-    },
-    [index, raw, qn, isPin, isHindi, hiNames]
-  );
-  // Sarpanch results: first when "Sarpanch" is picked; for the other two only when no seat fits.
-  const [local, setLocal] = useState<LocalRow[] | null>(null);
-  const wantLocal = raw.length > 2 && !isPin && (cur === 0 || (index !== null && (!isHindi || hiNames !== null) && allHits.length === 0));
-  useEffect(() => {
-    if (wantLocal && !local) loadAllLocal().then(setLocal).catch(() => setLocal([]));
-  }, [wantLocal, local]);
-  const localHits = useMemo(() => (wantLocal && local ? bestLocal(local, raw, cur === 0 ? 6 : 4) : []), [wantLocal, local, raw, cur]);
-  const hits = allHits.slice(0, Math.max(2, 7 - localHits.length));
-  const hiStates = useMemo(() => {
-    if (!isHindi) return [];
-    const h = normHi(raw);
-    return data.states.filter((s) => normHi(stateName(s.name, 'hi')).includes(h)).slice(0, 5);
-  }, [isHindi, raw, data.states]);
+  // Seats, leaders, states and gram panchayats in one order (P4-4). Their lists are loaded when someone first uses the search (data rule 9).
+  const { q: answered, hits, total, ready: found } = useSiteSearch(raw, open && !isPin, cur === 0 ? SEARCH_VILLAGE : SEARCH);
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -805,11 +701,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
     return () => document.removeEventListener('click', close);
   }, []);
 
-  const results = [
-    ...(isHindi ? hiStates.map((s) => `/state/${s.slug}`) : []),
-    ...localHits.map((r) => seatPath(r.slug)),
-    ...hits.map((r) => seatPath(r.slug)),
-  ];
+  const results = hits.map((h) => h.to);
   const onSearchKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') setOpen(false);
     if (!results.length) return;
@@ -828,7 +720,7 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
     setQ(name);
     setOpen(true);
     setKx(-1);
-    ensureIndex();
+    preloadSearch();
     engine.current!.stopAuto();
     inputRef.current?.focus();
   };
@@ -923,11 +815,11 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
                   setQ(e.target.value);
                   setOpen(true);
                   setKx(-1);
-                  ensureIndex();
+                  preloadSearch();
                   engine.current!.stopAuto();
                 }}
                 onFocus={() => {
-                  ensureIndex();
+                  preloadSearch();
                   engine.current!.stopAuto();
                   if (raw.length >= 2) setOpen(true);
                 }}
@@ -942,89 +834,32 @@ const Hero: React.FC<{ data: HomeSnapshot; lang: Lang }> = ({ data, lang }) => {
               <div className="sug" id="home-sug" role="listbox">
                 {isPin ? (
                   <div className="note">{T.pin}</div>
-                ) : !index || (isHindi && !hiNames) || (wantLocal && !local) ? (
+                ) : !results.length && (!found || answered !== raw) ? (
                   <div className="note">{T.loading}</div>
                 ) : results.length ? (
                   <>
-                    {hiStates.map((s, k) => (
-                      <Link
-                        key={s.slug}
-                        to={`/state/${s.slug}`}
-                        className={`sg ${k === kx ? 'k' : ''}`}
-                        role="option"
-                        aria-selected={k === kx}
-                      >
-                        <span className="sgi">
-                          <IconMapPin size={22} aria-hidden="true" />
-                        </span>
+                    {hits.map((h, k) => (
+                      <Link key={h.key} to={h.to} className={`sg ${k === kx ? 'k' : ''}`} role="option" aria-selected={k === kx} data-type={h.type}>
+                        {h.type === 'state' || h.type === 'village' ? (
+                          <span className="sgi">{h.type === 'state' ? <IconMapPin size={22} aria-hidden="true" /> : <IconHomeCheck size={22} aria-hidden="true" />}</span>
+                        ) : (
+                          <PartySymbol code={h.party} size={34} />
+                        )}
                         <span>
-                          <b>{stateName(s.name, 'hi')}</b>
-                          <small>
-                            {T.stL} · {s.ls} {s.ls === 1 ? T.mp1 : T.mps}
-                            {s.vs ? ` · ${s.vs - s.vac} ${T.mlas}` : ''}
-                          </small>
+                          <b>
+                            <Mark text={h.name} q={qn} />
+                          </b>
+                          <small>{h.line}</small>
                         </span>
+                        {h.side && (
+                          <span className="sgw">
+                            <b>{h.side}</b>
+                            <small>{h.sideLine}</small>
+                          </span>
+                        )}
                       </Link>
                     ))}
-                    {localHits.map((r, j) => {
-                      const k = j + hiStates.length;
-                      return (
-                        <Link key={r.slug} to={seatPath(r.slug)} className={`sg ${k === kx ? 'k' : ''}`} role="option" aria-selected={k === kx}>
-                          <span className="sgi">
-                            <IconHomeCheck size={22} aria-hidden="true" />
-                          </span>
-                          <span>
-                            <b>
-                              <Mark text={r.oldName && !norm(r.gp).includes(qn) ? `${r.gp} (${r.oldName})` : r.gp} q={qn} />
-                            </b>
-                            <small>
-                              {T.lv[0]} · {districtName(r.district, lang)} · {r.slug.split('-')[1]}
-                            </small>
-                          </span>
-                          <span className="sgw">
-                            <b>{r.winner}</b>
-                            <small>{marginLine(r, lang)}</small>
-                          </span>
-                        </Link>
-                      );
-                    })}
-                    {hits.map((r, j) => {
-                      const k = j + hiStates.length + localHits.length;
-                      const title = (isHindi && hiNames?.seats[r.slug]) || r.title;
-                      const leader = (isHindi && hiNames?.people[r.leader]) || r.leader;
-                      const m = marginOf(r.margin);
-                      const lv = r.level === 'Lok Sabha' ? 'L' : r.level === 'Assembly' ? 'A' : 'P';
-                      return (
-                        <Link
-                          key={r.slug}
-                          to={seatPath(r.slug)}
-                          className={`sg ${k === kx ? 'k' : ''}`}
-                          role="option"
-                          aria-selected={k === kx}
-                        >
-                          <PartySymbol code={r.party} size={34} />
-                          <span>
-                            <b>
-                              <Mark text={title} q={qn} />
-                            </b>
-                            <small>
-                              {T.lvS[lv]} · {stateName(r.state, lang)} · {r.year}
-                              {r.slug.includes('-bye-') ? ` · ${T.bye}` : ''}
-                            </small>
-                          </span>
-                          <span className="sgw">
-                            <b>
-                              <Mark text={leader} q={qn} />
-                            </b>
-                            <small>
-                              {partyShort(r.party, lang)}
-                              {m !== null && m > 0 ? ` · ${T.wonBy} ${num(m)} ${T.votes(m)}` : ''}
-                            </small>
-                          </span>
-                        </Link>
-                      );
-                    })}
-                    {allHits.length > hits.length && <div className="note">{T.more(allHits.length - hits.length)}</div>}
+                    {total > hits.length && <div className="note">{T.more(total - hits.length)}</div>}
                   </>
                 ) : (
                   <div className="note">{T.none}</div>

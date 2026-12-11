@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import { usePageTitle } from '../components/InnerParts';
 import { pageTitle } from '../lib/titles';
 import { matchesText } from '../lib/match';
+import { fitOrNearly } from '../services/search';
 import { PartyBadge, PartySymbol } from '../components/PartyBadge';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 
@@ -233,16 +234,16 @@ export const NetasPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return allLeaders.filter((l) => {
+    const rows = allLeaders.filter((l) => {
       if (houseFilter !== 'ALL' && l.house !== houseFilter) return false;
       if (resolvedStateFilter !== 'ALL') {
         const stLow = resolvedStateFilter.toLowerCase();
         if (l.state.toLowerCase() !== stLow && l.stateSlug !== stLow) return false;
       }
       if (casesOnly && !(l.declaredCases && l.declaredCases > 0)) return false;
-      if (!q) return true;
-      return matchesText(q, [l.name, l.seat, l.state, l.party], l.searchEn);
+      return true;
     });
+    return q ? fitOrNearly(rows, q, (l) => matchesText(q, [l.name, l.seat, l.state, l.party], l.searchEn), (l) => [l.name, l.seat]) : rows;
   }, [allLeaders, houseFilter, resolvedStateFilter, casesOnly, query]);
 
   const visible = filtered.slice(0, limit);

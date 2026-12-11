@@ -23,6 +23,7 @@ import { houseSize } from '../data/assemblies';
 import { partyColour, partyShort } from '../data/party';
 import { STATE_NAMES_HI, stateName } from '../data/stateNamesHi';
 import { matchesText } from '../lib/match';
+import { fitOrNearly } from '../services/search';
 import { checkedDate, isLater, latestPerSeat, num, partyLine, resultsOfSeat, seatTitle } from '../lib/seats';
 import { loadFacts27, loadHome, loadStateBundle, type RealSeatRecord } from '../services/dataLoader';
 import './inner.css';
@@ -256,7 +257,7 @@ const StateView: React.FC<{ slug: string }> = ({ slug }) => {
     if (query)
       xs = /^\d+$/.test(query)
         ? xs.filter((x) => String(x.constituencyNo) === query)
-        : xs.filter((x) => matchesText(query, [x.title, x.leaderName], x.searchEn));
+        : fitOrNearly(xs, query, (x) => matchesText(query, [x.title, x.leaderName], x.searchEn), (x) => [seatTitle(x.title), x.leaderName]);
     return xs;
   }, [m, pin, query, top]);
 

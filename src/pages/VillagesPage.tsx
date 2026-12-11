@@ -31,13 +31,10 @@ import {
   UnifiedSearchResponse,
 } from '../services/api';
 import {
-  loadLocalHighlights,
   loadMlas,
   loadSansad,
-  loadSeatsIndex,
   loadStateBundle,
   loadStatesSummary,
-  LocalSampleRecord,
   RealSeatRecord,
   safeHttpUrl,
   SeatIndexEntry,
@@ -50,6 +47,11 @@ import { partyShort } from '../data/party';
 import { districtName } from '../data/localNamesHi';
 import { CivicFunnelHeader, CivicNextStepsSection, FunnelDestinationCard } from '../components/CivicFunnel';
 import { seatPath } from '../lib/words27';
+import { PAGE_LANG } from '../lib/lang';
+import { seatFor } from '../data/localWords';
+import { stateName } from '../data/stateNamesHi';
+import { searchSite, type SiteHit } from '../services/search';
+import type { LocalRow, LocalState } from '../services/panchayat';
 
 const QUICK_CHIPS = [
   { label: 'Bornadi / Bornari', labelHi: 'बोरनाडी', query: 'Bornadi', matchValues: ['bornadi', 'bornari', 'bornadi / bornari'] },
@@ -82,7 +84,7 @@ const COPY = {
     quickTry: 'Try searching:',
     staticBannerTitle: 'Instant Constituency, MP, MLA & Sarpanch Search Active',
     staticBannerDesc:
-      'Search every Lok Sabha and assembly seat, every MP and MLA, all 36 states and UTs, and featured sarpanch records below.',
+      'Search every Lok Sabha and assembly seat, every MP and MLA, all 36 states and UTs, and every sarpanch result of Rajasthan (2026) and Telangana (2019) below.',
     openFinder: 'Open Representative Finder',
     openElections: 'Browse State Hubs',
     openSansad: 'All Lok Sabha MPs',
@@ -96,7 +98,7 @@ const COPY = {
     placesTab: 'Villages, GPs & ULBs',
     seatsTab: 'Matched Constituencies & Seats',
     sarpanchTab: 'Sarpanch Winners',
-    sarpanchSamplesTab: 'Sarpanch Sample Records',
+    sarpanchSamplesTab: 'Sarpanch results',
     leadersTab: 'MPs & MLAs',
     stateHubsTab: 'State & UT Hubs',
     noSearchHits: 'No matching village, panchayat, constituency, pincode, or leader found for this query.',
@@ -202,7 +204,7 @@ const COPY = {
     quickTry: 'उदाहरण खोजें:',
     staticBannerTitle: 'त्वरित सीट, जनप्रतिनिधि व सरपंच खोज सक्रिय है',
     staticBannerDesc:
-      'नीचे हर लोकसभा व विधानसभा सीट, हर सांसद और विधायक, सभी 36 राज्यों और सरपंच रिकॉर्ड में तुरंत खोजें।',
+      'नीचे हर लोकसभा व विधानसभा सीट, हर सांसद और विधायक, सभी 36 राज्यों और राजस्थान (2026) व तेलंगाना (2019) के हर सरपंच नतीजे में तुरंत खोजें।',
     openFinder: 'जनप्रतिनिधि फाइंडर खोलें',
     openElections: 'राज्य चुनाव हब देखें',
     openSansad: 'सभी सांसद देखें',
@@ -216,7 +218,7 @@ const COPY = {
     placesTab: 'गाँव, पंचायत व निकाय',
     seatsTab: 'संबंधित सीटें',
     sarpanchTab: 'सरपंच विजेता',
-    sarpanchSamplesTab: 'सरपंच उदाहरण रिकॉर्ड',
+    sarpanchSamplesTab: 'सरपंच नतीजे',
     leadersTab: 'सांसद व विधायक',
     stateHubsTab: 'राज्य हब',
     noSearchHits: 'इस खोज के लिए कोई गाँव, पंचायत, सीट, पिनकोड या जनप्रतिनिधि नहीं मिला।',
@@ -309,9 +311,11 @@ interface StaticUnifiedResult {
   query: string;
   seats: SeatIndexEntry[];
   stateHubs: StateSummaryMeta[];
-  localResults: ApiLocalResult[];
+  localResults: (ApiLocalResult & { to: string })[];
   leaders: ApiLeaderHit[];
   synonymNote?: string;
+  /** What the best result is: its section comes first. */
+  first: SiteHit['type'];
 }
 
 function cleanLabel(val: string | null | undefined): string {
@@ -329,43 +333,34 @@ function cleanRunnerUp(name: string | null | undefined, unopposed: number): stri
   return cleanLabel(name);
 }
 
-type ExtendedLocalSample = LocalSampleRecord & {
-  unopposed?: number | boolean;
-  year?: string;
-};
-
-function sampleToLocalResult(s: ExtendedLocalSample, idx: number): ApiLocalResult {
-  const stateLower = (s.state || '').trim().toLowerCase();
-  const stateSlug = stateLower === 'telangana' ? 'telangana' : 'rajasthan';
-  const parsedVotes = s.votes ? Number(String(s.votes).replace(/,/g, '').trim()) : Number.NaN;
-  const parsedTurnout = s.turnout
-    ? Number(String(s.turnout).replace(/%/g, '').trim())
-    : Number.NaN;
-  const unopposedFlag = s.unopposed === 1 || s.unopposed === true ? 1 : 0;
-
+/** A row of the full sarpanch list, for the result card. The card links to the page of that gram panchayat. */
+function rowToLocalResult(r: LocalRow, i: number): ApiLocalResult & { to: string } {
+  const [, year, stateSlug] = r.slug.split('-') as [string, string, LocalState];
+  const st = stateSlug === 'telangana' ? 'Telangana' : 'Rajasthan';
   return {
-    id: 900000 + idx,
-    state_name: s.state,
+    id: 900000 + i,
+    to: seatPath(r.slug),
+    state_name: stateName(st, PAGE_LANG),
     state_slug: stateSlug,
-    year: s.year || (stateSlug === 'rajasthan' ? '2020' : '2019'),
+    year,
     body_type: 'Gram Panchayat',
-    district: s.district,
-    block: s.block,
-    panchayat: s.panchayat,
-    category: s.category,
-    winner_name: s.winner,
-    party: s.party || 'IND',
-    runner_up_name: s.runnerUp || '',
-    winner_votes: Number.isFinite(parsedVotes) && parsedVotes > 0 ? parsedVotes : null,
+    district: districtName(r.district, PAGE_LANG),
+    block: r.block,
+    panchayat: r.oldName ? `${r.gp} (${r.oldName})` : r.gp,
+    category: seatFor(r, stateSlug, PAGE_LANG),
+    winner_name: r.winner,
+    party: '',
+    runner_up_name: r.runnerUp || '',
+    winner_votes: null,
     runner_up_votes: null,
-    margin: typeof s.margin === 'number' && Number.isFinite(s.margin) ? s.margin : null,
+    margin: r.margin,
     total_valid_votes: null,
     electors: null,
-    turnout_pct: Number.isFinite(parsedTurnout) && parsedTurnout > 0 ? parsedTurnout : null,
+    turnout_pct: null,
     total_candidates: null,
-    unopposed: unopposedFlag,
-    source_url: s.sourceUrl || '',
-    source_name: stateSlug === 'rajasthan' ? 'SEC Rajasthan' : 'SEC Telangana',
+    unopposed: r.flag === 1 ? 1 : 0,
+    source_url: '',
+    source_name: PAGE_LANG === 'hi' ? `राज्य निर्वाचन आयोग, ${stateName(st, 'hi')}` : `State Election Commission, ${st}`,
   };
 }
 
@@ -400,25 +395,12 @@ function expandStaticQuery(rawQ: string): {
   return { terms: [norm] };
 }
 
-function scoreFields(fields: Array<string | null | undefined>, terms: string[]): number {
-  let best = 0;
-  for (const raw of fields) {
-    const val = (raw || '').toLowerCase();
-    if (!val) continue;
-    for (let i = 0; i < terms.length; i++) {
-      const term = terms[i];
-      if (!term) continue;
-      if (val === term) {
-        best = Math.max(best, i === 0 ? 100 : 80);
-      } else if (val.startsWith(term)) {
-        best = Math.max(best, i === 0 ? 70 : 55);
-      } else if (val.includes(term)) {
-        best = Math.max(best, i === 0 ? 45 : 30);
-      }
-    }
-  }
-  return best;
-}
+/** The sections of the result, the one with the best match first. Each child says what it holds in data-kind. */
+const BestFirst: React.FC<{ kind?: string; children: React.ReactNode }> = ({ kind = '', children }) => {
+  const parts = React.Children.toArray(children).filter((x): x is React.ReactElement<{ 'data-kind': string }> => React.isValidElement(x));
+  const fits = (x: (typeof parts)[number]) => Number(x.props['data-kind'].split(' ').includes(kind));
+  return <>{parts.sort((a, b) => fits(b) - fits(a))}</>;
+};
 
 export const VillagesPage: React.FC = () => {
   const { lang } = useApp();
@@ -487,116 +469,66 @@ export const VillagesPage: React.FC = () => {
     reqId: number
   ) => {
     const { terms, synonymKey } = expandStaticQuery(trimmed);
-    const [seatsIdx, statesMap, sansad, mlasSnap, localHighlights] = await Promise.all([
-      loadSeatsIndex().catch(() => [] as SeatIndexEntry[]),
-      loadStatesSummary().catch(() => ({} as Record<string, StateSummaryMeta>)),
+    // One ranked list (P4-4); the cards below take their details from the MP and MLA lists.
+    const [answers, sansad, mlasSnap] = await Promise.all([
+      Promise.all(terms.map((t) => searchSite(t, { limit: 60, villages: 12, state: stFilter || undefined }))),
       loadSansad().catch(() => null),
       loadMlas().catch(() => null),
-      loadLocalHighlights().catch(() => null),
     ]);
 
     if (searchReqRef.current !== reqId) return;
 
-    const allStates = Object.values(statesMap);
-    const stateHubs = allStates
-      .filter((st) => (!stFilter || st.stateSlug === stFilter) && scoreFields([st.state, st.stateSlug], terms) > 0)
-      .slice(0, 6);
+    const hits = [...new Map(answers.flatMap((a) => a.hits).map((h) => [h.key, h])).values()];
+    const stateHubs = hits.flatMap((h) => (h.hub ? [h.hub] : [])).slice(0, 6);
+    const matchedSeats = hits.flatMap((h) => (h.seat && h.type !== 'leader' ? [h.seat] : [])).slice(0, 18);
+    const sampleRows = hits.flatMap((h, i) => (h.row ? [rowToLocalResult(h.row, i)] : []));
 
-    const matchedSeats = seatsIdx
-      .map((seat) => ({
-        seat,
-        score:
-          stFilter && seat.stateSlug !== stFilter
-            ? 0
-            : scoreFields([seat.title, seat.leader, seat.state, seat.slug, seat.party, seat.searchEn || ''], terms),
-      }))
-      .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 18)
-      .map((item) => item.seat);
-
-    const sampleRows: ApiLocalResult[] = [];
-    if (localHighlights) {
-      const allSamples: ExtendedLocalSample[] = [
-        ...(localHighlights.rajasthan?.samples || []),
-        ...(localHighlights.telangana?.samples || []),
-      ];
-      allSamples.forEach((s, idx) => {
-        const localRow = sampleToLocalResult(s, idx);
-        if (stFilter && localRow.state_slug !== stFilter) return;
-        const sc = scoreFields(
-          [s.panchayat, s.winner, s.block, s.district, s.state, s.runnerUp],
-          terms
-        );
-        if (sc > 0) sampleRows.push(localRow);
+    // Leaders found by name, then the winners of the seats found.
+    const bySeat = new Map<string, ApiLeaderHit>();
+    for (const mp of sansad?.mps || []) {
+      if (!mp.seatSlug) continue;
+      bySeat.set(mp.seatSlug, {
+        id: mp.id,
+        house: 'Lok Sabha',
+        name: mp.name,
+        seat_title: mp.seat,
+        constituency_no: mp.constituencyNo,
+        state_name: mp.state,
+        state_slug: mp.stateSlug,
+        party: mp.party,
+        party_color: mp.color,
+        votes: mp.votes,
+        margin: mp.margin,
+        turnout: mp.turnout,
+        declared_cases: typeof mp.declaredCases === 'number' ? mp.declaredCases : null,
+        has_serious_cases: mp.hasSeriousDeclared ? 1 : 0,
+        seat_slug: mp.seatSlug,
+        year: '2024',
       });
     }
-
-    const leaderHitsScored: Array<{ leader: ApiLeaderHit; score: number }> = [];
-    if (sansad?.mps) {
-      for (const mp of sansad.mps) {
-        if (stFilter && mp.stateSlug !== stFilter) continue;
-        const sc = scoreFields([mp.name, mp.seat, mp.state, mp.party, mp.searchEn || ''], terms);
-        if (sc > 0) {
-          leaderHitsScored.push({
-            score: sc + 15,
-            leader: {
-              id: mp.id,
-              house: 'Lok Sabha',
-              name: mp.name,
-              seat_title: mp.seat,
-              constituency_no: mp.constituencyNo,
-              state_name: mp.state,
-              state_slug: mp.stateSlug,
-              party: mp.party,
-              party_color: mp.color,
-              votes: mp.votes,
-              margin: mp.margin,
-              turnout: mp.turnout,
-              declared_cases: typeof mp.declaredCases === 'number' ? mp.declaredCases : null,
-              has_serious_cases: mp.hasSeriousDeclared ? 1 : 0,
-              seat_slug: mp.seatSlug,
-              year: '2024',
-            },
-          });
-        }
-      }
+    for (const mla of mlasSnap?.mlas || []) {
+      if (!mla.seatSlug) continue;
+      bySeat.set(mla.seatSlug, {
+        id: mla.id,
+        house: 'Vidhan Sabha',
+        name: mla.name,
+        seat_title: mla.seat,
+        constituency_no: mla.constituencyNo,
+        state_name: mla.state,
+        state_slug: mla.stateSlug,
+        party: mla.party,
+        party_color: mla.color,
+        votes: mla.votes,
+        margin: mla.margin,
+        turnout: mla.turnout,
+        declared_cases: null,
+        has_serious_cases: 0,
+        seat_slug: mla.seatSlug,
+        year: mla.year,
+      });
     }
-
-    if (mlasSnap?.mlas) {
-      for (const mla of mlasSnap.mlas) {
-        if (stFilter && mla.stateSlug !== stFilter) continue;
-        const sc = scoreFields([mla.name, mla.seat, mla.state, mla.party, mla.searchEn || ''], terms);
-        if (sc > 0) {
-          leaderHitsScored.push({
-            score: sc,
-            leader: {
-              id: mla.id,
-              house: 'Vidhan Sabha',
-              name: mla.name,
-              seat_title: mla.seat,
-              constituency_no: mla.constituencyNo,
-              state_name: mla.state,
-              state_slug: mla.stateSlug,
-              party: mla.party,
-              party_color: mla.color,
-              votes: mla.votes,
-              margin: mla.margin,
-              turnout: mla.turnout,
-              declared_cases: null,
-              has_serious_cases: 0,
-              seat_slug: mla.seatSlug,
-              year: mla.year,
-            },
-          });
-        }
-      }
-    }
-
-    const leaders = leaderHitsScored
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 18)
-      .map((x) => x.leader);
+    const order = [...hits.filter((h) => h.type === 'leader'), ...hits.filter((h) => h.type === 'ls' || h.type === 'as')];
+    const leaders = [...new Map(order.flatMap((h) => { const l = h.seat && bySeat.get(h.seat.slug); return l ? [[l.id, l] as const] : []; })).values()].slice(0, 18);
 
     const synonymNote =
       synonymKey === '306103'
@@ -612,9 +544,10 @@ export const VillagesPage: React.FC = () => {
       query: trimmed,
       seats: matchedSeats,
       stateHubs,
-      localResults: sampleRows.slice(0, 12),
+      localResults: sampleRows,
       leaders,
       synonymNote,
+      first: hits[0]?.type ?? 'ls',
     });
   };
 
@@ -1005,7 +938,7 @@ export const VillagesPage: React.FC = () => {
     );
   };
 
-  const renderLocalResultCard = (row: ApiLocalResult) => {
+  const renderLocalResultCard = (row: ApiLocalResult & { to?: string }) => {
     const runner = cleanRunnerUp(row.runner_up_name, row.unopposed);
     const hasVotes =
       row.unopposed !== 1 &&
@@ -1062,9 +995,11 @@ export const VillagesPage: React.FC = () => {
           <div className="rounded-xl bg-[#FAF8F4] border border-[#E5DFD3] p-3 space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-[#13233A] break-words">{row.winner_name}</span>
-              <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-xs font-bold text-[#526176] shrink-0">
-                {row.party || 'IND'}
-              </span>
+              {row.party && (
+                <span className="px-2 py-0.5 rounded bg-white border border-[#E5DFD3] text-xs font-bold text-[#526176] shrink-0">
+                  {row.party}
+                </span>
+              )}
             </div>
 
             {hasAnyStat ? (
@@ -1097,7 +1032,7 @@ export const VillagesPage: React.FC = () => {
                 )}
               </div>
             ) : (
-              row.unopposed !== 1 && (
+              row.unopposed !== 1 && row.year === '2019' && (
                 <div className="text-xs text-[#526176]">{c.noTalliesNote}</div>
               )
             )}
@@ -1106,7 +1041,14 @@ export const VillagesPage: React.FC = () => {
 
         <div className="pt-2.5 border-t border-[#E5DFD3] flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-xs text-[#526176]">{row.source_name}</span>
-          {verifiedPdfUrl ? (
+          {row.to ? (
+            <Link
+              to={row.to}
+              className="inline-flex items-center min-h-[44px] font-bold text-[#A63E14] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C8501F] rounded"
+            >
+              {c.viewSeatTally}
+            </Link>
+          ) : verifiedPdfUrl ? (
             <a
               href={verifiedPdfUrl}
               target="_blank"
@@ -1757,9 +1699,10 @@ export const VillagesPage: React.FC = () => {
               </div>
             )}
 
-            {/* STATIC SNAPSHOT MODE RESULTS */}
+            {/* STATIC SNAPSHOT MODE RESULTS: the section with the best match comes first */}
+            <BestFirst kind={staticSearchResult?.first}>
             {apiOffline && staticSearchResult && staticSearchResult.seats.length > 0 && (
-              <div className="space-y-4">
+              <div className="space-y-4" data-kind="ls as">
                 <h3 className="font-editorial text-xl font-semibold text-[#13233A] flex items-center gap-2">
                   <MapPin className="w-5 h-5 text-[#C8501F]" />
                   {c.seatsSectionTitle} ({staticSearchResult.seats.length.toLocaleString('en-IN')})
@@ -1771,7 +1714,7 @@ export const VillagesPage: React.FC = () => {
             )}
 
             {apiOffline && staticSearchResult && staticSearchResult.localResults.length > 0 && (
-              <div className="space-y-4">
+              <div className="space-y-4" data-kind="village">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-editorial text-xl font-semibold text-[#13233A] flex items-center gap-2">
                     <Award className="w-5 h-5 text-[#0E7A57]" />
@@ -1791,7 +1734,7 @@ export const VillagesPage: React.FC = () => {
             )}
 
             {apiOffline && staticSearchResult && staticSearchResult.leaders.length > 0 && (
-              <div className="space-y-4">
+              <div className="space-y-4" data-kind="leader">
                 <h3 className="font-editorial text-xl font-semibold text-[#13233A] flex items-center gap-2">
                   <Landmark className="w-5 h-5 text-[#C8501F]" />
                   {c.leadersSectionTitle} ({staticSearchResult.leaders.length.toLocaleString('en-IN')})
@@ -1803,7 +1746,7 @@ export const VillagesPage: React.FC = () => {
             )}
 
             {apiOffline && staticSearchResult && staticSearchResult.stateHubs.length > 0 && (
-              <div className="space-y-4">
+              <div className="space-y-4" data-kind="state">
                 <h3 className="font-editorial text-xl font-semibold text-[#13233A] flex items-center gap-2">
                   <Building2 className="w-5 h-5 text-[#13233A]" />
                   {c.stateHubsSectionTitle} ({staticSearchResult.stateHubs.length.toLocaleString('en-IN')})
@@ -1834,6 +1777,7 @@ export const VillagesPage: React.FC = () => {
                 </div>
               </div>
             )}
+            </BestFirst>
           </section>
         )}
 

@@ -23,6 +23,7 @@ import { NO_ASSEMBLY } from '../data/assemblies';
 import { partyShort } from '../data/party';
 import { stateNameOf } from '../data/stateNamesHi';
 import { checkedDate, num, ordinal, pageUrl, pct1, toNum } from '../lib/seats';
+import { fitOrNearly } from '../services/search';
 import { loadSansad, loadSits, safeHttpUrl, type RealMP, type SansadSnapshot } from '../services/dataLoader';
 import { ChangesBox } from '../components/WhoSits';
 import { mpListTitle, pageTitle } from '../lib/titles';
@@ -239,7 +240,7 @@ export const SansadPage: React.FC = () => {
     let xs = base;
     if (flag) xs = xs.filter(FLAGS[flag].test);
     if (ageBin) xs = xs.filter((m) => (m.age || 0) >= BINS[+ageBin][0] && (m.age || 0) <= BINS[+ageBin][1]);
-    if (q) xs = xs.filter((m) => findPerson(q, m));
+    if (q) xs = fitOrNearly(xs, q, (m) => findPerson(q, m), (m) => [m.name, m.seat]);
     return [...xs].sort(SORTS[sort]);
   }, [base, flag, ageBin, q, sort]);
   const go = useGo(rows.length ? `${state}|${party}` : null);

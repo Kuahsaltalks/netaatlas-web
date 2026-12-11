@@ -233,6 +233,12 @@ function hayOf(r: LocalRow) {
   return h;
 }
 
+/** A name typed in Hindi sounds like the name of this panchayat: बोरनाडी = Bornari. */
+export const soundsLike = (r: LocalRow, q: string): boolean => {
+  const sound = soundOfHindi(q.trim());
+  return sound.length > 2 && [r.gp, r.oldName].some((n) => n && (soundOfName(n) === sound || (sound.length > 3 && soundOfName(n).startsWith(sound))));
+};
+
 /** Finds by panchayat, block, district, winner or runner-up; other spellings of the panchayat are tried when nothing matches. */
 export function searchLocal(rows: LocalRow[], q: string): LocalRow[] {
   const query = q.trim();
