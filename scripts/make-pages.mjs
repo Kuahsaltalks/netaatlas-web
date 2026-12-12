@@ -301,8 +301,9 @@ const MLAS_IN = byState(mlas);
 const VACANT_IN = byState(vacantMlas);
 const YEAR = CHECKED.match(/\d{4}/)[0]; // "Bihar MLA list 2026": the year the lists were last checked
 const shortParty = (c) => (c === "IND" && !hi() ? "Independent" : party(c)); // as partyShort() in the app
-/** "BJP 88, JD(U) 85, RJD 25" */
-const topParties = (list, k) => Object.entries(list.reduce((o, m) => ((o[m.wonFor || m.party] = (o[m.wonFor || m.party] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]).slice(0, k).map(([c, x]) => `${shortParty(c)} ${x}`).join(", ");
+/** "BJP 88, JD(U) 85, RJD 25". MLAs are counted where the House counts them today (moved.counted), as on the state page and in the app. */
+const heldBy = (m) => { const c = m.change?.moved ? m.change.moved.counted : m.wonFor || m.party; return ALIAS[c] || c; };
+const topParties = (list, k) => Object.entries(list.reduce((o, m) => ((o[heldBy(m)] = (o[heldBy(m)] || 0) + 1), o), {})).sort((a, b) => b[1] - a[1]).slice(0, k).map(([c, x]) => `${shortParty(c)} ${x}`).join(", ");
 
 // full seat records from data/states/<state>.json: all candidates, turnout, source
 const stateCache = {};

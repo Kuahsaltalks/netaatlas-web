@@ -313,6 +313,12 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
       ],
       blocks: [
         {
+          h: '12 December 2026 — party totals on the MLA lists',
+          p: [
+            'From the evening of 11 December, the MLA list pages counted every MLA under the party they won for, even after the House had accepted their move to another party. So the Goa list said BJP 18 and “No party has a majority”, and the Manipur list said BJP 30, while the state pages rightly said BJP 26 and BJP 35, both with a majority. The MLA lists now count the way the state pages do, in every state. Each MLA still shows the party they won for, and the party of today.',
+          ],
+        },
+        {
           h: '11 December 2026 — vacant seats shown with a sitting MLA',
           p: [
             '32 assembly seats have no MLA today: the MLA died, resigned or was disqualified, and no by-election has been held. They are 8 in Uttar Pradesh, 6 in Tamil Nadu, 5 in Punjab, 3 in Manipur, 2 in Goa and 1 each in eight other states. We still showed the last winner as “Sitting MLA”. These pages now say that the seat is vacant, since when and why, and the party totals leave these seats out.',
@@ -383,6 +389,12 @@ const DOCS: Record<Kind, { en: LegalDoc; hi: LegalDoc }> = {
         'कुछ गलत दिखा? पेज का लिंक और सरकारी दस्तावेज़ ' + mail + ' पर भेजें।',
       ],
       blocks: [
+        {
+          h: '12 दिसंबर 2026 — विधायकों की लिस्ट में पार्टियों की गिनती',
+          p: [
+            '11 दिसंबर की शाम से विधायकों की लिस्ट वाले पेज हर विधायक को उसी पार्टी में गिन रहे थे जिससे वे जीते थे, तब भी जब सदन उनका दूसरी पार्टी में जाना मान चुका था। इसलिए गोवा की लिस्ट में भाजपा 18 और “किसी एक पार्टी के पास अकेले बहुमत नहीं” लिखा था, और मणिपुर की लिस्ट में भाजपा 30, जबकि राज्य के पेज पर सही आंकड़े थे: भाजपा 26 और भाजपा 35, दोनों के पास बहुमत। अब हर राज्य की विधायक लिस्ट वैसे ही गिनती है जैसे राज्य का पेज। हर विधायक के साथ अब भी वह पार्टी दिखती है जिससे वे जीते, और आज की पार्टी भी।',
+          ],
+        },
         {
           h: '11 दिसंबर 2026 — खाली सीटों पर मौजूदा विधायक दिख रहे थे',
           p: [

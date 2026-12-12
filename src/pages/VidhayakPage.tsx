@@ -21,7 +21,7 @@ import { PartySymbol } from '../components/PartyBadge';
 import { BandSearch, FullTable, MoreButton, PersonCard, RemoveChip, Select, StateLinks, Tile, findPerson, useChoices, useListView } from '../components/PeopleList';
 import { useApp } from '../context/AppContext';
 import { MISSING_MLA_SEATS, houseSize } from '../data/assemblies';
-import { partyColour, partyShort } from '../data/party';
+import { normalizePartyCode, partyColour, partyShort } from '../data/party';
 import { stateName, stateNameOf } from '../data/stateNamesHi';
 import { checkedDate, num, pageUrl, pct1, seatTitle, toNum } from '../lib/seats';
 import { fitOrNearly } from '../services/search';
@@ -67,7 +67,7 @@ const T = {
     majK: 'Majority mark',
     own: (p: string) => `${p} has a majority on its own.`,
     noOwn: 'No party has a majority on its own.',
-    asWon: 'Party as won at the election or by-election. Party changes are in “What changed since the election”.',
+    asWon: 'Without the empty seats. An MLA who changed party is counted in the new one only after the House accepts it; see “What changed since the election”.',
     others: (n: number) => `Others (${n})`,
     seatsOf: (n: number, s: number) => `${num(n)} of ${num(s)} seats`,
     st: 'State',
@@ -142,7 +142,7 @@ const T = {
     majK: 'बहुमत की रेखा',
     own: (p: string) => `${p} के पास अकेले बहुमत है।`,
     noOwn: 'किसी एक पार्टी के पास अकेले बहुमत नहीं है।',
-    asWon: 'पार्टी वही जिससे चुनाव या उपचुनाव जीते। पार्टी बदलने की जानकारी “चुनाव के बाद क्या बदला” में है।',
+    asWon: 'खाली सीटें छोड़कर। पार्टी बदलने वाले विधायक नई पार्टी में तभी गिने जाते हैं, जब सदन इसे मान ले; देखें “चुनाव के बाद क्या बदला”।',
     others: (n: number) => `अन्य (${n})`,
     seatsOf: (n: number, s: number) => `${num(s)} में से ${num(n)} सीटें`,
     st: 'राज्य',
@@ -188,6 +188,8 @@ const T = {
 };
 
 type Row = RealMLA & {
+  /** The party the House counts the MLA under today, the same as on the state page (moved.counted). */
+  held: string;
   mg: number | null;
   uo: boolean;
   v: number | null;
@@ -255,6 +257,8 @@ export const VidhayakPage: React.FC = () => {
           ...m,
           // This list keeps the party they won for (P4-1); the party of today is a chip on the card
           party: m.wonFor || m.party,
+          // ...but the totals, the majority line and the party filter count them where the House does, like the state page
+          held: normalizePartyCode(m.change?.moved ? m.change.moved.counted : m.wonFor || m.party),
           mg,
           v,
           share,
@@ -273,7 +277,7 @@ export const VidhayakPage: React.FC = () => {
 
   const view = useListView({
     state: (v) => houses.has(v),
-    party: (v) => rows.some((m) => m.party === v),
+    party: (v) => rows.some((m) => m.held === v),
     f: (v) => Object.hasOwn(FLAGS, v),
     sort: (v) => v !== 'seat' && Object.hasOwn(SORTS, v),
     q: (v) => v.length <= 80,
@@ -283,8 +287,9 @@ export const VidhayakPage: React.FC = () => {
   const flag = view.get('f') as Flag | '';
   const sort = view.get('sort') || 'seat';
   const q = view.get('q');
-  const { states, parties } = useChoices(rows, state, party);
-  const base = useMemo(() => rows.filter((m) => (!state || m.stateSlug === state) && (!party || m.party === party)), [rows, state, party]);
+  const heldRows = useMemo(() => rows.map((m) => ({ ...m, party: m.held })), [rows]);
+  const { states, parties } = useChoices(heldRows, state, party);
+  const base = useMemo(() => rows.filter((m) => (!state || m.stateSlug === state) && (!party || m.held === party)), [rows, state, party]);
   const list = useMemo(() => {
     let xs = base;
     if (flag) xs = xs.filter(FLAGS[flag].test);
@@ -331,7 +336,7 @@ export const VidhayakPage: React.FC = () => {
 
   // Bars: one state = its whole assembly with the majority mark; one party (no state) = its MLAs by state; else the biggest parties.
   const where = Boolean(party && !state);
-  const barRows = count(state ? rows.filter((m) => m.stateSlug === state) : base, (m) => (where ? m.stateSlug : m.party));
+  const barRows = count(state ? rows.filter((m) => m.stateSlug === state) : base, (m) => (where ? m.stateSlug : m.held));
   let top = barRows.slice(0, 6);
   if (state && party && !top.some(([k]) => k === party)) {
     const own = barRows.find(([k]) => k === party);
